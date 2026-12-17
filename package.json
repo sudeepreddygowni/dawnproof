@@ -1,0 +1,25 @@
+{
+  "name": "dawnproof",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "26.x" },
+  "packageManager": "npm@11.20.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "fixture": "node dist/src/host.js",
+    "discover": "node dist/src/main.js discover",
+    "diagnose": "node dist/src/main.js diagnose",
+    "inspect": "node dist/src/main.js inspect",
+    "probe": "node dist/src/groq.js"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.4.0",
+    "@future-agi/omega-sdk": "1.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2"
+  }
+}

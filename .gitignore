@@ -155,3 +155,9 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Local agent runtime data
+.omega/
+.env
+.env.*
+!.env.example

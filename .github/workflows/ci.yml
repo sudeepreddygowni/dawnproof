@@ -1,0 +1,31 @@
+name: Dawnproof CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.13.1'
+          package-manager-cache: false
+      - name: Pin npm and check toolchain
+        run: |
+          npm install --global npm@11.20.0 --ignore-scripts --no-audit --no-fund
+          test "$(node --version)" = v26.13.1
+          test "$(npm --version)" = 11.20.0
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Strict TypeScript build and offline tests
+        run: npm test --offline

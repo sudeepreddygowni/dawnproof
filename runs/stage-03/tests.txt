@@ -1,0 +1,53 @@
+
+> dawnproof@0.1.0 test
+> npm run build && node --test dist/test/*.test.js
+
+
+> dawnproof@0.1.0 build
+> tsc -p tsconfig.json
+
+{"at":"2026-12-17T09:30:08.147Z","simulated":true,"stopped":"SIGKILL","resumedFrom":"workflow_checkpoint_bdaf409c-21fe-4361-b654-294827fbd4fc","restartExit":0,"final":"workflow_checkpoint_512c053d-486b-4ed3-af75-36a4216a7143","starts":{"diagnose":1,"final":1,"input":1,"repair":1,"reproduce":1,"verify":2},"verdict":"fixture_local_pass_remote_unverified"}
+✔ SIGKILL in verification: fresh host resumes the committed repair, not earlier steps (2547.672625ms)
+{"at":"2026-12-17T09:30:09.273Z","simulated":true,"during":"worker","stopped":"SIGKILL","checkpoint":"workflow_checkpoint_02c2b9f3-ac93-4a23-b39f-1614a306c401","effect":"quarantined","starts":{"diagnose":1,"input":1,"repair":1,"reproduce":1}}
+✔ SIGKILL during the supervised stand-in: unresolved effect is quarantined, never relaunched (1125.138916ms)
+✔ incident key includes repository, run, attempt and SHA (2.386375ms)
+✔ SQLite abort at repair rolls back the checkpoint and stops synchronous execution (282.253167ms)
+✔ SQLite abort at finished rolls back the checkpoint and stops synchronous execution (184.629167ms)
+✔ incompatible metadata, corrupt snapshot, missing checkpoint and tampered receipt fail closed (280.669333ms)
+✔ stale SHA, incompatible graph and invalid frontier are rejected even with fresh checksums (251.1105ms)
+✔ synthetic neutral, failed or stale gate claims cannot replace a local verdict (189.615083ms)
+✔ state rejects escaped namespaces and database symlinks (0.861542ms)
+✔ keyless Omega graph runs a supervised simulated repair and commits native checkpoints (275.709084ms)
+✔ a plausible but wrong simulated patch cannot pass the original assertion (8.958375ms)
+✔ pagination, exact attempts, duplicate pages, failure metadata and source references (15.248125ms)
+✔ deny unlisted repositories before transport, reject identity drift, ignore forks and repair branches (0.784875ms)
+✔ newer successful run, rerun in progress, stale branch and mismatched job SHA cannot be diagnosed (4.841625ms)
+✔ only typed signals leave logs; truncate streams, strip secrets, private data and instructions (1.0705ms)
+✔ only signed storage receives redirects, and never the GitHub authorization header (0.561084ms)
+✔ rate limit propagates next permissible time; deadline aborts a slow request (12.342083ms)
+✔ deleted branch and stale runs cannot starve the fourth candidate (99.3585ms)
+✔ absence from a truncated list or missing branch requires review, not false supersession (28.451042ms)
+✔ new success during restart supersedes a checkpointed diagnosis without another payment (28.749917ms)
+✔ GitHub cooldown applies in both directions and survives restart (30.050958ms)
+✔ one bounded transient read retry and hashed branch labels (201.703917ms)
+✔ successful diagnosis is bound to a job and exact SHA, with no duplicate concurrent operation (20.426625ms)
+✔ uncited failed job overrides high model confidence (0.587167ms)
+✔ native Groq transport bounds a refused request and never sends raw log data (78.958333ms)
+{"synthetic":true,"signal":"SIGKILL","boundary":"calling","state":"blocked","modelStarts":1}
+✔ SIGKILL at calling provider boundary never repeats diagnosis (1339.753833ms)
+{"synthetic":true,"signal":"SIGKILL","boundary":"completed","restored":"workflow_checkpoint_9f578bc3-4f19-4dc2-88fd-2b67f51e062c","state":"diagnosed","modelStarts":1}
+{"synthetic":true,"duplicate":{"due":false,"epoch":"watchtower-20260101T000000Z","reason":"not_due"},"polls":[{"epoch":"watchtower-20260101T001000Z","started":1767226200000,"state":"completed","retry_at":null},{"epoch":"watchtower-20260101T000500Z","started":1767225900000,"state":"completed","retry_at":null},{"epoch":"watchtower-20260101T000000Z","started":1767225600000,"state":"completed","retry_at":null}],"states":["pending","superseded"]}
+✔ SIGKILL at completed provider boundary never repeats diagnosis (1004.217541ms)
+✔ native scheduling suppresses duplicate ticks across restarts and supersedes old attempts (26.282ms)
+✔ failed poll preserves incidents and backs off until the server deadline (22.325666ms)
+✔ invalid model shapes, unsupported assertions and invented citations fail closed (0.48875ms)
+✔ unsupported logs cost no inference, and a superseded attempt is never submitted (18.508ms)
+✔ malformed output cannot leak; provider failure blocks without automatic retry (29.103292ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5143.603916

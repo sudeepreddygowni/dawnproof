@@ -1,0 +1,29 @@
+
+> dawnproof@0.1.0 test
+> npm run build && node --test dist/test/*.test.js
+
+
+> dawnproof@0.1.0 build
+> tsc -p tsconfig.json
+
+{"at":"2026-12-17T09:00:48.589Z","simulated":true,"stopped":"SIGKILL","resumedFrom":"workflow_checkpoint_48ab0605-6056-4a9a-9eb3-110f431736d8","restartExit":0,"final":"workflow_checkpoint_99b0cb4f-97fd-4197-af6e-7644ecf645c9","starts":{"diagnose":1,"final":1,"input":1,"repair":1,"reproduce":1,"verify":2},"verdict":"fixture_local_pass_remote_unverified"}
+✔ SIGKILL in verification: fresh host resumes the committed repair, not earlier steps (2289.658917ms)
+{"at":"2026-12-17T09:00:49.722Z","simulated":true,"during":"worker","stopped":"SIGKILL","checkpoint":"workflow_checkpoint_78cabd9c-b40d-49fa-aa9b-d63442c051ec","effect":"quarantined","starts":{"diagnose":1,"input":1,"repair":1,"reproduce":1}}
+✔ SIGKILL during the supervised stand-in: unresolved effect is quarantined, never relaunched (1132.443167ms)
+✔ incident key includes repository, run, attempt and SHA (0.586542ms)
+✔ SQLite abort at repair rolls back the checkpoint and stops synchronous execution (227.02725ms)
+✔ SQLite abort at finished rolls back the checkpoint and stops synchronous execution (165.093208ms)
+✔ incompatible metadata, corrupt snapshot, missing checkpoint and tampered receipt fail closed (173.06275ms)
+✔ stale SHA, incompatible graph and invalid frontier are rejected even with fresh checksums (185.918ms)
+✔ synthetic neutral, failed or stale gate claims cannot replace a local verdict (208.098583ms)
+✔ state rejects escaped namespaces and database symlinks (0.769083ms)
+✔ keyless Omega graph runs a supervised simulated repair and commits native checkpoints (206.260083ms)
+✔ a plausible but wrong simulated patch cannot pass the original assertion (7.12175ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4728.986417

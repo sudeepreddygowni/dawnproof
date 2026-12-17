@@ -1,0 +1,28 @@
+{
+  "at": "2026-12-17T09:21:05.560Z",
+  "github": "synthetic",
+  "provider": "groq:openai/gpt-oss-20b",
+  "inference": "live",
+  "cap": 1024,
+  "result": {
+    "incident": "1500331709:91:2:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "classification": "typescript",
+    "hypothesis": "The compiler may have rejected a source-level type or syntax change.",
+    "support": [
+      "job:77:line:1:0"
+    ],
+    "contradictions": [],
+    "confidence": "high",
+    "uncertainty": "Pattern matches only. No reproduction or source inspection was performed.",
+    "reproduction": [
+      "Use an isolated checkout at bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.",
+      "Review workflow 4, attempt 2; reproduce the cited failed steps without credentials."
+    ],
+    "paths": [
+      "src/calculation.ts"
+    ],
+    "nextAction": "reproduce_in_isolation",
+    "status": "diagnosed",
+    "reasons": []
+  }
+}

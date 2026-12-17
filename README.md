@@ -1,2 +1,101 @@
 # dawnproof
-A crash-resilient autonomous AI engineering crew that detects, repairs and verifies CI failures while developers sleep. Powered by Tirion, Omega and SonarQube.
+Dawnproof aims to detect, repair and independently verify CI failures overnight.
+**Stage 3: read-only Watchtower and diagnosis.** Developed with Tirion. Omega
+runs locally. The original Stage 1–2 fixture remains independent, fully simulated
+and keyless. No live repair, publication, Sonar scan or Vortex configuration is enabled.
+
+## Reproduce from the repository root
+
+Use Node 26 (tested on 26.13.1), npm 11.20.0 and a local filesystem with SQLite
+locking and POSIX signals. Use the lockfile; do not install upstream workspace aliases.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund --cache .npm --registry=https://registry.npmjs.org/
+npm run build --cache .npm
+npm test --cache .npm
+npm run fixture --cache .npm
+npm run fixture --cache .npm
+```
+
+`npm test` compiles the sources and runs the Node tests in disposable private
+namespaces. It prints sanitized JSON with the actual checkpoint IDs and node
+start counts. The two fixture invocations use persistent state: a new incident
+returns `completed`, then `duplicate` with the same terminal checkpoint. If a
+host stopped mid-run, invoke it again to resume. The only successful verdict is
+`fixture_local_pass_remote_unverified`. This is a one-shot host, not a scheduler.
+
+## Stage 3 commands
+
+After building, run from the repository root. No command installs a background job.
+
+| Command | Effect |
+| --- | --- |
+| `npm run discover` | One scheduled read-only poll of `sudeepreddygowni/dawnproof` (ID 1500331709), or `not_due` inside five minutes. |
+| `npm run inspect` | Local JSON: recent polls, retry deadlines, incidents with evidence and diagnoses, checkpoint and recovery events. No network. |
+| `npm run probe` | **Paid:** one Groq model/schema check, up to 256 output tokens. |
+| `npm run diagnose` | **Potentially paid:** recheck one incident against GitHub, then at most one Groq request, up to 1,024 output tokens. No eligible work returns `idle`. |
+| `npm run fixture` | Original deterministic local demo; no live services. |
+
+Public GitHub reads can run anonymously. For logs that require authentication, supply
+`GH_TOKEN` or `GITHUB_TOKEN` with read-only Actions and contents access to the
+allowlisted repo. No `gh` credential store is opened by the application. Groq uses
+`GROQ_API_KEY` and `groq:openai/gpt-oss-20b`. Keep keys out of arguments and files.
+Do not run the live commands as ordinary tests. The checked-in CI workflow runs
+only the strict build and deterministic tests, with read-only checkout permissions.
+
+### Limits and evidence
+
+- Omega decides interval eligibility. The clock must invoke the host again after
+  a crash or at the next interval. Use a local filesystem, one writer and a trusted
+  checkout. Nothing runs while the host is powered off.
+- Watchtower groups by workflow ID and hashed branch name. It examines at most
+  three pages of 25 runs and three new candidates per pass, three job pages per
+  candidate, three failed logs per candidate, 128 KiB per log and eight typed
+  observations per log. This is a recent-run window, not a full history import.
+- GitHub: 40 HTTP attempts per command, 8 s per operation including redirects and
+  one bounded retry for transient gateway errors. Shared rate-limit deadlines
+  persist across restarts. A branch that no longer matches the run SHA is stale.
+- No log text is sent to Groq. Only incident identity, signal kinds, compiler codes
+  and job/line references enter the prompt. The model has no tools and one
+  request (16 KiB request body, 20 s deadline, no inference retries). Hypotheses,
+  reproduction guidance and paths are constructed locally from constrained choices
+  and observed evidence. They are not proof. `needs_human` covers uncertain,
+  unsupported, incomplete or conflicting evidence. `blocked` requires investigation;
+  there is no unattended reissue of an ambiguous paid call.
+- `watchtower.sqlite` under `.omega/dawnproof/watchtower/` is private, not encrypted.
+  Keep it and its sidecars out of Git. Do not share raw inspection output without
+  review. Checkpoint checksums detect accidents, not an attacker with database access.
+
+See [Stage 3 evidence and limitations](runs/stage-03/README.md) and
+[the proposed SonarQube Cloud setup](runs/stage-03/sonar.md).
+
+## Stage 1–2 fixture execution and recovery
+
+`src/workflow.ts` defines the Omega graph: input → reproduce → scripted diagnosis
+→ simulated repair → verify → final. The same assertion checks that three dollars
+convert to 300 cents, first with a broken constant and then with the candidate.
+`src/fixture.ts` uses Omega's `SubagentSupervisor` to launch only the bundled
+`fixture-worker.js`, with a fixed Node permission profile, no stdin, a time limit
+and bounded output. The worker emits a data patch, not source code. This is not
+containment for running untrusted code or a live coding agent.
+
+`src/host.ts` invokes `AgentWorkflowRunner.run` or `.resume` with synchronous
+`onCheckpoint` and value-limited `onEvent` hooks. `src/store.ts` holds an exclusive
+SQLite lock for one host and commits the latest snapshot and audit record together.
+The incident key includes repository, run, attempt and SHA. A graph version,
+Omega fingerprint, input hash, checksum and expected node sequence guard recovery.
+A planned effect precedes launch. A recorded receipt can be reused; a planned
+effect without a receipt is quarantined for human review, not automatically retried.
+This does not guarantee exactly-once external actions.
+
+State is private under `.omega/dawnproof/`: `incidents.sqlite` holds snapshots,
+claims, receipts and audit events; `tools.sqlite` is Omega's native tool journal.
+These are separate transactions, not a distributed commit. Heartbeats mark
+supersteps; an observation gap is not an exact outage duration. Never publish
+these databases, session files, or the npm cache. A missing or incompatible
+checkpoint, damaged evidence or a locked database stops the host. Preserve the
+state for inspection rather than resetting it to obtain a pass.
+
+See [stage evidence](runs/stages-1-2/README.md) and Omega cookbooks
+[39](https://docs.futureagi.com/docs/omega/cookbook/39-crash-safe-workflow/) and
+[52](https://docs.futureagi.com/docs/omega/cookbook/52-supervise-cli-subagents/).
