@@ -1,0 +1,223 @@
+.landing,
+.docs {
+  font-size: 18px;
+  line-height: 1.6;
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  text-align: center;
+  padding: clamp(70px, 7vw, 116px) 0 84px;
+  overflow: hidden;
+}
+.hero h1 {
+  font-size: clamp(44px, 7.1vw, 106px);
+  font-weight: 500;
+  line-height: 0.96;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+.hero .lead {
+  font-size: clamp(17px, 1.6vw, 20px);
+  max-width: 49ch;
+  margin: 26px auto 32px;
+  color: var(--dim);
+}
+.horizon {
+  width: 100%;
+  height: 760px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--accent);
+  z-index: -1;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 62% 64% at 50% 39%, transparent 39%, #000 97%);
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: radial-gradient(
+    ellipse 66% 46% at 50% 64%,
+    color-mix(in srgb, var(--accent) 12%, transparent),
+    transparent
+  );
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.actions .btn,
+.strip .btn {
+  min-height: 56px;
+  padding: 0 30px;
+  font-size: 17px;
+  border-color: var(--ink);
+}
+.actions .primary {
+  border-color: var(--fill);
+}
+.preview {
+  text-align: left;
+  max-width: 858px;
+  margin: clamp(44px, 5vw, 76px) auto 18px;
+  font-size: 16px;
+  border-color: var(--rule);
+  box-shadow: 10px 10px 0 var(--tint);
+}
+.preview .boxHead {
+  padding-block: 16px;
+}
+.preview .metrics div {
+  padding-block: 16px;
+}
+.preview .pulse {
+  padding-top: 16px;
+}
+.strip {
+  background: var(--fill);
+  color: var(--on);
+  padding: clamp(54px, 7vw, 96px) 0;
+}
+.strip .over {
+  color: inherit;
+}
+.strip h2 {
+  margin: 20px 0 34px;
+  max-width: 30ch;
+  font-size: clamp(28px, 3.8vw, 56px);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+.strip .btn {
+  --ink: var(--on);
+  --canvas: var(--fill);
+}
+.flow {
+  display: grid;
+  grid-template-columns: 5fr 6fr;
+  gap: 48px;
+  padding-block: clamp(70px, 10vw, 140px);
+}
+.flow h2,
+.docs h1 {
+  font-size: clamp(44px, 5.5vw, 76px);
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.flow button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  padding: 20px 0;
+  border-top: 1px solid var(--rule);
+  align-items: baseline;
+  font-weight: 500;
+  font-size: clamp(22px, 2.4vw, 34px);
+  letter-spacing: -0.035em;
+  color: var(--dim);
+}
+.flow button:last-child,
+.docs details:last-of-type {
+  border-bottom: 1px solid var(--rule);
+}
+.flow button[aria-expanded='true'],
+.flow button:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.flow span {
+  color: var(--accent);
+  font: 14px var(--mono);
+}
+.flow p {
+  grid-column: 2;
+  color: var(--dim);
+  font-size: 17px;
+  padding-top: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+footer {
+  border-top: 1px solid var(--line);
+  padding: 60px 0;
+  background: var(--rail);
+}
+footer .row {
+  gap: 32px;
+  align-items: start;
+}
+footer p {
+  max-width: 36ch;
+  margin-top: 10px;
+}
+footer a {
+  text-decoration: none;
+  font-size: 16px;
+}
+.docs {
+  max-width: 840px;
+  padding-block: clamp(56px, 8vw, 110px);
+}
+.docs h1 {
+  margin: 18px 0 28px;
+}
+.docs h2 {
+  margin: 44px 0 14px;
+  font-size: 30px;
+}
+.docs p {
+  margin: 0 0 18px;
+  color: var(--dim);
+}
+.docs pre {
+  margin: 16px 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  white-space: pre-wrap;
+}
+.docs details {
+  border-top: 1px solid var(--rule);
+}
+@media (max-width: 900px) {
+  .flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero h1 {
+    font-size: 7.7vw;
+  }
+}
+@media (max-width: 620px) {
+  .hero h1 {
+    font-size: clamp(40px, 11vw, 62px);
+  }
+  .horizon {
+    width: 170%;
+    left: -35%;
+    opacity: 0.55;
+  }
+  .hero {
+    padding-top: 54px;
+  }
+  .actions .btn {
+    width: 100%;
+    min-height: 50px;
+  }
+  .preview {
+    box-shadow: 5px 5px 0 var(--tint);
+  }
+  .preview .boxHead {
+    overflow-wrap: anywhere;
+  }
+  .preview .boxHead .inline {
+    min-width: 0;
+  }
+  .hero .lead {
+    max-width: 32ch;
+  }
+}

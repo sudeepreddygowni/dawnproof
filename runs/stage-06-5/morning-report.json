@@ -1,0 +1,1834 @@
+{
+  "schema": "dawnproof.morning.v2",
+  "repository": "sudeepreddygowni/dawnproof",
+  "run": {
+    "id": "preflight-2026-12-18",
+    "mode": "monitor",
+    "status": "review_required",
+    "started": "2026-12-18T11:25:51.774Z",
+    "finished": "2026-12-18T11:55:51.742Z",
+    "elapsedMs": 1799968,
+    "stoppedBy": "window",
+    "continuousMonitoring": true,
+    "provenance": "read_only_monitoring"
+  },
+  "timing": {
+    "targetMs": 1800000,
+    "observedActiveMs": 1799917,
+    "longestSegmentMs": 1799917,
+    "samples": 31,
+    "interruptions": []
+  },
+  "config": {
+    "zone": "Asia/Kolkata",
+    "start": "2026-12-18T16:55:51.726+05:30",
+    "end": "2026-12-18T17:25:51.726+05:30",
+    "intervalMs": 300000,
+    "concurrency": 1,
+    "limits": {
+      "apiRequests": 90,
+      "repairs": 0,
+      "modelRequests": 0,
+      "diagnoses": 0,
+      "incidents": 20
+    },
+    "used": {
+      "apiRequests": 66,
+      "repairs": 0,
+      "modelRequests": 0,
+      "diagnoses": 0,
+      "incidents": 0
+    },
+    "nextEligible": null
+  },
+  "activity": {
+    "scheduled": 6,
+    "completed": 6,
+    "failed": 1,
+    "missed": 0,
+    "interrupted": 0,
+    "apiReservations": 66,
+    "apiFailures": 1,
+    "discovered": 0,
+    "carriedUnresolved": 2,
+    "repeatedObservations": 10,
+    "resolved": 0,
+    "noLongerObserved": 0,
+    "duplicates": 10,
+    "diagnoses": 0,
+    "attempts": 0,
+    "generated": 0,
+    "verified": 0,
+    "decisions": 2
+  },
+  "omega": {
+    "workflows": [
+      "workflow_run_64d94996-11eb-4dac-a4d5-56d3af29e6f1",
+      "workflow_run_ff0f4d44-0759-4cb8-a306-6979274a8b9f",
+      "workflow_run_91e866c3-2871-423d-8e49-9c0a600b5dbc",
+      "workflow_run_dd19e2c0-e3d8-406f-b66a-c4d61966b466",
+      "workflow_run_70d12e6b-caaa-4799-9a23-b7bf7f30d424",
+      "workflow_run_9166742d-27f6-49f2-a33c-1c905fddb55f"
+    ],
+    "checkpoints": 54,
+    "resumes": 0,
+    "recovered": 0,
+    "budgetEvents": 0
+  },
+  "tirion": {
+    "enabled": false,
+    "outcome": "not_launched",
+    "runtimeAttempts": 0,
+    "blocker": "No attested read isolation or detached-descendant cleanup. Live repair and publication disabled."
+  },
+  "observations": [
+    {
+      "epoch": "preflight-2026-12-18-20261218T112551Z",
+      "started": "2026-12-18T11:25:51.782Z",
+      "completed": "2026-12-18T11:25:55.326Z",
+      "head": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "ci": {
+        "run": 50024788662,
+        "attempt": 1,
+        "workflow": 457728724,
+        "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:25:53.994Z",
+        "status": "passed",
+        "reason": "required_checks_passed"
+      },
+      "sonar": {
+        "project": "sudeepreddygowni_dawnproof",
+        "branch": "main",
+        "analysis": "c53e0a79-3e7f-471f-b00d-7668da46abff",
+        "analyzed": "2026-12-17T09:50:34.000Z",
+        "revision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:25:55.171Z",
+        "gate": "ERROR",
+        "status": "failed",
+        "reason": "gate_error",
+        "openIssues": 2,
+        "metrics": {
+          "coverage": null,
+          "ncloc": 1906,
+          "bugs": 1,
+          "vulnerabilities": 0,
+          "code_smells": 1,
+          "security_hotspots": 0,
+          "duplicated_lines_density": 0
+        }
+      },
+      "candidate": null,
+      "verification": {
+        "state": "not_started",
+        "phases": [
+          "not_started"
+        ],
+        "evaluated": "2026-12-18T11:25:55.315Z"
+      }
+    },
+    {
+      "epoch": "preflight-2026-12-18-20261218T113051Z",
+      "started": "2026-12-18T11:30:51.752Z",
+      "completed": "2026-12-18T11:30:55.421Z",
+      "head": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "ci": {
+        "run": 50024788662,
+        "attempt": 1,
+        "workflow": 457728724,
+        "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:30:54.163Z",
+        "status": "passed",
+        "reason": "required_checks_passed"
+      },
+      "sonar": {
+        "project": "sudeepreddygowni_dawnproof",
+        "branch": "main",
+        "analysis": "c53e0a79-3e7f-471f-b00d-7668da46abff",
+        "analyzed": "2026-12-17T09:50:34.000Z",
+        "revision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:30:55.349Z",
+        "gate": "ERROR",
+        "status": "failed",
+        "reason": "gate_error",
+        "openIssues": 2,
+        "metrics": {
+          "coverage": null,
+          "ncloc": 1906,
+          "bugs": 1,
+          "vulnerabilities": 0,
+          "code_smells": 1,
+          "security_hotspots": 0,
+          "duplicated_lines_density": 0
+        }
+      },
+      "candidate": null,
+      "verification": {
+        "state": "not_started",
+        "phases": [
+          "not_started"
+        ],
+        "evaluated": "2026-12-18T11:30:55.413Z"
+      }
+    },
+    {
+      "epoch": "preflight-2026-12-18-20261218T113551Z",
+      "started": "2026-12-18T11:35:51.764Z",
+      "completed": "2026-12-18T11:35:55.618Z",
+      "head": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "ci": {
+        "run": 50024788662,
+        "attempt": 1,
+        "workflow": 457728724,
+        "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:35:54.031Z",
+        "status": "passed",
+        "reason": "required_checks_passed"
+      },
+      "sonar": {
+        "project": "sudeepreddygowni_dawnproof",
+        "branch": "main",
+        "analysis": "c53e0a79-3e7f-471f-b00d-7668da46abff",
+        "analyzed": "2026-12-17T09:50:34.000Z",
+        "revision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:35:55.554Z",
+        "gate": "ERROR",
+        "status": "failed",
+        "reason": "gate_error",
+        "openIssues": 2,
+        "metrics": {
+          "coverage": null,
+          "ncloc": 1906,
+          "bugs": 1,
+          "vulnerabilities": 0,
+          "code_smells": 1,
+          "security_hotspots": 0,
+          "duplicated_lines_density": 0
+        }
+      },
+      "candidate": null,
+      "verification": {
+        "state": "not_started",
+        "phases": [
+          "not_started"
+        ],
+        "evaluated": "2026-12-18T11:35:55.606Z"
+      }
+    },
+    {
+      "epoch": "preflight-2026-12-18-20261218T114051Z",
+      "started": "2026-12-18T11:40:51.797Z",
+      "completed": "2026-12-18T11:40:55.492Z",
+      "head": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "ci": {
+        "run": 50024788662,
+        "attempt": 1,
+        "workflow": 457728724,
+        "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:40:54.029Z",
+        "status": "passed",
+        "reason": "required_checks_passed"
+      },
+      "sonar": {
+        "project": "sudeepreddygowni_dawnproof",
+        "branch": "main",
+        "analysis": "c53e0a79-3e7f-471f-b00d-7668da46abff",
+        "analyzed": "2026-12-17T09:50:34.000Z",
+        "revision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:40:55.437Z",
+        "gate": "ERROR",
+        "status": "failed",
+        "reason": "gate_error",
+        "openIssues": 2,
+        "metrics": {
+          "coverage": null,
+          "ncloc": 1906,
+          "bugs": 1,
+          "vulnerabilities": 0,
+          "code_smells": 1,
+          "security_hotspots": 0,
+          "duplicated_lines_density": 0
+        }
+      },
+      "candidate": null,
+      "verification": {
+        "state": "not_started",
+        "phases": [
+          "not_started"
+        ],
+        "evaluated": "2026-12-18T11:40:55.480Z"
+      }
+    },
+    {
+      "epoch": "preflight-2026-12-18-20261218T114551Z",
+      "started": "2026-12-18T11:45:51.732Z",
+      "completed": "2026-12-18T11:45:55.395Z",
+      "head": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "ci": {
+        "run": 50024788662,
+        "attempt": 1,
+        "workflow": 457728724,
+        "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:45:53.826Z",
+        "status": "passed",
+        "reason": "required_checks_passed"
+      },
+      "sonar": {
+        "project": "sudeepreddygowni_dawnproof",
+        "branch": "main",
+        "analysis": "c53e0a79-3e7f-471f-b00d-7668da46abff",
+        "analyzed": "2026-12-17T09:50:34.000Z",
+        "revision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:45:55.329Z",
+        "gate": "ERROR",
+        "status": "failed",
+        "reason": "gate_error",
+        "openIssues": 2,
+        "metrics": {
+          "coverage": null,
+          "ncloc": 1906,
+          "bugs": 1,
+          "vulnerabilities": 0,
+          "code_smells": 1,
+          "security_hotspots": 0,
+          "duplicated_lines_density": 0
+        }
+      },
+      "candidate": null,
+      "verification": {
+        "state": "not_started",
+        "phases": [
+          "not_started"
+        ],
+        "evaluated": "2026-12-18T11:45:55.383Z"
+      }
+    },
+    {
+      "epoch": "preflight-2026-12-18-20261218T115051Z",
+      "started": "2026-12-18T11:50:51.786Z",
+      "completed": "2026-12-18T11:50:52.088Z",
+      "head": null,
+      "ci": null,
+      "sonar": null,
+      "candidate": null,
+      "verification": {
+        "state": "not_started",
+        "phases": [
+          "not_started"
+        ],
+        "evaluated": "2026-12-18T11:50:52.081Z"
+      }
+    }
+  ],
+  "incidents": [
+    {
+      "id": "c815e10587c89bca6a98d0904f202e77d832ab3f19e08dd0fc24b370a88ec579",
+      "source": "sonar",
+      "originalRevision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "discovered": "2026-12-18T09:39:01.337Z",
+      "prior": true,
+      "repeated": 5,
+      "noLongerObserved": false,
+      "priority": 2,
+      "lastSeenRevision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "title": "SonarQube typescript:S8786",
+      "reference": "analysis:c53e0a79-3e7f-471f-b00d-7668da46abff:issue:1367670a9fe991d77a4f4f0301eeb25de3c431487a41ad48f03ac12a37ece31a",
+      "severity": "MAJOR",
+      "impact": "CODE_SMELL",
+      "location": "src/evidence.ts:16",
+      "decision": "unsupported",
+      "diagnosis": null,
+      "epoch": "preflight-2026-12-18-20261218T114551Z",
+      "final": "review",
+      "action": "Triage manually. This category or path is outside the autonomous repair policy."
+    },
+    {
+      "id": "d702876c204d57299dc255f6b4b1a09f9eead93d76798e8cba29b086ac91ab2d",
+      "source": "sonar",
+      "originalRevision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "discovered": "2026-12-18T09:39:01.337Z",
+      "prior": true,
+      "repeated": 5,
+      "noLongerObserved": false,
+      "priority": 1,
+      "lastSeenRevision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "title": "SonarQube typescript:S5850",
+      "reference": "analysis:c53e0a79-3e7f-471f-b00d-7668da46abff:issue:5fac38bc2f0728dfc6d9391c39f6a1b822273f3c6739c768247e5858baa5337e",
+      "severity": "MAJOR",
+      "impact": "BUG",
+      "location": "src/github.ts:24",
+      "decision": "unsupported",
+      "diagnosis": null,
+      "epoch": "preflight-2026-12-18-20261218T114551Z",
+      "final": "review",
+      "action": "Triage manually. This category or path is outside the autonomous repair policy."
+    }
+  ],
+  "queue": [
+    {
+      "incident": "d702876c204d57299dc255f6b4b1a09f9eead93d76798e8cba29b086ac91ab2d",
+      "action": "Triage manually. This category or path is outside the autonomous repair policy.",
+      "priority": 1
+    },
+    {
+      "incident": "c815e10587c89bca6a98d0904f202e77d832ab3f19e08dd0fc24b370a88ec579",
+      "action": "Triage manually. This category or path is outside the autonomous repair policy.",
+      "priority": 2
+    }
+  ],
+  "timeline": [
+    {
+      "sequence": 1,
+      "at": "2026-12-18T11:25:51.774Z",
+      "kind": "run.started",
+      "ref": null
+    },
+    {
+      "sequence": 2,
+      "at": "2026-12-18T11:25:51.781Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 3,
+      "at": "2026-12-18T11:25:51.782Z",
+      "kind": "poll.scheduled",
+      "ref": "preflight-2026-12-18-20261218T112551Z"
+    },
+    {
+      "sequence": 4,
+      "at": "2026-12-18T11:25:51.794Z",
+      "kind": "omega.workflow",
+      "ref": "workflow_run_64d94996-11eb-4dac-a4d5-56d3af29e6f1"
+    },
+    {
+      "sequence": 5,
+      "at": "2026-12-18T11:25:51.794Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_b5097727-279c-4879-b20a-d276ae448adc"
+    },
+    {
+      "sequence": 6,
+      "at": "2026-12-18T11:25:51.799Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 7,
+      "at": "2026-12-18T11:25:52.270Z",
+      "kind": "head.checked",
+      "ref": "preflight-2026-12-18-20261218T112551Z"
+    },
+    {
+      "sequence": 8,
+      "at": "2026-12-18T11:25:52.273Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_2cea0bb9-c965-40ee-bbb9-2d30b7485fe4"
+    },
+    {
+      "sequence": 9,
+      "at": "2026-12-18T11:25:52.277Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 10,
+      "at": "2026-12-18T11:25:52.783Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 11,
+      "at": "2026-12-18T11:25:52.814Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 12,
+      "at": "2026-12-18T11:25:53.548Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 13,
+      "at": "2026-12-18T11:25:53.934Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 14,
+      "at": "2026-12-18T11:25:53.963Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 15,
+      "at": "2026-12-18T11:25:53.994Z",
+      "kind": "github.collected",
+      "ref": "preflight-2026-12-18-20261218T112551Z"
+    },
+    {
+      "sequence": 16,
+      "at": "2026-12-18T11:25:53.996Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_cb092e56-9890-4860-b893-f23406b54a45"
+    },
+    {
+      "sequence": 17,
+      "at": "2026-12-18T11:25:53.999Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 18,
+      "at": "2026-12-18T11:25:54.269Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 19,
+      "at": "2026-12-18T11:25:54.443Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 20,
+      "at": "2026-12-18T11:25:54.753Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 21,
+      "at": "2026-12-18T11:25:54.977Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 22,
+      "at": "2026-12-18T11:25:55.171Z",
+      "kind": "sonar.collected",
+      "ref": "preflight-2026-12-18-20261218T112551Z"
+    },
+    {
+      "sequence": 23,
+      "at": "2026-12-18T11:25:55.174Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_ea131885-a4d9-4930-b2c4-25352618615f"
+    },
+    {
+      "sequence": 24,
+      "at": "2026-12-18T11:25:55.177Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 25,
+      "at": "2026-12-18T11:25:55.301Z",
+      "kind": "incident.duplicate",
+      "ref": "c815e10587c89bca6a98d0904f202e77d832ab3f19e08dd0fc24b370a88ec579"
+    },
+    {
+      "sequence": 26,
+      "at": "2026-12-18T11:25:55.301Z",
+      "kind": "incident.duplicate",
+      "ref": "d702876c204d57299dc255f6b4b1a09f9eead93d76798e8cba29b086ac91ab2d"
+    },
+    {
+      "sequence": 27,
+      "at": "2026-12-18T11:25:55.301Z",
+      "kind": "discovery.committed",
+      "ref": "preflight-2026-12-18-20261218T112551Z"
+    },
+    {
+      "sequence": 28,
+      "at": "2026-12-18T11:25:55.305Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_de5317e2-ad0c-4957-8612-e51d2bb0a697"
+    },
+    {
+      "sequence": 29,
+      "at": "2026-12-18T11:25:55.311Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_262b6429-13a3-4301-93a9-052c9884bc2b"
+    },
+    {
+      "sequence": 30,
+      "at": "2026-12-18T11:25:55.316Z",
+      "kind": "verification.recorded",
+      "ref": "preflight-2026-12-18-20261218T112551Z"
+    },
+    {
+      "sequence": 31,
+      "at": "2026-12-18T11:25:55.319Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_3b19a921-ca81-4f51-9d73-a8a8565908c6"
+    },
+    {
+      "sequence": 32,
+      "at": "2026-12-18T11:25:55.322Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_22290325-a25c-4b95-9b13-d24c21a6e557"
+    },
+    {
+      "sequence": 33,
+      "at": "2026-12-18T11:25:55.323Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_5d146377-adfd-4f24-bcf0-48a58cd36370"
+    },
+    {
+      "sequence": 34,
+      "at": "2026-12-18T11:25:55.326Z",
+      "kind": "poll.completed",
+      "ref": "preflight-2026-12-18-20261218T112551Z"
+    },
+    {
+      "sequence": 35,
+      "at": "2026-12-18T11:26:51.819Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 36,
+      "at": "2026-12-18T11:27:51.811Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 37,
+      "at": "2026-12-18T11:28:51.837Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 38,
+      "at": "2026-12-18T11:29:51.854Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 39,
+      "at": "2026-12-18T11:30:51.752Z",
+      "kind": "poll.scheduled",
+      "ref": "preflight-2026-12-18-20261218T113051Z"
+    },
+    {
+      "sequence": 40,
+      "at": "2026-12-18T11:30:51.812Z",
+      "kind": "omega.workflow",
+      "ref": "workflow_run_ff0f4d44-0759-4cb8-a306-6979274a8b9f"
+    },
+    {
+      "sequence": 41,
+      "at": "2026-12-18T11:30:51.813Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_0faf9f5e-51e6-408e-bc2b-3d74cf671508"
+    },
+    {
+      "sequence": 42,
+      "at": "2026-12-18T11:30:51.816Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 43,
+      "at": "2026-12-18T11:30:51.853Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 44,
+      "at": "2026-12-18T11:30:52.420Z",
+      "kind": "head.checked",
+      "ref": "preflight-2026-12-18-20261218T113051Z"
+    },
+    {
+      "sequence": 45,
+      "at": "2026-12-18T11:30:52.425Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_ced1eae3-102e-4e43-ade9-e8e214ade2e5"
+    },
+    {
+      "sequence": 46,
+      "at": "2026-12-18T11:30:52.435Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 47,
+      "at": "2026-12-18T11:30:53.063Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 48,
+      "at": "2026-12-18T11:30:53.089Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 49,
+      "at": "2026-12-18T11:30:53.733Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 50,
+      "at": "2026-12-18T11:30:54.103Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 51,
+      "at": "2026-12-18T11:30:54.132Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 52,
+      "at": "2026-12-18T11:30:54.163Z",
+      "kind": "github.collected",
+      "ref": "preflight-2026-12-18-20261218T113051Z"
+    },
+    {
+      "sequence": 53,
+      "at": "2026-12-18T11:30:54.166Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_99e86c12-995d-4e46-8d91-cde1a28643e7"
+    },
+    {
+      "sequence": 54,
+      "at": "2026-12-18T11:30:54.170Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 55,
+      "at": "2026-12-18T11:30:54.448Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 56,
+      "at": "2026-12-18T11:30:54.678Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 57,
+      "at": "2026-12-18T11:30:54.892Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 58,
+      "at": "2026-12-18T11:30:55.152Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 59,
+      "at": "2026-12-18T11:30:55.349Z",
+      "kind": "sonar.collected",
+      "ref": "preflight-2026-12-18-20261218T113051Z"
+    },
+    {
+      "sequence": 60,
+      "at": "2026-12-18T11:30:55.352Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_bc9d69f9-c695-41a3-b224-6d850169536b"
+    },
+    {
+      "sequence": 61,
+      "at": "2026-12-18T11:30:55.357Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 62,
+      "at": "2026-12-18T11:30:55.389Z",
+      "kind": "incident.duplicate",
+      "ref": "c815e10587c89bca6a98d0904f202e77d832ab3f19e08dd0fc24b370a88ec579"
+    },
+    {
+      "sequence": 63,
+      "at": "2026-12-18T11:30:55.389Z",
+      "kind": "incident.duplicate",
+      "ref": "d702876c204d57299dc255f6b4b1a09f9eead93d76798e8cba29b086ac91ab2d"
+    },
+    {
+      "sequence": 64,
+      "at": "2026-12-18T11:30:55.389Z",
+      "kind": "discovery.committed",
+      "ref": "preflight-2026-12-18-20261218T113051Z"
+    },
+    {
+      "sequence": 65,
+      "at": "2026-12-18T11:30:55.402Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_9de27470-9dc8-4c43-b4f6-a08dc0fa3d5a"
+    },
+    {
+      "sequence": 66,
+      "at": "2026-12-18T11:30:55.408Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_0480b4d8-7b02-4866-8675-994cf547f251"
+    },
+    {
+      "sequence": 67,
+      "at": "2026-12-18T11:30:55.413Z",
+      "kind": "verification.recorded",
+      "ref": "preflight-2026-12-18-20261218T113051Z"
+    },
+    {
+      "sequence": 68,
+      "at": "2026-12-18T11:30:55.416Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_68c8e63f-7d9f-444c-bc7e-7a96beb210c2"
+    },
+    {
+      "sequence": 69,
+      "at": "2026-12-18T11:30:55.417Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_7a0f932d-887e-400a-8bf8-784264a87871"
+    },
+    {
+      "sequence": 70,
+      "at": "2026-12-18T11:30:55.418Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_880d2f18-9c07-44f8-b231-1226f7208bb5"
+    },
+    {
+      "sequence": 71,
+      "at": "2026-12-18T11:30:55.421Z",
+      "kind": "poll.completed",
+      "ref": "preflight-2026-12-18-20261218T113051Z"
+    },
+    {
+      "sequence": 72,
+      "at": "2026-12-18T11:31:51.863Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 73,
+      "at": "2026-12-18T11:32:51.884Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 74,
+      "at": "2026-12-18T11:33:51.894Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 75,
+      "at": "2026-12-18T11:34:51.903Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 76,
+      "at": "2026-12-18T11:35:51.764Z",
+      "kind": "poll.scheduled",
+      "ref": "preflight-2026-12-18-20261218T113551Z"
+    },
+    {
+      "sequence": 77,
+      "at": "2026-12-18T11:35:51.822Z",
+      "kind": "omega.workflow",
+      "ref": "workflow_run_91e866c3-2871-423d-8e49-9c0a600b5dbc"
+    },
+    {
+      "sequence": 78,
+      "at": "2026-12-18T11:35:51.823Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_f5f57e9e-d90d-4065-8db0-bfd220b9fd40"
+    },
+    {
+      "sequence": 79,
+      "at": "2026-12-18T11:35:51.828Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 80,
+      "at": "2026-12-18T11:35:51.902Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 81,
+      "at": "2026-12-18T11:35:52.415Z",
+      "kind": "head.checked",
+      "ref": "preflight-2026-12-18-20261218T113551Z"
+    },
+    {
+      "sequence": 82,
+      "at": "2026-12-18T11:35:52.418Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_9d4dcd9a-85f1-41ff-8d0d-b0a086948195"
+    },
+    {
+      "sequence": 83,
+      "at": "2026-12-18T11:35:52.422Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 84,
+      "at": "2026-12-18T11:35:52.935Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 85,
+      "at": "2026-12-18T11:35:52.960Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 86,
+      "at": "2026-12-18T11:35:53.533Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 87,
+      "at": "2026-12-18T11:35:53.888Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 88,
+      "at": "2026-12-18T11:35:54.001Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 89,
+      "at": "2026-12-18T11:35:54.031Z",
+      "kind": "github.collected",
+      "ref": "preflight-2026-12-18-20261218T113551Z"
+    },
+    {
+      "sequence": 90,
+      "at": "2026-12-18T11:35:54.034Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_bf4f0159-1e95-40aa-9c43-c91b130319dc"
+    },
+    {
+      "sequence": 91,
+      "at": "2026-12-18T11:35:54.036Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 92,
+      "at": "2026-12-18T11:35:54.575Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 93,
+      "at": "2026-12-18T11:35:54.765Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 94,
+      "at": "2026-12-18T11:35:55.118Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 95,
+      "at": "2026-12-18T11:35:55.332Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 96,
+      "at": "2026-12-18T11:35:55.554Z",
+      "kind": "sonar.collected",
+      "ref": "preflight-2026-12-18-20261218T113551Z"
+    },
+    {
+      "sequence": 97,
+      "at": "2026-12-18T11:35:55.557Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_9cb86672-ce9a-4e8a-8be0-843e6e9f0da3"
+    },
+    {
+      "sequence": 98,
+      "at": "2026-12-18T11:35:55.560Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 99,
+      "at": "2026-12-18T11:35:55.594Z",
+      "kind": "incident.duplicate",
+      "ref": "c815e10587c89bca6a98d0904f202e77d832ab3f19e08dd0fc24b370a88ec579"
+    },
+    {
+      "sequence": 100,
+      "at": "2026-12-18T11:35:55.594Z",
+      "kind": "incident.duplicate",
+      "ref": "d702876c204d57299dc255f6b4b1a09f9eead93d76798e8cba29b086ac91ab2d"
+    },
+    {
+      "sequence": 101,
+      "at": "2026-12-18T11:35:55.594Z",
+      "kind": "discovery.committed",
+      "ref": "preflight-2026-12-18-20261218T113551Z"
+    },
+    {
+      "sequence": 102,
+      "at": "2026-12-18T11:35:55.598Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_0a364353-d9fc-4fed-b8bb-43ac88e2d91c"
+    },
+    {
+      "sequence": 103,
+      "at": "2026-12-18T11:35:55.603Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_fdcddda4-f0bd-4b9a-b074-f1fd25ca7d3a"
+    },
+    {
+      "sequence": 104,
+      "at": "2026-12-18T11:35:55.606Z",
+      "kind": "verification.recorded",
+      "ref": "preflight-2026-12-18-20261218T113551Z"
+    },
+    {
+      "sequence": 105,
+      "at": "2026-12-18T11:35:55.609Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_5262f0ae-56cf-4777-847c-6bff208ee83c"
+    },
+    {
+      "sequence": 106,
+      "at": "2026-12-18T11:35:55.611Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_d022fa66-1063-48a5-a4ba-22930f67cb47"
+    },
+    {
+      "sequence": 107,
+      "at": "2026-12-18T11:35:55.612Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_1c4c71e8-f3d2-4a58-84ba-3e0a7d5dec34"
+    },
+    {
+      "sequence": 108,
+      "at": "2026-12-18T11:35:55.618Z",
+      "kind": "poll.completed",
+      "ref": "preflight-2026-12-18-20261218T113551Z"
+    },
+    {
+      "sequence": 109,
+      "at": "2026-12-18T11:36:51.912Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 110,
+      "at": "2026-12-18T11:37:51.922Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 111,
+      "at": "2026-12-18T11:38:51.922Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 112,
+      "at": "2026-12-18T11:39:51.945Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 113,
+      "at": "2026-12-18T11:40:51.797Z",
+      "kind": "poll.scheduled",
+      "ref": "preflight-2026-12-18-20261218T114051Z"
+    },
+    {
+      "sequence": 114,
+      "at": "2026-12-18T11:40:52.016Z",
+      "kind": "omega.workflow",
+      "ref": "workflow_run_dd19e2c0-e3d8-406f-b66a-c4d61966b466"
+    },
+    {
+      "sequence": 115,
+      "at": "2026-12-18T11:40:52.017Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_cbc3d425-82c5-4092-b67d-91afd16b9644"
+    },
+    {
+      "sequence": 116,
+      "at": "2026-12-18T11:40:52.048Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 117,
+      "at": "2026-12-18T11:40:52.092Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 118,
+      "at": "2026-12-18T11:40:52.547Z",
+      "kind": "head.checked",
+      "ref": "preflight-2026-12-18-20261218T114051Z"
+    },
+    {
+      "sequence": 119,
+      "at": "2026-12-18T11:40:52.551Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_d3a5ef81-380a-4d9d-8ebc-692c41f54682"
+    },
+    {
+      "sequence": 120,
+      "at": "2026-12-18T11:40:52.554Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 121,
+      "at": "2026-12-18T11:40:53.048Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 122,
+      "at": "2026-12-18T11:40:53.078Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 123,
+      "at": "2026-12-18T11:40:53.615Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 124,
+      "at": "2026-12-18T11:40:53.971Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 125,
+      "at": "2026-12-18T11:40:53.997Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 126,
+      "at": "2026-12-18T11:40:54.029Z",
+      "kind": "github.collected",
+      "ref": "preflight-2026-12-18-20261218T114051Z"
+    },
+    {
+      "sequence": 127,
+      "at": "2026-12-18T11:40:54.032Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_2730dff6-d5c5-4922-8c66-4bccc63c0f49"
+    },
+    {
+      "sequence": 128,
+      "at": "2026-12-18T11:40:54.034Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 129,
+      "at": "2026-12-18T11:40:54.586Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 130,
+      "at": "2026-12-18T11:40:54.789Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 131,
+      "at": "2026-12-18T11:40:54.992Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 132,
+      "at": "2026-12-18T11:40:55.209Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 133,
+      "at": "2026-12-18T11:40:55.437Z",
+      "kind": "sonar.collected",
+      "ref": "preflight-2026-12-18-20261218T114051Z"
+    },
+    {
+      "sequence": 134,
+      "at": "2026-12-18T11:40:55.439Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_3e0df1c7-35e5-4bc0-b267-d3289450493d"
+    },
+    {
+      "sequence": 135,
+      "at": "2026-12-18T11:40:55.442Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 136,
+      "at": "2026-12-18T11:40:55.471Z",
+      "kind": "incident.duplicate",
+      "ref": "c815e10587c89bca6a98d0904f202e77d832ab3f19e08dd0fc24b370a88ec579"
+    },
+    {
+      "sequence": 137,
+      "at": "2026-12-18T11:40:55.471Z",
+      "kind": "incident.duplicate",
+      "ref": "d702876c204d57299dc255f6b4b1a09f9eead93d76798e8cba29b086ac91ab2d"
+    },
+    {
+      "sequence": 138,
+      "at": "2026-12-18T11:40:55.471Z",
+      "kind": "discovery.committed",
+      "ref": "preflight-2026-12-18-20261218T114051Z"
+    },
+    {
+      "sequence": 139,
+      "at": "2026-12-18T11:40:55.473Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_c807ce6c-baa9-41c4-a8b7-37dccd2aad62"
+    },
+    {
+      "sequence": 140,
+      "at": "2026-12-18T11:40:55.477Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_1828917c-f0ad-48cf-8957-f52f0786b990"
+    },
+    {
+      "sequence": 141,
+      "at": "2026-12-18T11:40:55.480Z",
+      "kind": "verification.recorded",
+      "ref": "preflight-2026-12-18-20261218T114051Z"
+    },
+    {
+      "sequence": 142,
+      "at": "2026-12-18T11:40:55.482Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_6834459e-ca3c-4533-88f1-1f1f68e2c2b9"
+    },
+    {
+      "sequence": 143,
+      "at": "2026-12-18T11:40:55.484Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_527cd83a-279b-4445-a67d-f1b8d6aa6352"
+    },
+    {
+      "sequence": 144,
+      "at": "2026-12-18T11:40:55.486Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_58a11f24-dbb3-4dee-a5ab-10fe9c0634e5"
+    },
+    {
+      "sequence": 145,
+      "at": "2026-12-18T11:40:55.492Z",
+      "kind": "poll.completed",
+      "ref": "preflight-2026-12-18-20261218T114051Z"
+    },
+    {
+      "sequence": 146,
+      "at": "2026-12-18T11:41:52.106Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 147,
+      "at": "2026-12-18T11:42:52.107Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 148,
+      "at": "2026-12-18T11:43:52.111Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 149,
+      "at": "2026-12-18T11:44:52.113Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 150,
+      "at": "2026-12-18T11:45:51.732Z",
+      "kind": "poll.scheduled",
+      "ref": "preflight-2026-12-18-20261218T114551Z"
+    },
+    {
+      "sequence": 151,
+      "at": "2026-12-18T11:45:51.785Z",
+      "kind": "omega.workflow",
+      "ref": "workflow_run_70d12e6b-caaa-4799-9a23-b7bf7f30d424"
+    },
+    {
+      "sequence": 152,
+      "at": "2026-12-18T11:45:51.786Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_04856c33-b0d5-4b9f-93d4-e64910d88db5"
+    },
+    {
+      "sequence": 153,
+      "at": "2026-12-18T11:45:51.790Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 154,
+      "at": "2026-12-18T11:45:52.115Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 155,
+      "at": "2026-12-18T11:45:52.228Z",
+      "kind": "head.checked",
+      "ref": "preflight-2026-12-18-20261218T114551Z"
+    },
+    {
+      "sequence": 156,
+      "at": "2026-12-18T11:45:52.232Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_3f3a2703-b495-40d6-9453-c4efc8e5445f"
+    },
+    {
+      "sequence": 157,
+      "at": "2026-12-18T11:45:52.238Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 158,
+      "at": "2026-12-18T11:45:52.720Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 159,
+      "at": "2026-12-18T11:45:52.781Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 160,
+      "at": "2026-12-18T11:45:53.382Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 161,
+      "at": "2026-12-18T11:45:53.746Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 162,
+      "at": "2026-12-18T11:45:53.793Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 163,
+      "at": "2026-12-18T11:45:53.826Z",
+      "kind": "github.collected",
+      "ref": "preflight-2026-12-18-20261218T114551Z"
+    },
+    {
+      "sequence": 164,
+      "at": "2026-12-18T11:45:53.829Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_c7760f3f-1cb0-4d8a-b672-aa937657c3c0"
+    },
+    {
+      "sequence": 165,
+      "at": "2026-12-18T11:45:53.832Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 166,
+      "at": "2026-12-18T11:45:54.097Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 167,
+      "at": "2026-12-18T11:45:54.285Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 168,
+      "at": "2026-12-18T11:45:54.580Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 169,
+      "at": "2026-12-18T11:45:54.822Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 170,
+      "at": "2026-12-18T11:45:55.329Z",
+      "kind": "sonar.collected",
+      "ref": "preflight-2026-12-18-20261218T114551Z"
+    },
+    {
+      "sequence": 171,
+      "at": "2026-12-18T11:45:55.333Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_35b12eb3-8c61-4fa0-8d74-355585795959"
+    },
+    {
+      "sequence": 172,
+      "at": "2026-12-18T11:45:55.336Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 173,
+      "at": "2026-12-18T11:45:55.373Z",
+      "kind": "incident.duplicate",
+      "ref": "c815e10587c89bca6a98d0904f202e77d832ab3f19e08dd0fc24b370a88ec579"
+    },
+    {
+      "sequence": 174,
+      "at": "2026-12-18T11:45:55.373Z",
+      "kind": "incident.duplicate",
+      "ref": "d702876c204d57299dc255f6b4b1a09f9eead93d76798e8cba29b086ac91ab2d"
+    },
+    {
+      "sequence": 175,
+      "at": "2026-12-18T11:45:55.373Z",
+      "kind": "discovery.committed",
+      "ref": "preflight-2026-12-18-20261218T114551Z"
+    },
+    {
+      "sequence": 176,
+      "at": "2026-12-18T11:45:55.376Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_b47e2b8e-9777-44b9-a0f3-88de5523d0a7"
+    },
+    {
+      "sequence": 177,
+      "at": "2026-12-18T11:45:55.380Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_08d63f2b-178a-4bd6-a1df-c7b4944f9786"
+    },
+    {
+      "sequence": 178,
+      "at": "2026-12-18T11:45:55.383Z",
+      "kind": "verification.recorded",
+      "ref": "preflight-2026-12-18-20261218T114551Z"
+    },
+    {
+      "sequence": 179,
+      "at": "2026-12-18T11:45:55.385Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_db54f9fb-f84c-42cc-90b4-9cb4463ce17c"
+    },
+    {
+      "sequence": 180,
+      "at": "2026-12-18T11:45:55.387Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_5556735f-1bab-4a95-a473-303268d8675c"
+    },
+    {
+      "sequence": 181,
+      "at": "2026-12-18T11:45:55.388Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_246bc24f-b088-439c-a5d0-fc8c5c4d61f8"
+    },
+    {
+      "sequence": 182,
+      "at": "2026-12-18T11:45:55.395Z",
+      "kind": "poll.completed",
+      "ref": "preflight-2026-12-18-20261218T114551Z"
+    },
+    {
+      "sequence": 183,
+      "at": "2026-12-18T11:46:52.120Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 184,
+      "at": "2026-12-18T11:47:52.129Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 185,
+      "at": "2026-12-18T11:48:52.139Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 186,
+      "at": "2026-12-18T11:49:52.253Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 187,
+      "at": "2026-12-18T11:50:51.786Z",
+      "kind": "poll.scheduled",
+      "ref": "preflight-2026-12-18-20261218T115051Z"
+    },
+    {
+      "sequence": 188,
+      "at": "2026-12-18T11:50:51.852Z",
+      "kind": "omega.workflow",
+      "ref": "workflow_run_9166742d-27f6-49f2-a33c-1c905fddb55f"
+    },
+    {
+      "sequence": 189,
+      "at": "2026-12-18T11:50:51.853Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_6e562bd6-89c9-4fb9-8a08-7a36674de3d1"
+    },
+    {
+      "sequence": 190,
+      "at": "2026-12-18T11:50:51.857Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 191,
+      "at": "2026-12-18T11:50:52.053Z",
+      "kind": "api.http_failure",
+      "ref": "403"
+    },
+    {
+      "sequence": 192,
+      "at": "2026-12-18T11:50:52.056Z",
+      "kind": "api.cooldown",
+      "ref": null
+    },
+    {
+      "sequence": 193,
+      "at": "2026-12-18T11:50:52.071Z",
+      "kind": "head.unavailable",
+      "ref": "preflight-2026-12-18-20261218T115051Z"
+    },
+    {
+      "sequence": 194,
+      "at": "2026-12-18T11:50:52.072Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_28ebadc6-89be-4b36-89af-feff46352687"
+    },
+    {
+      "sequence": 195,
+      "at": "2026-12-18T11:50:52.075Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_8bf95039-3488-4674-befb-c24bfd0370c7"
+    },
+    {
+      "sequence": 196,
+      "at": "2026-12-18T11:50:52.076Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_509cdaf8-ef34-420c-9609-e30a35a35044"
+    },
+    {
+      "sequence": 197,
+      "at": "2026-12-18T11:50:52.078Z",
+      "kind": "discovery.committed",
+      "ref": "preflight-2026-12-18-20261218T115051Z"
+    },
+    {
+      "sequence": 198,
+      "at": "2026-12-18T11:50:52.079Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_6f23c449-114a-4d2c-85f5-9c36275e2146"
+    },
+    {
+      "sequence": 199,
+      "at": "2026-12-18T11:50:52.080Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_a02752cd-0b98-4e7c-bc34-4cae738fbe5b"
+    },
+    {
+      "sequence": 200,
+      "at": "2026-12-18T11:50:52.081Z",
+      "kind": "verification.recorded",
+      "ref": "preflight-2026-12-18-20261218T115051Z"
+    },
+    {
+      "sequence": 201,
+      "at": "2026-12-18T11:50:52.083Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_1425af2d-67db-45b7-9bb0-30797134390e"
+    },
+    {
+      "sequence": 202,
+      "at": "2026-12-18T11:50:52.084Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_30eb76ea-aeed-4de8-82ae-aa8cf2311491"
+    },
+    {
+      "sequence": 203,
+      "at": "2026-12-18T11:50:52.084Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_484aa2a2-411d-47fe-97f1-b4b1a18f2599"
+    },
+    {
+      "sequence": 204,
+      "at": "2026-12-18T11:50:52.088Z",
+      "kind": "poll.completed",
+      "ref": "preflight-2026-12-18-20261218T115051Z"
+    },
+    {
+      "sequence": 205,
+      "at": "2026-12-18T11:50:52.234Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 206,
+      "at": "2026-12-18T11:51:52.236Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 207,
+      "at": "2026-12-18T11:52:52.238Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 208,
+      "at": "2026-12-18T11:53:52.239Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 209,
+      "at": "2026-12-18T11:54:52.243Z",
+      "kind": "heartbeat",
+      "ref": null
+    },
+    {
+      "sequence": 210,
+      "at": "2026-12-18T11:55:51.742Z",
+      "kind": "run.window",
+      "ref": null
+    },
+    {
+      "sequence": 211,
+      "at": "2026-12-18T11:55:51.743Z",
+      "kind": "heartbeat",
+      "ref": null
+    }
+  ],
+  "heartbeats": [
+    {
+      "at": "2026-12-18T11:25:51.781Z",
+      "state": "waiting",
+      "remainingRequests": 90,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:26:51.819Z",
+      "state": "waiting",
+      "remainingRequests": 77,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:27:51.811Z",
+      "state": "waiting",
+      "remainingRequests": 77,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:28:51.837Z",
+      "state": "waiting",
+      "remainingRequests": 77,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:29:51.854Z",
+      "state": "waiting",
+      "remainingRequests": 77,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:30:51.853Z",
+      "state": "polling",
+      "remainingRequests": 76,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:31:51.863Z",
+      "state": "waiting",
+      "remainingRequests": 64,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:32:51.884Z",
+      "state": "waiting",
+      "remainingRequests": 64,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:33:51.894Z",
+      "state": "waiting",
+      "remainingRequests": 64,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:34:51.903Z",
+      "state": "waiting",
+      "remainingRequests": 64,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:35:51.902Z",
+      "state": "polling",
+      "remainingRequests": 63,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:36:51.912Z",
+      "state": "waiting",
+      "remainingRequests": 51,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:37:51.922Z",
+      "state": "waiting",
+      "remainingRequests": 51,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:38:51.922Z",
+      "state": "waiting",
+      "remainingRequests": 51,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:39:51.945Z",
+      "state": "waiting",
+      "remainingRequests": 51,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:40:52.092Z",
+      "state": "polling",
+      "remainingRequests": 50,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:41:52.106Z",
+      "state": "waiting",
+      "remainingRequests": 38,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:42:52.107Z",
+      "state": "waiting",
+      "remainingRequests": 38,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:43:52.111Z",
+      "state": "waiting",
+      "remainingRequests": 38,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:44:52.113Z",
+      "state": "waiting",
+      "remainingRequests": 38,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:45:52.115Z",
+      "state": "polling",
+      "remainingRequests": 37,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:46:52.120Z",
+      "state": "waiting",
+      "remainingRequests": 25,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:47:52.129Z",
+      "state": "waiting",
+      "remainingRequests": 25,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:48:52.139Z",
+      "state": "waiting",
+      "remainingRequests": 25,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:49:52.253Z",
+      "state": "waiting",
+      "remainingRequests": 25,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:50:52.234Z",
+      "state": "waiting",
+      "remainingRequests": 24,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:51:52.236Z",
+      "state": "waiting",
+      "remainingRequests": 24,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:52:52.238Z",
+      "state": "waiting",
+      "remainingRequests": 24,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:53:52.239Z",
+      "state": "waiting",
+      "remainingRequests": 24,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:54:52.243Z",
+      "state": "waiting",
+      "remainingRequests": 24,
+      "interruption": null
+    },
+    {
+      "at": "2026-12-18T11:55:51.743Z",
+      "state": "terminal",
+      "remainingRequests": 24,
+      "interruption": null
+    }
+  ]
+}

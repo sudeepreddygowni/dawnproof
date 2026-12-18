@@ -1,0 +1,54 @@
+{
+  "task": {
+    "version": 1,
+    "mode": "live",
+    "seeded": true,
+    "repository": "sudeepreddygowni/dawnproof",
+    "repositoryId": 1500331709,
+    "incident": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+    "sha": "9fde94430f3e36207758b3e9e5d869bc6afd6564",
+    "runId": 50025877050,
+    "attempt": 1,
+    "branch": "demo/seeded-currency",
+    "workflow": 457734781,
+    "job": 154210817266,
+    "diagnosisId": "edd431c78a96eecdd5f9ff0c51b6e3fea7a50acc78888bc6f86fc5068db47d01",
+    "evidence": [
+      "job:154210817266:line:170:0",
+      "job:154210817266:line:179:1"
+    ],
+    "hypothesis": "A test expectation may disagree with the observed behavior.",
+    "attemptId": "ad52611ff4941d2a10b6f12a180b02e7cd0ab4a5d06befae1184788763566025",
+    "allowed": [
+      "src/currency.ts"
+    ],
+    "protected": [
+      ".github/",
+      ".git/",
+      ".omega/",
+      "AGENTS.md",
+      "test/",
+      ".env*",
+      "package*.json",
+      "*lock*",
+      "tsconfig*",
+      "sonar*",
+      "auth*",
+      "security*",
+      "all other files"
+    ],
+    "maxFiles": 1,
+    "maxLines": 2,
+    "timeoutMs": 300000,
+    "maxRequests": 12,
+    "publication": "never",
+    "reproduce": "currency-assertions",
+    "verify": [
+      "strict-compile",
+      "currency-assertions"
+    ],
+    "output": "tirion-result-json-v1"
+  },
+  "fresh": true,
+  "isolation": "not_attested"
+}

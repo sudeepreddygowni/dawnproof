@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dawnproof / Daybreak II — recorded proof</title>
+<style>body{margin:0;background:#0b0e14;color:#f4f5f7;font:16px/1.55 system-ui}main{max-width:1320px;margin:auto;padding:2vw}h1,h2{font-weight:500;letter-spacing:-.035em;margin:0 0 12px}h2{border-top:1px solid #3b4350;margin-top:36px;padding-top:24px}a{color:#f5b96b}img,video{width:100%;display:block;background:#10141c}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:18px}figure{margin:0}figcaption{padding:8px 0}section img{height:200px;object-position:top;object-fit:contain}p{color:#a1aabb}</style>
+<main><h1>Daybreak II / Rendered evidence</h1><p>Fixed shader time: supplied yellow above, brand amber below. Mobile 390 and 320 at right. Open any capture at original size.</p><a href="compare.jpg"><img src="compare.jpg" alt="Yellow and amber hero comparison with two mobile layouts"></a></main>
+<script>
+const main=document.querySelector('main');
+function group(name,items,video=false){const h=document.createElement('h2');h.textContent=name;const row=document.createElement('section');main.append(h,row);for(const id of items){const f=document.createElement('figure'),a=document.createElement('a'),c=document.createElement('figcaption');a.href=video?`motion/${id}.mp4`:`screenshots/${id}.png`;a.textContent=id;c.append(a);const m=document.createElement(video?'video':'img');m.src=a.href;if(video){m.preload='none';m.controls=true;f.append(m)}else{m.alt=id;m.loading='lazy';const link=document.createElement('a');link.href=a.href;link.append(m);f.append(link)}f.append(c);row.append(f)}}
+group('Motion / browser frames',['terminal','editorial','walkthrough','inspection'],true);
+group('Hero',['baseline','fallback','active','pointer','light','no-script']);
+group('Editorial / forward and reverse',['words-0','words-25','words-50','words-75','words-100','reverse','words-light']);
+group('Five stages',['discover','diagnose','repair','verify','report-stage']);
+const sizes=[1440,1280,1024,768,390,320];group('Responsive walkthrough',sizes.map(w=>'flow-'+w));
+for(const name of ['landing','overview','shifts','incidents','agents','verification','report','settings','docs'])group(name,[...sizes,'full',...(name==='overview'?['light']:[])].map(w=>name+'-'+w));
+</script></html>

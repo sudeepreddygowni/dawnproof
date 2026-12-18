@@ -1,0 +1,10 @@
+diff --git a/original/src/currency.ts b/candidate/src/currency.ts
+index b8d2e97..8496151 100644
+--- a/original/src/currency.ts
++++ b/candidate/src/currency.ts
+@@ -1,4 +1,4 @@
+ // Seeded demonstration defect: convert whole dollars to cents.
+ export function toCents(dollars: number): number {
+-  return dollars * 10;
++  return dollars * 100;
+ }

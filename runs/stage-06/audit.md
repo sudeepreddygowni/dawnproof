@@ -1,0 +1,13 @@
+# Daybreak audit · 18 December 2026
+
+Before implementation: main @ d97abf5 with ten tracked Stage 5.5 changes and untracked Stage 4–5.5 engine, tests and evidence. No continuous owner observed. No checkout/reset, migration, dependency upgrade at root or mutation of the engine. Node 26.13.1/npm 11.20.0 from the existing private runtime; system Node aborts on missing llhttp 9.4. Root lockfile: Omega core/SDK 1.4.0 and TypeScript 7.0.2. Baseline npm test --offline including strict build: 108 passed, zero failures/skips, 20.698 s. Previous tests and checkpoints are historical, never UI constants.
+
+SonarQube MCP: main LONG, analysis 2026-12-17 09:50:34 UTC. New reliability rating 3 vs required 1; security and maintainability 1, new duplication 0%, hotspot review 100%. Open MAJOR S5850 src/github.ts:24 and S8786 src/evidence.ts:16. Local supervised fixes not hosted. No scan or change to quality gates. Repair isolation, genuine six-hour execution and evaluation remain unproven. The preflight confirmed 6 workflows but only 5 complete collections; final HTTP 403, cooldown and missing head must remain visible.
+
+## Reference extraction
+
+Inspected the supplied 129,686-byte standalone HTML/CSS/JS (SHA-256 bf2ddba66b074ed16ebba3e83e04f52404c873357159077cc55f2f41a7eabe6e). No license grant found; a React Bits port is attributed, which is not permission for the template. Independent code only; no PNGs, shader, copy, fixtures or scripts redistributed. Hanken Grotesk separately licensed from Fontsource (SIL OFL 1.1).
+
+- Sticky 68px nav plus 1px rule; left symbol/name, right inline links, square 48px toggle, filled CTA; 1240px wrapper and 16–40px gutters. Hash routing, separate full-bleed workspace without footer, mobile menu at 900px.
+- Hanken Grotesk 400/500/700; 18px/1.6 body, mono 12–15px IDs, 46–124px hero at .95 and -.05em, 34–76px section headings at 1 and -.045em. Centered lead, interactive framed widget, animated scan field, full-width strip, ruled statistics, expanding panels, 5:6 stage stepper, disclosure FAQs, multi-column footer. No reference data table; adapt the segmented tab, metric and list rules to tables.
+- Workspace minmax(300px,420px) 1fr, 24px padding, 14px gaps, left form with native dropdowns, subtle right canvas, 1px square panels, horizontal tabs, 440px evidence drawer, centered export dialog; collapses near 960px. Bottom-up .45s button wipes, .35s theme and drawer, cubic-bezier(.2,.8,.1,1), short entrance, reduced motion. Other breaks 760/620/520px. Replace timed sample loading, blinking agent and WebGL with actual data states, restrained interactions and original contour artwork.

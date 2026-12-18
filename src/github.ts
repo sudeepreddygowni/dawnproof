@@ -20,8 +20,9 @@ function normalize(raw: unknown): Run | undefined {
   if (!sameRepo(run.repository)) throw new GitHubError('denied');
   if (!run.head_repository || !sameRepo(run.head_repository)) return undefined;
   const branch = run.head_branch;
-  if (typeof branch !== 'string' || !/^[\w.-][\w./-]{0,99}$/.test(branch) ||
-      /^(?:dawnproof(?:[\/-]|$))|\.\.|\/\/|(?:gh[pousr]|gsk)_|github_pat_|\w{32}/i.test(branch)) return undefined;
+  if (typeof branch !== 'string' || !/^[\w-][\w./-]{0,99}$/.test(branch) || /[./]$/.test(branch) ||
+      /^dawnproof(?:[\/-]|$)/i.test(branch) ||
+      /\.\.|\/\.|\/\/|(?:gh[pousr]|gsk)_|github_pat_|\w{32}/i.test(branch)) return undefined;
   if (typeof run.head_sha !== 'string' || !/^[a-f0-9]{40}$/.test(run.head_sha)) throw new GitHubError('invalid');
   return {
     repoId: repositoryId, runId: id(run.id), attempt: id(run.run_attempt), sha: run.head_sha,
@@ -60,11 +61,11 @@ export class GitHubActions {
 
   async current(run: Run): Promise<boolean> {
     if (run.repoId !== repositoryId) throw new GitHubError('denied');
-    const raw = object(await this.http.json(`/actions/runs/${id(run.runId)}`));
+    const raw = object(await this.http.json(`/actions/runs/${id(run.runId)}`, run.sha));
     const fresh = normalize(raw);
     if (!fresh?.failed || fresh.runId !== run.runId || fresh.sha !== run.sha || fresh.branch !== run.branch ||
         fresh.attempt !== run.attempt || fresh.workflow !== run.workflow || fresh.number !== run.number) return false;
-    const branch = object(await this.http.json(`/branches/${raw.head_branch}`));
+    const branch = object(await this.http.json(`/branches/${raw.head_branch}`, run.sha));
     return branch.name === raw.head_branch && object(branch.commit).sha === run.sha;
   }
 
@@ -73,21 +74,33 @@ export class GitHubActions {
     const page = await this.pages(`/actions/runs/${run.runId}/attempts/${run.attempt}/jobs`, 'jobs');
     const jobs: FailedJob[] = [];
     let truncated = page.truncated;
+    const seen = new Set<number>();
     for (const raw of page.items) {
       const job = object(raw);
-      if (job.run_id !== run.runId || job.head_sha !== run.sha ||
-          (job.run_attempt !== undefined && job.run_attempt !== run.attempt)) throw new GitHubError('invalid');
+      const jobId = id(job.id);
+      if (seen.has(jobId) || job.run_id !== run.runId || job.head_sha !== run.sha || job.run_attempt !== run.attempt ||
+          (job.head_branch !== undefined && (typeof job.head_branch !== 'string' ||
+            createHash('sha256').update(job.head_branch).digest('hex') !== run.branch))) throw new GitHubError('invalid');
+      seen.add(jobId);
       if (job.status !== 'completed' || job.conclusion !== 'failure') continue;
       if (jobs.length >= 3) { truncated = true; break; }
-      const jobId = id(job.id);
-      if (jobs.some(item => item.id === jobId)) continue;
-      const steps = (job.steps ?? []);
+      const steps = job.steps ?? [];
       if (!Array.isArray(steps)) throw new GitHubError('invalid');
-      const failed = steps.map(object).filter(step => step.conclusion === 'failure').map(step => id(step.number));
+      const failed: number[] = [];
+      let previous = 0;
+      for (const rawStep of steps) {
+        const step = object(rawStep);
+        const number = id(step.number);
+        if (number <= previous || (step.status !== undefined && step.status !== 'completed')) throw new GitHubError('invalid');
+        previous = number;
+        if (step.conclusion === 'failure') failed.push(number);
+      }
       if (failed.length > 16) truncated = true;
       const log = await this.http.get(`/actions/jobs/${jobId}/logs`, true);
       jobs.push({ id: jobId, steps: failed.slice(0, 16), log: log && sampleLog(log.text, log.truncated) });
     }
-    return { ...run, jobs, truncated };
+    // Logs can take time to fetch. Revalidate both the exact attempt and
+    // branch after collection rather than publishing a moved failure.
+    return await this.current(run) ? { ...run, jobs, truncated } : undefined;
   }
 }

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "source": "Scoped human responses recorded by the development session; timestamps are response receipt times (UTC), not effect times. Historical evidence only; never launch authority.",
+  "repository": "sudeepreddygowni/dawnproof",
+  "events": [
+    { "at": "2026-12-17T09:50:15.416Z", "kind": "approved.push", "branch": "main", "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb" },
+    { "at": "2026-12-17T09:55:11.105Z", "kind": "approved.push", "branch": "demo/seeded-currency", "seeded": true, "shaPrefix": "e756f545", "result": "rejected_GH007" },
+    { "at": "2026-12-17T09:55:48.338Z", "kind": "selected.noreply", "seeded": true },
+    { "at": "2026-12-17T09:56:27.470Z", "kind": "approved.push", "branch": "demo/seeded-currency", "seeded": true, "sha": "9fde94430f3e36207758b3e9e5d869bc6afd6564" },
+    { "at": "2026-12-17T10:44:18.469Z", "kind": "approved.diagnosis", "seeded": true, "run": 50025877050, "attempt": 1, "provider": "groq", "model": "openai/gpt-oss-20b", "maxRequests": 1, "maxOutputTokens": 1024 }
+  ]
+}

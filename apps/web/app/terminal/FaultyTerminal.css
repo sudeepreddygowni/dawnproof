@@ -1,0 +1,59 @@
+/* React Bits FaultyTerminal © 2026 David Haz · see /react-bits-license.txt */
+.faulty-terminal-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% 110%, var(--tint), transparent 75%);
+}
+.faulty-terminal-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.faulty-terminal-canvas[data-ready] {
+  opacity: 0.78;
+}
+.faulty-terminal-container::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 57% 62%,
+      var(--canvas) 12%,
+      color-mix(in srgb, var(--canvas) 84%, transparent) 53%,
+      transparent 100%
+    ),
+    linear-gradient(transparent 75%, var(--canvas));
+}
+.terminalToggle {
+  display: none;
+  position: absolute;
+  bottom: 20px;
+  right: 24px;
+  background-color: var(--canvas);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .faulty-terminal-container:has([data-ready]) + .terminalToggle {
+    display: inline-flex;
+  }
+}
+@media (max-width: 760px) {
+  .faulty-terminal-container::after {
+    background:
+      radial-gradient(
+        ellipse 85% 62%,
+        var(--canvas) 6%,
+        color-mix(in srgb, var(--canvas) 84%, transparent) 58%,
+        transparent
+      ),
+      linear-gradient(transparent 75%, var(--canvas));
+  }
+}

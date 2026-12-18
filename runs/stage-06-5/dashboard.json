@@ -1,0 +1,378 @@
+{
+  "schema": "dawnproof.morning.v2",
+  "repository": "sudeepreddygowni/dawnproof",
+  "run": {
+    "id": "preflight-2026-12-18",
+    "mode": "monitor",
+    "status": "review_required",
+    "started": "2026-12-18T11:25:51.774Z",
+    "finished": "2026-12-18T11:55:51.742Z",
+    "elapsedMs": 1799968,
+    "stoppedBy": "window",
+    "continuousMonitoring": true,
+    "provenance": "read_only_monitoring"
+  },
+  "timing": {
+    "targetMs": 1800000,
+    "observedActiveMs": 1799917,
+    "longestSegmentMs": 1799917,
+    "samples": 31,
+    "interruptions": []
+  },
+  "config": {
+    "zone": "Asia/Kolkata",
+    "start": "2026-12-18T16:55:51.726+05:30",
+    "end": "2026-12-18T17:25:51.726+05:30",
+    "intervalMs": 300000,
+    "concurrency": 1,
+    "limits": {
+      "apiRequests": 90,
+      "repairs": 0,
+      "modelRequests": 0,
+      "diagnoses": 0,
+      "incidents": 20
+    },
+    "used": {
+      "apiRequests": 66,
+      "repairs": 0,
+      "modelRequests": 0,
+      "diagnoses": 0,
+      "incidents": 0
+    },
+    "nextEligible": null
+  },
+  "activity": {
+    "scheduled": 6,
+    "completed": 6,
+    "failed": 1,
+    "missed": 0,
+    "interrupted": 0,
+    "apiReservations": 66,
+    "apiFailures": 1,
+    "discovered": 0,
+    "carriedUnresolved": 2,
+    "repeatedObservations": 10,
+    "resolved": 0,
+    "noLongerObserved": 0,
+    "duplicates": 10,
+    "diagnoses": 0,
+    "attempts": 0,
+    "generated": 0,
+    "verified": 0,
+    "decisions": 2
+  },
+  "omega": {
+    "workflows": [
+      "workflow_run_64d94996-11eb-4dac-a4d5-56d3af29e6f1",
+      "workflow_run_ff0f4d44-0759-4cb8-a306-6979274a8b9f",
+      "workflow_run_91e866c3-2871-423d-8e49-9c0a600b5dbc",
+      "workflow_run_dd19e2c0-e3d8-406f-b66a-c4d61966b466",
+      "workflow_run_70d12e6b-caaa-4799-9a23-b7bf7f30d424",
+      "workflow_run_9166742d-27f6-49f2-a33c-1c905fddb55f"
+    ],
+    "checkpoints": 54,
+    "resumes": 0,
+    "recovered": 0,
+    "budgetEvents": 0
+  },
+  "tirion": {
+    "enabled": false,
+    "outcome": "not_launched",
+    "runtimeAttempts": 0,
+    "blocker": "No attested read isolation or detached-descendant cleanup. Live repair and publication disabled."
+  },
+  "observations": [
+    {
+      "epoch": "preflight-2026-12-18-20261218T112551Z",
+      "started": "2026-12-18T11:25:51.782Z",
+      "completed": "2026-12-18T11:25:55.326Z",
+      "head": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "ci": {
+        "run": 50024788662,
+        "attempt": 1,
+        "workflow": 457728724,
+        "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:25:53.994Z",
+        "status": "passed",
+        "reason": "required_checks_passed"
+      },
+      "sonar": {
+        "project": "sudeepreddygowni_dawnproof",
+        "branch": "main",
+        "analysis": "c53e0a79-3e7f-471f-b00d-7668da46abff",
+        "analyzed": "2026-12-17T09:50:34.000Z",
+        "revision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:25:55.171Z",
+        "gate": "ERROR",
+        "status": "failed",
+        "reason": "gate_error",
+        "openIssues": 2,
+        "metrics": {
+          "coverage": null,
+          "ncloc": 1906,
+          "bugs": 1,
+          "vulnerabilities": 0,
+          "code_smells": 1,
+          "security_hotspots": 0,
+          "duplicated_lines_density": 0
+        }
+      },
+      "candidate": null,
+      "verification": {
+        "state": "not_started",
+        "phases": [
+          "not_started"
+        ],
+        "evaluated": "2026-12-18T11:25:55.315Z"
+      }
+    },
+    {
+      "epoch": "preflight-2026-12-18-20261218T113051Z",
+      "started": "2026-12-18T11:30:51.752Z",
+      "completed": "2026-12-18T11:30:55.421Z",
+      "head": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "ci": {
+        "run": 50024788662,
+        "attempt": 1,
+        "workflow": 457728724,
+        "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:30:54.163Z",
+        "status": "passed",
+        "reason": "required_checks_passed"
+      },
+      "sonar": {
+        "project": "sudeepreddygowni_dawnproof",
+        "branch": "main",
+        "analysis": "c53e0a79-3e7f-471f-b00d-7668da46abff",
+        "analyzed": "2026-12-17T09:50:34.000Z",
+        "revision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:30:55.349Z",
+        "gate": "ERROR",
+        "status": "failed",
+        "reason": "gate_error",
+        "openIssues": 2,
+        "metrics": {
+          "coverage": null,
+          "ncloc": 1906,
+          "bugs": 1,
+          "vulnerabilities": 0,
+          "code_smells": 1,
+          "security_hotspots": 0,
+          "duplicated_lines_density": 0
+        }
+      },
+      "candidate": null,
+      "verification": {
+        "state": "not_started",
+        "phases": [
+          "not_started"
+        ],
+        "evaluated": "2026-12-18T11:30:55.413Z"
+      }
+    },
+    {
+      "epoch": "preflight-2026-12-18-20261218T113551Z",
+      "started": "2026-12-18T11:35:51.764Z",
+      "completed": "2026-12-18T11:35:55.618Z",
+      "head": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "ci": {
+        "run": 50024788662,
+        "attempt": 1,
+        "workflow": 457728724,
+        "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:35:54.031Z",
+        "status": "passed",
+        "reason": "required_checks_passed"
+      },
+      "sonar": {
+        "project": "sudeepreddygowni_dawnproof",
+        "branch": "main",
+        "analysis": "c53e0a79-3e7f-471f-b00d-7668da46abff",
+        "analyzed": "2026-12-17T09:50:34.000Z",
+        "revision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:35:55.554Z",
+        "gate": "ERROR",
+        "status": "failed",
+        "reason": "gate_error",
+        "openIssues": 2,
+        "metrics": {
+          "coverage": null,
+          "ncloc": 1906,
+          "bugs": 1,
+          "vulnerabilities": 0,
+          "code_smells": 1,
+          "security_hotspots": 0,
+          "duplicated_lines_density": 0
+        }
+      },
+      "candidate": null,
+      "verification": {
+        "state": "not_started",
+        "phases": [
+          "not_started"
+        ],
+        "evaluated": "2026-12-18T11:35:55.606Z"
+      }
+    },
+    {
+      "epoch": "preflight-2026-12-18-20261218T114051Z",
+      "started": "2026-12-18T11:40:51.797Z",
+      "completed": "2026-12-18T11:40:55.492Z",
+      "head": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "ci": {
+        "run": 50024788662,
+        "attempt": 1,
+        "workflow": 457728724,
+        "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:40:54.029Z",
+        "status": "passed",
+        "reason": "required_checks_passed"
+      },
+      "sonar": {
+        "project": "sudeepreddygowni_dawnproof",
+        "branch": "main",
+        "analysis": "c53e0a79-3e7f-471f-b00d-7668da46abff",
+        "analyzed": "2026-12-17T09:50:34.000Z",
+        "revision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:40:55.437Z",
+        "gate": "ERROR",
+        "status": "failed",
+        "reason": "gate_error",
+        "openIssues": 2,
+        "metrics": {
+          "coverage": null,
+          "ncloc": 1906,
+          "bugs": 1,
+          "vulnerabilities": 0,
+          "code_smells": 1,
+          "security_hotspots": 0,
+          "duplicated_lines_density": 0
+        }
+      },
+      "candidate": null,
+      "verification": {
+        "state": "not_started",
+        "phases": [
+          "not_started"
+        ],
+        "evaluated": "2026-12-18T11:40:55.480Z"
+      }
+    },
+    {
+      "epoch": "preflight-2026-12-18-20261218T114551Z",
+      "started": "2026-12-18T11:45:51.732Z",
+      "completed": "2026-12-18T11:45:55.395Z",
+      "head": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "ci": {
+        "run": 50024788662,
+        "attempt": 1,
+        "workflow": 457728724,
+        "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:45:53.826Z",
+        "status": "passed",
+        "reason": "required_checks_passed"
+      },
+      "sonar": {
+        "project": "sudeepreddygowni_dawnproof",
+        "branch": "main",
+        "analysis": "c53e0a79-3e7f-471f-b00d-7668da46abff",
+        "analyzed": "2026-12-17T09:50:34.000Z",
+        "revision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T11:45:55.329Z",
+        "gate": "ERROR",
+        "status": "failed",
+        "reason": "gate_error",
+        "openIssues": 2,
+        "metrics": {
+          "coverage": null,
+          "ncloc": 1906,
+          "bugs": 1,
+          "vulnerabilities": 0,
+          "code_smells": 1,
+          "security_hotspots": 0,
+          "duplicated_lines_density": 0
+        }
+      },
+      "candidate": null,
+      "verification": {
+        "state": "not_started",
+        "phases": [
+          "not_started"
+        ],
+        "evaluated": "2026-12-18T11:45:55.383Z"
+      }
+    },
+    {
+      "epoch": "preflight-2026-12-18-20261218T115051Z",
+      "started": "2026-12-18T11:50:51.786Z",
+      "completed": "2026-12-18T11:50:52.088Z",
+      "head": null,
+      "ci": null,
+      "sonar": null,
+      "candidate": null,
+      "verification": {
+        "state": "not_started",
+        "phases": [
+          "not_started"
+        ],
+        "evaluated": "2026-12-18T11:50:52.081Z"
+      }
+    }
+  ],
+  "incidents": [
+    {
+      "id": "c815e10587c89bca6a98d0904f202e77d832ab3f19e08dd0fc24b370a88ec579",
+      "source": "sonar",
+      "originalRevision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "discovered": "2026-12-18T09:39:01.337Z",
+      "prior": true,
+      "repeated": 5,
+      "noLongerObserved": false,
+      "priority": 2,
+      "lastSeenRevision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "title": "SonarQube typescript:S8786",
+      "reference": "analysis:c53e0a79-3e7f-471f-b00d-7668da46abff:issue:1367670a9fe991d77a4f4f0301eeb25de3c431487a41ad48f03ac12a37ece31a",
+      "severity": "MAJOR",
+      "impact": "CODE_SMELL",
+      "location": "src/evidence.ts:16",
+      "decision": "unsupported",
+      "diagnosis": null,
+      "epoch": "preflight-2026-12-18-20261218T114551Z",
+      "final": "review",
+      "action": "Triage manually. This category or path is outside the autonomous repair policy."
+    },
+    {
+      "id": "d702876c204d57299dc255f6b4b1a09f9eead93d76798e8cba29b086ac91ab2d",
+      "source": "sonar",
+      "originalRevision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "discovered": "2026-12-18T09:39:01.337Z",
+      "prior": true,
+      "repeated": 5,
+      "noLongerObserved": false,
+      "priority": 1,
+      "lastSeenRevision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "title": "SonarQube typescript:S5850",
+      "reference": "analysis:c53e0a79-3e7f-471f-b00d-7668da46abff:issue:5fac38bc2f0728dfc6d9391c39f6a1b822273f3c6739c768247e5858baa5337e",
+      "severity": "MAJOR",
+      "impact": "BUG",
+      "location": "src/github.ts:24",
+      "decision": "unsupported",
+      "diagnosis": null,
+      "epoch": "preflight-2026-12-18-20261218T114551Z",
+      "final": "review",
+      "action": "Triage manually. This category or path is outside the autonomous repair policy."
+    }
+  ],
+  "queue": [
+    {
+      "incident": "d702876c204d57299dc255f6b4b1a09f9eead93d76798e8cba29b086ac91ab2d",
+      "action": "Triage manually. This category or path is outside the autonomous repair policy.",
+      "priority": 1
+    },
+    {
+      "incident": "c815e10587c89bca6a98d0904f202e77d832ab3f19e08dd0fc24b370a88ec579",
+      "action": "Triage manually. This category or path is outside the autonomous repair policy.",
+      "priority": 2
+    }
+  ]
+}

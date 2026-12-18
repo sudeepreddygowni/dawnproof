@@ -158,6 +158,24 @@ vite.config.ts.timestamp-*
 
 # Local agent runtime data
 .omega/
+.tirion/sessions/
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+node-v*-darwin-*.tar.gz
 .env
 .env.*
 !.env.example
+
+# Local review material: contains supervisor handles or duplicates a patch.
+/runs/stage-04/fixture.json
+/runs/stage-04-2/confinement.json
+/runs/stage-04-2/seatbelt.json
+/runs/stage-05/fixture-report.json
+/runs/stage-05/fixture-report.md
+/runs/stage-05-5/sonar-fixes.patch
+/runs/stage-05-5/publication-scope.txt
+/runs/stage-06-5/publication-scope.txt

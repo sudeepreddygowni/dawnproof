@@ -1,8 +1,61 @@
 # dawnproof
+
+**Autonomous engineering. Verified by morning.**
+
+Inspect recorded CI failures, quality findings, Omega checkpoints and the human handover in the [Daybreak web app](apps/web/README.md). The demo is read-only. Its latest bundled observation is a **30-minute preflight**, not an unattended night. Live repair is blocked. [Daybreak II: screenshots, motion and engineering QA](runs/stage-06-5/README.md) · [Security and architecture](docs/daybreak.md) · [Contribution guide](CONTRIBUTING.md).
+
+## Web quick start
+
+Clone [the repository](https://github.com/sudeepreddygowni/dawnproof) at a revision that includes `apps/web`. With Node 26 and npm 11 on PATH, from the checkout root:
+
+```sh
+cd apps/web
+npm ci --ignore-scripts
+npm run dev
+```
+
+Open the loopback address printed by Next. No API keys, native engine, database or active worker are required. For an offline production export use `npm run build` **in apps/web**; the static site is `out/`. For the engine commands below, return to the repository root. Root and frontend dependencies have independent lockfiles.
+
+## Engineering history
+
 Dawnproof aims to detect, repair and independently verify CI failures overnight.
-**Stage 3: read-only Watchtower and diagnosis.** Developed with Tirion. Omega
-runs locally. The original Stage 1–2 fixture remains independent, fully simulated
-and keyless. No live repair, publication, Sonar scan or Vortex configuration is enabled.
+**[Stage 5: read-only integration demonstrated; live repair blocked](runs/stage-05/README.md).**
+The [Morning Report](runs/stage-05/morning-report.md) is from one attended poll, not an overnight run.
+The [simulated candidate](runs/stage-06-5/history.json) is a separate offline run.
+
+**Earlier milestones.** Omega discovered a real
+[seeded CI failure](runs/stage-04/seeded-ci.json), and Groq classified it. The
+[repair engine and evidence](runs/stage-04/README.md) reproduce it locally.
+`npm run --silent repair -- fixture` after building exercises the full graph with a
+**stand-in**, not Tirion inference. Live repair is blocked on isolation. No repair
+publication, Sonar scan, unattended schedule or Vortex configuration is enabled.
+See [Stage 4.2 native results](runs/stage-04-2/native-follow-up.md) for the
+project-local Node runtime, unsuccessful isolation checks and offline preview.
+
+## Operation First Night (Stage 5.5)
+
+The [runbook and approval boundary](runs/stage-05-5/README.md) cover the continuous
+**read-only** monitor, fixed IST window, power, shutdown and private report exports.
+Neither preset runs automatically. The v2 report retains outstanding decisions even
+when duplicate work was suppressed. Historical Stage 5 artifacts remain v1.
+
+## Stage 5 commands
+
+Use a working Node 26 installation. On this Mac, from the repository root:
+
+```bash
+export PATH="$PWD/.omega/dawnproof/toolchain/node-v26.13.1-darwin-arm64/bin:$PATH"
+npm run build --offline --cache .npm
+node dist/src/night.js dry-run local-check
+node dist/src/night.js report local-check markdown
+```
+
+`node dist/src/night.js` defaults to one offline dry run. `fixture <id>` runs the pinned
+simulation and independent verifier. `monitor <id>` performs one bounded, read-only
+poll of this repository's `main` and SonarQube Cloud. `report <id> [json|markdown]`
+rebuilds from the private local ledger without polling. Use a distinct lowercase run ID
+for each new observation. A completed ID replays, not refreshes. No live repair
+command is exposed. See [operation and evidence](runs/stage-05/README.md).
 
 ## Reproduce from the repository root
 
@@ -32,13 +85,15 @@ After building, run from the repository root. No command installs a background j
 | --- | --- |
 | `npm run discover` | One scheduled read-only poll of `sudeepreddygowni/dawnproof` (ID 1500331709), or `not_due` inside five minutes. |
 | `npm run inspect` | Local JSON: recent polls, retry deadlines, incidents with evidence and diagnoses, checkpoint and recovery events. No network. |
+| `node dist/src/main.js morning` | Offline Morning Report preview after build. Summarizes recent Watchtower rows and previews the native schedule without claiming a poll. No remote evidence is collected or inferred. |
 | `npm run probe` | **Paid:** one Groq model/schema check, up to 256 output tokens. |
 | `npm run diagnose` | **Potentially paid:** recheck one incident against GitHub, then at most one Groq request, up to 1,024 output tokens. No eligible work returns `idle`. |
 | `npm run fixture` | Original deterministic local demo; no live services. |
 
 Public GitHub reads can run anonymously. For logs that require authentication, supply
 `GH_TOKEN` or `GITHUB_TOKEN` with read-only Actions and contents access to the
-allowlisted repo. No `gh` credential store is opened by the application. Groq uses
+allowlisted repo. The generic adapter does not open the `gh` credential store.
+The separate seeded adapter uses authenticated `gh api` only for the pinned job log. Groq uses
 `GROQ_API_KEY` and `groq:openai/gpt-oss-20b`. Keep keys out of arguments and files.
 Do not run the live commands as ordinary tests. The checked-in CI workflow runs
 only the strict build and deterministic tests, with read-only checkout permissions.

@@ -1,0 +1,18 @@
+# Private worker settings only. Never installed into the operator's Tirion home.
+[provider_profiles.chatgpt]
+service = "openai_codex"
+request_max_retries = 0
+stream_reconnect_max_retries_without_progress = 0
+stream_connect_failure_retry_window_ms = 0
+capacity_retry_window_ms = 0
+
+[permissions]
+# Cover command execution independently of the tool allowlist (including edit follow-ups).
+deny = ["Bash(*)"]
+
+[permissions.shell_sandbox]
+mode = "required"
+network_isolation_policy = "deny_by_default"
+local_ipc = "closed"
+macos_strict_read_roots = true
+load_login_shell_environment = false

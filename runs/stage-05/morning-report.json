@@ -1,0 +1,364 @@
+{
+  "schema": "dawnproof.morning.v1",
+  "repository": "sudeepreddygowni/dawnproof",
+  "run": {
+    "id": "stage-five-observation",
+    "mode": "monitor",
+    "status": "review_required",
+    "started": "2026-12-18T09:38:57.575Z",
+    "finished": "2026-12-18T09:39:01.404Z",
+    "elapsedMs": 3829,
+    "stoppedBy": "once",
+    "unattended": false,
+    "provenance": "read_only_monitoring"
+  },
+  "activity": {
+    "scheduled": 1,
+    "completed": 1,
+    "discovered": 2,
+    "duplicates": 0,
+    "diagnoses": 0,
+    "repairReservations": 0,
+    "attempts": 0,
+    "generated": 0,
+    "verified": 0,
+    "rejected": 0,
+    "decisions": 2
+  },
+  "config": {
+    "zone": "UTC",
+    "start": "2026-12-18T09:38:57.570Z",
+    "end": "2026-12-18T09:41:57.570Z",
+    "intervalMs": 900000,
+    "concurrency": 1,
+    "runtimeLimitMs": 180000,
+    "limits": {
+      "incidents": 20,
+      "diagnoses": 0,
+      "modelRequests": 0,
+      "repairs": 0,
+      "apiRequests": 24
+    },
+    "used": {
+      "incidents": 2,
+      "diagnoses": 0,
+      "repairs": 0,
+      "modelRequests": 0,
+      "apiRequests": 13
+    },
+    "nextEligible": null
+  },
+  "omega": {
+    "workflows": [
+      "workflow_run_6081194c-f1be-48f3-86ca-91d8a4fc8609"
+    ],
+    "checkpoints": 9,
+    "resumes": 0,
+    "recovered": 0,
+    "budgetEvents": 0
+  },
+  "tirion": {
+    "outcome": "not_launched",
+    "session": null,
+    "model": null,
+    "provider": null,
+    "durationMs": null,
+    "modelRequests": null,
+    "cost": null,
+    "permittedTools": [
+      "read_slice",
+      "apply_patch"
+    ],
+    "blocker": "No attested read isolation or detached-descendant cleanup. Live repair and publication disabled."
+  },
+  "incidents": [
+    {
+      "id": "c815e10587c89bca6a98d0904f202e77d832ab3f19e08dd0fc24b370a88ec579",
+      "source": "sonar",
+      "originalRevision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "discovered": "2026-12-18T09:39:01.337Z",
+      "title": "SonarQube typescript:S8786",
+      "reference": "analysis:c53e0a79-3e7f-471f-b00d-7668da46abff:issue:1367670a9fe991d77a4f4f0301eeb25de3c431487a41ad48f03ac12a37ece31a",
+      "severity": "MAJOR",
+      "impact": "CODE_SMELL",
+      "location": "src/evidence.ts:16",
+      "scope": [],
+      "decision": "unsupported",
+      "diagnosis": null,
+      "epoch": "stage-five-observation-20261218T093857Z",
+      "final": "review",
+      "action": "Triage manually. This category or path is outside the autonomous repair policy."
+    },
+    {
+      "id": "d702876c204d57299dc255f6b4b1a09f9eead93d76798e8cba29b086ac91ab2d",
+      "source": "sonar",
+      "originalRevision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "discovered": "2026-12-18T09:39:01.337Z",
+      "title": "SonarQube typescript:S5850",
+      "reference": "analysis:c53e0a79-3e7f-471f-b00d-7668da46abff:issue:5fac38bc2f0728dfc6d9391c39f6a1b822273f3c6739c768247e5858baa5337e",
+      "severity": "MAJOR",
+      "impact": "BUG",
+      "location": "src/github.ts:24",
+      "scope": [],
+      "decision": "unsupported",
+      "diagnosis": null,
+      "epoch": "stage-five-observation-20261218T093857Z",
+      "final": "review",
+      "action": "Triage manually. This category or path is outside the autonomous repair policy."
+    }
+  ],
+  "observations": [
+    {
+      "epoch": "stage-five-observation-20261218T093857Z",
+      "started": "2026-12-18T09:38:57.575Z",
+      "completed": "2026-12-18T09:39:01.402Z",
+      "head": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+      "ci": {
+        "run": 50024788662,
+        "attempt": 1,
+        "workflow": 457728724,
+        "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T09:38:59.598Z",
+        "status": "passed",
+        "reason": "required_checks_passed"
+      },
+      "sonar": {
+        "project": "sudeepreddygowni_dawnproof",
+        "branch": "main",
+        "analysis": "c53e0a79-3e7f-471f-b00d-7668da46abff",
+        "analyzed": "2026-12-17T09:50:34.000Z",
+        "revision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T09:39:01.337Z",
+        "gate": "ERROR",
+        "status": "failed",
+        "reason": "gate_error",
+        "metrics": {
+          "ncloc": 1906,
+          "coverage": null,
+          "lines_to_cover": null,
+          "uncovered_lines": null,
+          "bugs": 1,
+          "vulnerabilities": 0,
+          "code_smells": 1,
+          "violations": 2,
+          "security_hotspots": 0,
+          "duplicated_lines_density": 0
+        },
+        "openIssues": 2
+      },
+      "candidate": null,
+      "verification": {
+        "state": "not_started",
+        "phases": [
+          "not_started"
+        ],
+        "evaluated": "2026-12-18T09:39:01.392Z"
+      }
+    }
+  ],
+  "candidates": [],
+  "timeline": [
+    {
+      "sequence": 1,
+      "at": "2026-12-18T09:38:57.575Z",
+      "kind": "run.started",
+      "ref": null
+    },
+    {
+      "sequence": 2,
+      "at": "2026-12-18T09:38:57.575Z",
+      "kind": "poll.scheduled",
+      "ref": "stage-five-observation-20261218T093857Z"
+    },
+    {
+      "sequence": 3,
+      "at": "2026-12-18T09:38:57.585Z",
+      "kind": "omega.workflow",
+      "ref": "workflow_run_6081194c-f1be-48f3-86ca-91d8a4fc8609"
+    },
+    {
+      "sequence": 4,
+      "at": "2026-12-18T09:38:57.585Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_4d6bbfec-4078-4b7b-9962-4ccdd340c989"
+    },
+    {
+      "sequence": 5,
+      "at": "2026-12-18T09:38:57.588Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 6,
+      "at": "2026-12-18T09:38:58.022Z",
+      "kind": "head.checked",
+      "ref": "stage-five-observation-20261218T093857Z"
+    },
+    {
+      "sequence": 7,
+      "at": "2026-12-18T09:38:58.026Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_398e0a69-54e8-40cb-aa94-f21c014d88d0"
+    },
+    {
+      "sequence": 8,
+      "at": "2026-12-18T09:38:58.030Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 9,
+      "at": "2026-12-18T09:38:58.519Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 10,
+      "at": "2026-12-18T09:38:58.550Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 11,
+      "at": "2026-12-18T09:38:59.193Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 12,
+      "at": "2026-12-18T09:38:59.542Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 13,
+      "at": "2026-12-18T09:38:59.570Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 14,
+      "at": "2026-12-18T09:38:59.598Z",
+      "kind": "github.collected",
+      "ref": "stage-five-observation-20261218T093857Z"
+    },
+    {
+      "sequence": 15,
+      "at": "2026-12-18T09:38:59.601Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_88f20a09-2e32-482a-bf4d-b445f6c4f687"
+    },
+    {
+      "sequence": 16,
+      "at": "2026-12-18T09:38:59.606Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 17,
+      "at": "2026-12-18T09:38:59.873Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 18,
+      "at": "2026-12-18T09:39:00.046Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 19,
+      "at": "2026-12-18T09:39:00.713Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 20,
+      "at": "2026-12-18T09:39:00.921Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 21,
+      "at": "2026-12-18T09:39:01.337Z",
+      "kind": "sonar.collected",
+      "ref": "stage-five-observation-20261218T093857Z"
+    },
+    {
+      "sequence": 22,
+      "at": "2026-12-18T09:39:01.341Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_67e3077c-ac21-4c25-b7e3-8b644395983d"
+    },
+    {
+      "sequence": 23,
+      "at": "2026-12-18T09:39:01.344Z",
+      "kind": "api.reserved",
+      "ref": null
+    },
+    {
+      "sequence": 24,
+      "at": "2026-12-18T09:39:01.380Z",
+      "kind": "discovery.committed",
+      "ref": "stage-five-observation-20261218T093857Z"
+    },
+    {
+      "sequence": 25,
+      "at": "2026-12-18T09:39:01.384Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_99bca47b-cdef-42a5-8054-e4c9ae02ab18"
+    },
+    {
+      "sequence": 26,
+      "at": "2026-12-18T09:39:01.388Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_cdc632be-753f-4174-90ee-4c3c4477b38f"
+    },
+    {
+      "sequence": 27,
+      "at": "2026-12-18T09:39:01.392Z",
+      "kind": "verification.recorded",
+      "ref": "stage-five-observation-20261218T093857Z"
+    },
+    {
+      "sequence": 28,
+      "at": "2026-12-18T09:39:01.395Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_174ae344-1c48-4303-a8ce-6d71e3a441ff"
+    },
+    {
+      "sequence": 29,
+      "at": "2026-12-18T09:39:01.397Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_877c508c-30c7-43ad-8343-17a174019a9b"
+    },
+    {
+      "sequence": 30,
+      "at": "2026-12-18T09:39:01.398Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_0b0a0adc-1eeb-4350-9220-b89cf3460668"
+    },
+    {
+      "sequence": 31,
+      "at": "2026-12-18T09:39:01.402Z",
+      "kind": "poll.completed",
+      "ref": "stage-five-observation-20261218T093857Z"
+    },
+    {
+      "sequence": 32,
+      "at": "2026-12-18T09:39:01.404Z",
+      "kind": "run.once",
+      "ref": null
+    }
+  ],
+  "queue": [
+    {
+      "incident": "c815e10587c89bca6a98d0904f202e77d832ab3f19e08dd0fc24b370a88ec579",
+      "action": "Triage manually. This category or path is outside the autonomous repair policy."
+    },
+    {
+      "incident": "d702876c204d57299dc255f6b4b1a09f9eead93d76798e8cba29b086ac91ab2d",
+      "action": "Triage manually. This category or path is outside the autonomous repair policy."
+    }
+  ]
+}

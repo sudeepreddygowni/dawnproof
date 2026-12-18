@@ -1,0 +1,93 @@
+{
+  "policy": {
+    "id": "night-preview",
+    "mode": "dry-run",
+    "zone": "Asia/Kolkata",
+    "start": "2026-12-20T23:00:00+05:30",
+    "end": "2026-12-21T05:00:00+05:30",
+    "intervalMs": 900000,
+    "maxRuntimeMs": 21600000,
+    "concurrency": 1,
+    "limits": {
+      "incidents": 20,
+      "diagnoses": 0,
+      "repairs": 0,
+      "modelRequests": 0,
+      "apiRequests": 360
+    }
+  },
+  "schedule": {
+    "simulatedClock": true,
+    "unattended": false,
+    "mode": "dry-run",
+    "zone": "Asia/Kolkata",
+    "start": "2026-12-20T23:00:00+05:30",
+    "end": "2026-12-21T05:00:00+05:30",
+    "intervalMs": 900000,
+    "stop": "window",
+    "polls": [
+      "night-preview-20261220T173000Z",
+      "night-preview-20261220T174500Z",
+      "night-preview-20261220T180000Z",
+      "night-preview-20261220T181500Z",
+      "night-preview-20261220T183000Z",
+      "night-preview-20261220T184500Z",
+      "night-preview-20261220T190000Z",
+      "night-preview-20261220T191500Z",
+      "night-preview-20261220T193000Z",
+      "night-preview-20261220T194500Z",
+      "night-preview-20261220T200000Z",
+      "night-preview-20261220T201500Z",
+      "night-preview-20261220T203000Z",
+      "night-preview-20261220T204500Z",
+      "night-preview-20261220T210000Z",
+      "night-preview-20261220T211500Z",
+      "night-preview-20261220T213000Z",
+      "night-preview-20261220T214500Z",
+      "night-preview-20261220T220000Z",
+      "night-preview-20261220T221500Z",
+      "night-preview-20261220T223000Z",
+      "night-preview-20261220T224500Z",
+      "night-preview-20261220T230000Z",
+      "night-preview-20261220T231500Z"
+    ],
+    "checkpoints": 216,
+    "used": {
+      "incidents": 0,
+      "diagnoses": 0,
+      "repairs": 0,
+      "modelRequests": 0,
+      "apiRequests": 0
+    }
+  },
+  "recoveries": [
+    {
+      "synthetic": true,
+      "boundary": "scheduled",
+      "signal": "SIGKILL",
+      "requests": 2,
+      "recovered": "test-night-20261220T173000Z"
+    },
+    {
+      "synthetic": true,
+      "boundary": "during-get",
+      "signal": "SIGKILL",
+      "requests": 3,
+      "recovered": "test-night-20261220T173000Z"
+    },
+    {
+      "synthetic": true,
+      "boundary": "hosted.saved",
+      "signal": "SIGKILL",
+      "requests": 2,
+      "recovered": "test-night-20261220T173000Z"
+    },
+    {
+      "synthetic": true,
+      "boundary": "discover.saved",
+      "signal": "SIGKILL",
+      "requests": 2,
+      "recovered": "test-night-20261220T173000Z"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "seeded": true,
+  "incident": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+  "classification": "test",
+  "confidence": "medium",
+  "hypothesis": "A test expectation may disagree with the observed behavior.",
+  "support": [
+    "job:154210817266:line:170:0",
+    "job:154210817266:line:179:1"
+  ]
+}

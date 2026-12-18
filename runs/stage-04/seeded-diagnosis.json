@@ -1,0 +1,214 @@
+{
+  "seeded": true,
+  "result": {
+    "incident": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+    "classification": "test",
+    "hypothesis": "A test expectation may disagree with the observed behavior.",
+    "support": [
+      "job:154210817266:line:170:0",
+      "job:154210817266:line:179:1"
+    ],
+    "contradictions": [],
+    "confidence": "medium",
+    "uncertainty": "Pattern matches only. No reproduction or source inspection was performed.",
+    "reproduction": [
+      "Use an isolated checkout at 9fde94430f3e36207758b3e9e5d869bc6afd6564.",
+      "Review workflow 457734781, attempt 1; reproduce the cited failed steps without credentials."
+    ],
+    "paths": [],
+    "nextAction": "reproduce_in_isolation",
+    "status": "diagnosed",
+    "reasons": []
+  },
+  "events": [
+    {
+      "seq": 52,
+      "at": 1797504277015,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "diagnosed",
+      "node": null,
+      "run": null,
+      "checkpoint": null
+    },
+    {
+      "seq": 51,
+      "at": 1797504276932,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "workflow.finished",
+      "node": null,
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": null
+    },
+    {
+      "seq": 50,
+      "at": 1797504276931,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "committed",
+      "node": null,
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": "workflow_checkpoint_26a06c90-a307-4360-ab73-a098e25de066"
+    },
+    {
+      "seq": 49,
+      "at": 1797504276930,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "workflow.checkpointed",
+      "node": null,
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": null
+    },
+    {
+      "seq": 48,
+      "at": 1797504276929,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "committed",
+      "node": null,
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": "workflow_checkpoint_c6a1fa05-563e-4c2d-a6ad-d4f4761debec"
+    },
+    {
+      "seq": 47,
+      "at": 1797504276929,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "workflow.checkpointed",
+      "node": null,
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": null
+    },
+    {
+      "seq": 46,
+      "at": 1797504276928,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "workflow.step.finished",
+      "node": "final",
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": null
+    },
+    {
+      "seq": 45,
+      "at": 1797504276927,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "workflow.step.started",
+      "node": "final",
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": null
+    },
+    {
+      "seq": 44,
+      "at": 1797504276927,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "workflow.superstep.started",
+      "node": null,
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": null
+    },
+    {
+      "seq": 43,
+      "at": 1797504276926,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "committed",
+      "node": "final",
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": "workflow_checkpoint_6f4f990c-3a40-4295-8d1d-772470f23017"
+    },
+    {
+      "seq": 42,
+      "at": 1797504276926,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "workflow.checkpointed",
+      "node": null,
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": null
+    },
+    {
+      "seq": 41,
+      "at": 1797504276924,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "workflow.step.finished",
+      "node": "diagnose",
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": null
+    },
+    {
+      "seq": 40,
+      "at": 1797504276266,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "provider.started",
+      "node": null,
+      "run": null,
+      "checkpoint": null
+    },
+    {
+      "seq": 39,
+      "at": 1797504276180,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "workflow.step.started",
+      "node": "diagnose",
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": null
+    },
+    {
+      "seq": 38,
+      "at": 1797504276172,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "workflow.superstep.started",
+      "node": null,
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": null
+    },
+    {
+      "seq": 37,
+      "at": 1797504276158,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "committed",
+      "node": "diagnose",
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": "workflow_checkpoint_9931b4ed-e981-4a6d-8318-b6ddf6bd570a"
+    },
+    {
+      "seq": 36,
+      "at": 1797504276148,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "workflow.checkpointed",
+      "node": null,
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": null
+    },
+    {
+      "seq": 35,
+      "at": 1797504276139,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "workflow.step.finished",
+      "node": "input",
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": null
+    },
+    {
+      "seq": 34,
+      "at": 1797504276135,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "workflow.step.started",
+      "node": "input",
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": null
+    },
+    {
+      "seq": 33,
+      "at": 1797504276130,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "workflow.superstep.started",
+      "node": null,
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": null
+    },
+    {
+      "seq": 32,
+      "at": 1797504276121,
+      "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "kind": "workflow.started",
+      "node": null,
+      "run": "workflow_run_e241dae8-5cfb-460a-9be2-36c52522f6f7",
+      "checkpoint": null
+    }
+  ]
+}

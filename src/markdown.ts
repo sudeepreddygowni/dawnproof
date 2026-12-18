@@ -1,0 +1,88 @@
+import type { Morning } from './reporter.js';
+
+const text = (value: unknown) => value == null ? 'unavailable' : String(value);
+const code = (value: unknown) => value == null ? 'unavailable' : `\`${value}\``;
+
+// No model or wall clock. The JSON and this projection share one evidence snapshot.
+export function markdown(data: Morning) {
+  const { run, activity, config, omega, tirion } = data;
+  const latest = data.observations.at(-1);
+  const lines = [
+    '# Dawnproof · Morning Report', '',
+    `**${run.status.replaceAll('_', ' ').toUpperCase()}** · ${code(run.id)} · ${code(run.provenance)}`, '',
+    `Repository: ${code(data.repository)} · Mode: ${code(run.mode)} · Unattended: **${run.unattended === null ? 'not attested' : 'no'}**`, '',
+    `Started ${text(run.started)} · Finished ${text(run.finished)} · Elapsed: ${run.elapsedMs === null ? 'unavailable' : `${run.elapsedMs} ms`}`,
+    '', `Stop: ${text(run.stoppedBy)} · Schedule: ${config.zone}, ${config.intervalMs / 1000}s interval.`, '',
+    `> ${tirion.blocker} No model usage or cost inferred. A branch check does not verify an unpublished patch.`, '',
+    '## Prioritized morning actions', '',
+  ];
+  if (!data.queue.length) lines.push('No incident decisions recorded. Missing remote evidence is not a pass.', '');
+  for (const [index, decision] of data.queue.entries()) {
+    const item = data.incidents.find(entry => entry.id === decision.incident)!;
+    lines.push(`${index + 1}. **P${decision.priority} · ${item.title}** · ${item.location ?? item.source} · ${item.prior ? 'carried forward' : 'new'} · ${item.final}. ${decision.action}`);
+  }
+  if (run.continuousMonitoring) {
+    const timing = data.timing;
+    lines.push('', '## Continuity', '',
+      `Target: ${timing.targetMs} ms · observed active: ${text(timing.observedActiveMs)} ms · longest segment: ${text(timing.longestSegmentMs)} ms.`, '',
+      `${timing.samples} observations · ${timing.interruptions.length} interruptions. Gaps are excluded. Presence or sleep of a person is not measured.`, '');
+    for (const gap of timing.interruptions) lines.push(`- ${gap.at} · ${gap.reason}`);
+  }
+  lines.push('', '## Activity', '', '| Evidence | Count |', '| --- | ---: |',
+    `| Polls completed / scheduled | ${activity.completed} / ${activity.scheduled} |`,
+    `| Collection failures / interrupted / missed slots | ${activity.failed} / ${activity.interrupted} / ${activity.missed} |`,
+    `| API reservations / failed transports or responses | ${activity.apiReservations} / ${activity.apiFailures} |`,
+    `| New incidents / previously unresolved | ${activity.discovered} / ${activity.carriedUnresolved} |`,
+    `| Repeated observations / duplicate work suppressed | ${activity.repeatedObservations} / ${activity.duplicates} |`,
+    `| Resolved with evidence / no longer observed | ${activity.resolved} / ${activity.noLongerObserved} |`,
+    `| New diagnoses / repair attempts | ${activity.diagnoses} / ${activity.attempts} |`,
+    `| Candidates generated / fully verified | ${activity.generated} / ${activity.verified} |`,
+    `| Rejected / pending decisions | ${activity.rejected} / ${activity.decisions} |`, '',
+    '## Independent verification', '',
+    `Latest observed branch head: ${code(latest?.head)}. No hosted result applies beyond its observed revision.`, '',
+    '| Poll (UTC) | Hosted CI | SonarQube | Candidate |', '| --- | --- | --- | --- |');
+  for (const row of data.observations) {
+    const { ci, sonar } = row;
+    lines.push(`| ${row.started} | ${ci ? `${ci.status} · ${text(ci.run)} / ${text(ci.attempt)} · ${text(ci.reason)}` : 'unavailable'} | ${sonar ? `${sonar.status} · ${text(sonar.gate)} · ${text(sonar.reason)}` : 'unavailable'} | ${row.verification.state} |`);
+  }
+  if (!latest) lines.push('', 'No poll receipts.');
+  if (latest?.ci) lines.push('', `Workflow ${code(latest.ci.workflow)} · ${code(latest.ci.sha)} · observed ${text(latest.ci.collected)}.`);
+  const quality = latest?.sonar;
+  if (quality) {
+    lines.push('', `**${quality.project}** · ${quality.branch} · analysis ${code(quality.analysis)}`,
+      '', `Revision ${code(quality.revision)} · analyzed ${text(quality.analyzed)} · collected ${text(quality.collected)}.`, '',
+      `Non-comment lines: ${text(quality.metrics.ncloc)} · Coverage: ${quality.metrics.coverage == null ? 'unavailable' : `${quality.metrics.coverage}%`} · Open issues: ${text(quality.openIssues)}.`);
+  }
+  for (const change of data.revisionChanges) lines.push('', `Head at ${code(change.epoch)}: ${code(change.from)} → ${code(change.to)}.`);
+  lines.push('', '## Incident evidence', '');
+  if (!data.incidents.length) lines.push('No new incident records.', '');
+  for (const item of data.incidents) {
+    lines.push(`### ${item.title}`, '', `${code(item.id)} · ${text(item.discovered)} · ${item.source}`,
+      '', `Original: ${code(item.originalRevision)} · Last observed: ${code(item.lastSeenRevision)} · Evidence: ${code(item.reference)}`,
+      '', `Impact: ${text(item.impact)} · Severity: ${text(item.severity)} · Location: ${code(item.location)}`,
+      '', `Diagnosis: ${text(item.diagnosis)} · Policy: ${item.decision} · Authorized scope: ${item.scope.join(', ') || 'none'}.`,
+      '', `Repeated ${item.repeated} times. Final: **${item.final}**. ${item.action}`,
+      item.resolution ? `Resolution receipt: ${code(item.resolution.reference)} · ${item.resolution.at}` : '');
+  }
+  for (const candidate of data.candidates) {
+    lines.push(`### ${candidate.simulated ? 'Simulated' : 'Live'} candidate · ${text(candidate.outcome)}`, '',
+      `Attempt ${code(candidate.candidateId)} · supervisor ${code(candidate.supervisor)} · ${text(candidate.durationMs)} ms`, '',
+      `Patch ${code(candidate.digest)} · source ${code(candidate.sourceHash)} · test blob ${code(candidate.testBlob)}`, '',
+      `Compiled: ${candidate.compiled} · original assertions: ${candidate.originalPassed} · protected paths: ${candidate.protectedPathsIntact}.`, '');
+    if (candidate.patch) lines.push('```diff', candidate.patch.trimEnd(), '```', '');
+  }
+  lines.push('## Execution and recovery', '',
+    `Omega: ${omega.workflows.length} poll workflows, ${omega.checkpoints} checkpoints, ${omega.resumes} resumes, ${omega.recovered} recovered polls.`, '',
+    `Tirion: **${tirion.outcome}** · live disabled · ${tirion.runtimeAttempts} genuine attempts · permitted tools: ${tirion.permittedTools.map(code).join(', ')} · session, provider, model and usage unavailable.`, '',
+    '| Budget | Reserved / limit |', '| --- | ---: |');
+  for (const key of Object.keys(config.limits) as (keyof typeof config.limits)[]) {
+    lines.push(`| ${key} | ${config.used[key]} / ${config.limits[key]} |`);
+  }
+  lines.push('', `Budget events: ${omega.budgetEvents}. Runtime ceiling: ${config.runtimeLimitMs} ms.`, '',
+    '### Workflow and recovery references', '');
+  for (const event of data.timeline.filter(e => e.kind !== 'api.reserved' && e.kind !== 'omega.checkpoint' && e.kind !== 'heartbeat')) {
+    lines.push(`- ${event.at} · ${code(event.kind)}${event.ref ? ` · ${code(event.ref)}` : ''}`);
+  }
+  lines.push('', `Schema ${code(data.schema)}. See JSON for all checkpoint IDs, budgets and per-poll receipts.`, '');
+  return lines.join('\n');
+}

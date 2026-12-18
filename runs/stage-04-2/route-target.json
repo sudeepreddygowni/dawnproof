@@ -1,0 +1,1 @@
+{"at":"2026-12-18T08:59:31.902Z","probe":"loopback-rejection","live":false,"outer":false,"effective":true,"shellDenied":true,"requests":[["apply_patch","read_slice"]],"editFollowUp":true,"exit":1,"identity":true,"required":true,"exact":true,"controlProxyConnections":1,"proxyToSink":0,"connectionLost":false,"sandboxRefusal":false,"applyDenied":false,"unknownToolWarning":false}

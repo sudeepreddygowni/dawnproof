@@ -1,0 +1,114 @@
+{
+  "seeded": true,
+  "poll": {
+    "due": true,
+    "epoch": "watchtower-20261217T095834Z",
+    "reason": "never_run",
+    "scanned": 2,
+    "discovered": 1,
+    "truncated": false
+  },
+  "duplicate": {
+    "due": false,
+    "epoch": "watchtower-20261217T095836Z",
+    "reason": "not_due"
+  },
+  "incident": {
+    "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+    "state": "pending",
+    "failure": {
+      "repoId": 1500331709,
+      "runId": 50025877050,
+      "attempt": 1,
+      "sha": "9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "branch": "e2fa52fb4d394238fec0569a8b972033c51c142b3d3bb1d9dca2b7e840c0c173",
+      "workflow": 457734781,
+      "number": 1,
+      "failed": true,
+      "jobs": [
+        {
+          "id": 154210817266,
+          "steps": [
+            4
+          ],
+          "log": {
+            "observations": [
+              {
+                "line": 170,
+                "signal": "test",
+                "code": null,
+                "path": null
+              },
+              {
+                "line": 179,
+                "signal": "test",
+                "code": null,
+                "path": null
+              }
+            ],
+            "truncated": false,
+            "redactedLines": 15
+          }
+        }
+      ],
+      "truncated": false
+    },
+    "diagnosis": null
+  },
+  "commits": [
+    {
+      "seq": 29,
+      "at": 1797501516464,
+      "id": "watchtower-20261217T095834Z",
+      "kind": "committed",
+      "node": null,
+      "run": "workflow_run_f97e0714-0ae1-4e6c-8c1c-75541eb8cd5a",
+      "checkpoint": "workflow_checkpoint_8166bd9d-6a75-47e8-88c7-3f70945973b9"
+    },
+    {
+      "seq": 27,
+      "at": 1797501516462,
+      "id": "watchtower-20261217T095834Z",
+      "kind": "committed",
+      "node": null,
+      "run": "workflow_run_f97e0714-0ae1-4e6c-8c1c-75541eb8cd5a",
+      "checkpoint": "workflow_checkpoint_04034037-7b0d-46d8-9e61-104d07572bb2"
+    },
+    {
+      "seq": 22,
+      "at": 1797501516459,
+      "id": "watchtower-20261217T095834Z",
+      "kind": "committed",
+      "node": "final",
+      "run": "workflow_run_f97e0714-0ae1-4e6c-8c1c-75541eb8cd5a",
+      "checkpoint": "workflow_checkpoint_fdc1fc18-4283-4af1-bf34-5a83c7cdd9fe"
+    },
+    {
+      "seq": 17,
+      "at": 1797501514214,
+      "id": "watchtower-20261217T095834Z",
+      "kind": "committed",
+      "node": "evidence",
+      "run": "workflow_run_f97e0714-0ae1-4e6c-8c1c-75541eb8cd5a",
+      "checkpoint": "workflow_checkpoint_7706fb4e-29d0-45da-9368-be39c9c96a38"
+    },
+    {
+      "seq": 12,
+      "at": 1797501514186,
+      "id": "watchtower-20261217T095834Z",
+      "kind": "committed",
+      "node": "select",
+      "run": "workflow_run_f97e0714-0ae1-4e6c-8c1c-75541eb8cd5a",
+      "checkpoint": "workflow_checkpoint_a3bcc0e7-fdd8-4005-bc05-6637d612fb5f"
+    },
+    {
+      "seq": 7,
+      "at": 1797501514037,
+      "id": "watchtower-20261217T095834Z",
+      "kind": "committed",
+      "node": "runs",
+      "run": "workflow_run_f97e0714-0ae1-4e6c-8c1c-75541eb8cd5a",
+      "checkpoint": "workflow_checkpoint_94941f7a-3e34-4ea8-ac61-f799950b4de2"
+    }
+  ]
+}

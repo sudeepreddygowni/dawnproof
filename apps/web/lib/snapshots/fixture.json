@@ -1,0 +1,261 @@
+{
+  "schema": "dawnproof.morning.v2",
+  "repository": "sudeepreddygowni/dawnproof",
+  "run": {
+    "id": "dec18-fixture-test",
+    "mode": "fixture",
+    "status": "review_required",
+    "started": "2026-12-18T10:56:50.440Z",
+    "finished": "2026-12-18T10:56:51.142Z",
+    "elapsedMs": 702,
+    "stoppedBy": "once",
+    "continuousMonitoring": false,
+    "provenance": "synthetic_repair_historical_input"
+  },
+  "timing": {
+    "targetMs": 180000,
+    "observedActiveMs": null,
+    "longestSegmentMs": null,
+    "samples": 0,
+    "interruptions": []
+  },
+  "config": {
+    "zone": "UTC",
+    "start": "2026-12-18T10:56:50.436Z",
+    "end": "2026-12-18T10:59:50.436Z",
+    "intervalMs": 900000,
+    "concurrency": 1,
+    "limits": {
+      "apiRequests": 0,
+      "repairs": 1,
+      "modelRequests": 0,
+      "diagnoses": 0,
+      "incidents": 20
+    },
+    "used": {
+      "apiRequests": 0,
+      "repairs": 1,
+      "modelRequests": 0,
+      "diagnoses": 0,
+      "incidents": 1
+    },
+    "nextEligible": null
+  },
+  "activity": {
+    "scheduled": 1,
+    "completed": 1,
+    "failed": 0,
+    "missed": 0,
+    "interrupted": 0,
+    "apiReservations": 0,
+    "apiFailures": 0,
+    "discovered": 1,
+    "carriedUnresolved": 0,
+    "repeatedObservations": 0,
+    "resolved": 0,
+    "noLongerObserved": 0,
+    "duplicates": 0,
+    "diagnoses": 0,
+    "attempts": 1,
+    "generated": 1,
+    "verified": 0,
+    "decisions": 1
+  },
+  "omega": {
+    "workflows": [
+      "workflow_run_7d681156-fd12-4ba5-a85a-0651139f063f"
+    ],
+    "checkpoints": 9,
+    "resumes": 0,
+    "recovered": 0,
+    "budgetEvents": 0
+  },
+  "tirion": {
+    "enabled": false,
+    "outcome": "not_launched",
+    "runtimeAttempts": 0,
+    "blocker": "No attested read isolation or detached-descendant cleanup. Live repair and publication disabled."
+  },
+  "observations": [
+    {
+      "epoch": "dec18-fixture-test-20261218T105650Z",
+      "started": "2026-12-18T10:56:50.441Z",
+      "completed": "2026-12-18T10:56:51.142Z",
+      "head": "9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "ci": null,
+      "sonar": null,
+      "candidate": {
+        "candidateId": "ff08f96fa46bcff1c46390610d327ba7ca99ff01f848834a9799a545e0262b1a",
+        "sourceRevision": "9fde94430f3e36207758b3e9e5d869bc6afd6564",
+        "candidateRevision": null,
+        "simulated": true,
+        "digest": "120cfea84d79b236dfa385205bcf1f6e9321da87044cdf0a116e1e2dca65a1b4",
+        "status": "passed",
+        "compiled": true,
+        "originalPassed": true,
+        "protectedPathsIntact": true,
+        "testBlob": "98179a3663bc2871147bc824d5da29e5ee54b550",
+        "durationMs": 42,
+        "outcome": "candidate_local_pass_remote_unverified",
+        "checkpoints": 9
+      },
+      "verification": {
+        "state": "human_review",
+        "phases": [
+          "not_started",
+          "local_pending",
+          "local_passed",
+          "human_review"
+        ],
+        "evaluated": "2026-12-18T10:56:51.138Z"
+      }
+    }
+  ],
+  "incidents": [
+    {
+      "id": "ff08f96fa46bcff1c46390610d327ba7ca99ff01f848834a9799a545e0262b1a",
+      "source": "github",
+      "originalRevision": "9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "discovered": "2026-12-18T10:56:50.457Z",
+      "prior": false,
+      "repeated": 0,
+      "noLongerObserved": false,
+      "priority": 2,
+      "lastSeenRevision": "9fde94430f3e36207758b3e9e5d869bc6afd6564",
+      "title": "Seeded currency assertion (fixture)",
+      "reference": "historical:run:50025877050:job:154210817266",
+      "severity": null,
+      "impact": null,
+      "location": null,
+      "decision": "fixture_only",
+      "diagnosis": "Historical test classification; replay only",
+      "epoch": "dec18-fixture-test-20261218T105650Z",
+      "final": "local_passed",
+      "action": "Review the simulated patch only. No publication."
+    }
+  ],
+  "queue": [
+    {
+      "incident": "ff08f96fa46bcff1c46390610d327ba7ca99ff01f848834a9799a545e0262b1a",
+      "action": "Review the simulated patch only. No publication.",
+      "priority": 2
+    }
+  ],
+  "timeline": [
+    {
+      "sequence": 1,
+      "at": "2026-12-18T10:56:50.440Z",
+      "kind": "run.started",
+      "ref": null
+    },
+    {
+      "sequence": 2,
+      "at": "2026-12-18T10:56:50.441Z",
+      "kind": "poll.scheduled",
+      "ref": "dec18-fixture-test-20261218T105650Z"
+    },
+    {
+      "sequence": 3,
+      "at": "2026-12-18T10:56:50.450Z",
+      "kind": "omega.workflow",
+      "ref": "workflow_run_7d681156-fd12-4ba5-a85a-0651139f063f"
+    },
+    {
+      "sequence": 4,
+      "at": "2026-12-18T10:56:50.450Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_e147138d-3da1-4446-9cbe-e999cf4229e9"
+    },
+    {
+      "sequence": 5,
+      "at": "2026-12-18T10:56:50.452Z",
+      "kind": "head.checked",
+      "ref": "dec18-fixture-test-20261218T105650Z"
+    },
+    {
+      "sequence": 6,
+      "at": "2026-12-18T10:56:50.453Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_19f7b1aa-924e-4c8c-8d5d-f9ef918ab4c6"
+    },
+    {
+      "sequence": 7,
+      "at": "2026-12-18T10:56:50.454Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_977ccb55-6d8e-4fd0-996d-e44ad2519faa"
+    },
+    {
+      "sequence": 8,
+      "at": "2026-12-18T10:56:50.455Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_29fb3552-454e-4ff2-94cf-cc9d4733a32c"
+    },
+    {
+      "sequence": 9,
+      "at": "2026-12-18T10:56:50.457Z",
+      "kind": "discovery.committed",
+      "ref": "dec18-fixture-test-20261218T105650Z"
+    },
+    {
+      "sequence": 10,
+      "at": "2026-12-18T10:56:50.458Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_47301aaa-9b71-4d00-9bca-fff19325d10e"
+    },
+    {
+      "sequence": 11,
+      "at": "2026-12-18T10:56:50.459Z",
+      "kind": "fixture.reserved",
+      "ref": "dec18-fixture-test-20261218T105650Z"
+    },
+    {
+      "sequence": 12,
+      "at": "2026-12-18T10:56:51.138Z",
+      "kind": "fixture.receipt",
+      "ref": "dec18-fixture-test-20261218T105650Z"
+    },
+    {
+      "sequence": 13,
+      "at": "2026-12-18T10:56:51.139Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_544b3b5b-7354-41b1-9da0-283bf9d9eac5"
+    },
+    {
+      "sequence": 14,
+      "at": "2026-12-18T10:56:51.140Z",
+      "kind": "verification.recorded",
+      "ref": "dec18-fixture-test-20261218T105650Z"
+    },
+    {
+      "sequence": 15,
+      "at": "2026-12-18T10:56:51.140Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_7ed46909-026a-49f3-a145-c247bebb11e5"
+    },
+    {
+      "sequence": 16,
+      "at": "2026-12-18T10:56:51.141Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_44ec0d5e-70a1-4c3a-89f0-f781d91ee764"
+    },
+    {
+      "sequence": 17,
+      "at": "2026-12-18T10:56:51.141Z",
+      "kind": "omega.checkpoint",
+      "ref": "workflow_checkpoint_b69f4455-a092-4190-a8f0-afa6ba568ffb"
+    },
+    {
+      "sequence": 18,
+      "at": "2026-12-18T10:56:51.142Z",
+      "kind": "poll.completed",
+      "ref": "dec18-fixture-test-20261218T105650Z"
+    },
+    {
+      "sequence": 19,
+      "at": "2026-12-18T10:56:51.142Z",
+      "kind": "run.once",
+      "ref": null
+    }
+  ],
+  "heartbeats": []
+}

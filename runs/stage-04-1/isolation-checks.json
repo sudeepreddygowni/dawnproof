@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "attestation": false,
+  "tirion": "0.4.0.980+ed94bc524628",
+  "macOS": {
+    "developmentSession": { "source": "nested doctor", "backend": "macos-sandbox-exec", "startExit": 71, "mode": "best_effort", "network": "registries_by_default" },
+    "nativeTerminal": { "source": "operator-reported doctor", "startupMs": 25, "started": true, "reports": true, "sessionRow": false }
+  },
+  "seededIncident": {
+    "id": "1500331709:50025877050:1:9fde94430f3e36207758b3e9e5d869bc6afd6564",
+    "attempt": "ad52611ff4941d2a10b6f12a180b02e7cd0ab4a5d06befae1184788763566025",
+    "freshAtReadOnlyCheck": true,
+    "ledgerAtInspection": "pending",
+    "launchClaim": false,
+    "liveInference": false
+  },
+  "docker": {
+    "engine": "29.10.1",
+    "platform": "linux/arm64",
+    "image": "node@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9",
+    "diagnosticsSha256": {
+      "test/docker-probe.mjs": "4a4bb8d58441485f06e6002f2c1f20bbbe9fbdb4ee4ee2eff9040463725db485",
+      "test/docker-tree.mjs": "1fff4494a13a6f891df5a25602e3da0daab3be7abf0f8b4c7a9fdf8cb745e4d8",
+      "test/first-light.Dockerfile": "fceca9b6ef85b2d41f0a16cb7d6988ce7a035d3b783aefdb1183848a84b9fed0"
+    },
+    "cliBuild": {
+      "imageId": "sha256:9c76620af4064501d900d08a8d44f9549865af7357c541816b1d862885156914",
+      "user": "node", "declaredVolumes": null, "imageSizeBytes": 1210064340,
+      "releaseSignatureVerifiedByInstaller": true, "version": "0.4.0.980+ed94bc524628",
+      "releaseDownloadMiB": 252.8, "buildExit": 0
+    },
+    "linuxSandboxDoctor": {
+      "startedAtHostUtc": "2026-12-17T13:26:09Z",
+      "target": "aarch64-unknown-linux-musl",
+      "version": "0.4.0.980+ed94bc524628",
+      "exit": 1,
+      "backend": "linux-direct-syscalls",
+      "bubblewrapFound": true,
+      "bubblewrapUsable": false,
+      "unprivilegedUsernsClone": 1,
+      "landlockAbi": 8,
+      "seccompAvailable": true,
+      "requiredModeSupported": false,
+      "reason": "required mode denies before spawn: linux unshare(CLONE_NEWUSER|CLONE_NEWNS|CLONE_NEWNET) not permitted on this host",
+      "network": "none",
+      "providerConnectivityTested": false,
+      "authenticationAttempted": false,
+      "decision": "reject_tested_docker_profile"
+    },
+    "removedAfterStop": ["timeout", "cancel", "sentinel"],
+    "probe": {
+      "at": "2026-12-17T12:49:05.804Z",
+      "node": "v26.13.1",
+      "exit": 1,
+      "results": {
+        "noCapabilities": true, "noNewPrivileges": true, "seccomp": true, "noDockerSocket": true,
+        "environment": true, "loopbackOnly": true, "workspace": true, "syntheticReadDenied": true,
+        "syntheticWriteDenied": true, "rootWriteDenied": true, "networkDenied": true
+      },
+      "namespaces": "denied"
+    },
+    "separatePidProbe": { "at": "2026-12-17T12:54:07.039Z", "uid": 65534, "pid": 1, "ppid": 0, "visibleProcessCount": 1 },
+    "syntheticTreeProbes": [
+      { "mode": "timeout", "ready": "2026-12-17T12:50:24.743Z", "deadline": "2026-12-17T12:50:26.749Z", "childAliveAtDeadline": true, "exit": 124, "containerPidAfterExit": 0, "restarts": 0 },
+      { "mode": "cancel", "ready": "2026-12-17T12:51:21.775Z", "terminated": "2026-12-17T12:51:38.071Z", "childAliveAtTermination": true, "exit": 143, "containerPidAfterExit": 0, "restarts": 0, "otherSentinelStillRunning": true }
+    ]
+  }
+}

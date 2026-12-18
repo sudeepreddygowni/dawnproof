@@ -12,7 +12,8 @@
     "discover": "node dist/src/main.js discover",
     "diagnose": "node dist/src/main.js diagnose",
     "inspect": "node dist/src/main.js inspect",
-    "probe": "node dist/src/groq.js"
+    "probe": "node dist/src/groq.js",
+    "repair": "node dist/src/repair/cli.js"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.4.0",

@@ -1,0 +1,133 @@
+{
+  "origin": "Pre-fix v1 projection from persisted operator Terminal runs; not a transcript",
+  "operatorReported": [
+    "build passed",
+    "report command succeeded"
+  ],
+  "runs": [
+    {
+      "run": {
+        "id": "dec18-dry-test",
+        "mode": "dry-run",
+        "status": "completed",
+        "started": "2026-12-18T10:56:37.854Z",
+        "finished": "2026-12-18T10:56:37.878Z",
+        "elapsedMs": 24,
+        "stoppedBy": "once",
+        "unattended": false,
+        "provenance": "offline_dry_run"
+      },
+      "activity": {
+        "scheduled": 1,
+        "completed": 1,
+        "discovered": 0,
+        "duplicates": 0,
+        "diagnoses": 0,
+        "repairReservations": 0,
+        "attempts": 0,
+        "generated": 0,
+        "verified": 0,
+        "rejected": 0,
+        "decisions": 0
+      },
+      "ci": null,
+      "sonar": null,
+      "simulated": null,
+      "liveTirion": "not_launched",
+      "queueLength": 0
+    },
+    {
+      "run": {
+        "id": "dec18-monitor-test",
+        "mode": "monitor",
+        "status": "review_required",
+        "started": "2026-12-18T10:56:43.845Z",
+        "finished": "2026-12-18T10:56:48.013Z",
+        "elapsedMs": 4168,
+        "stoppedBy": "once",
+        "unattended": false,
+        "provenance": "read_only_monitoring"
+      },
+      "activity": {
+        "scheduled": 1,
+        "completed": 1,
+        "discovered": 0,
+        "duplicates": 2,
+        "diagnoses": 0,
+        "repairReservations": 0,
+        "attempts": 0,
+        "generated": 0,
+        "verified": 0,
+        "rejected": 0,
+        "decisions": 0
+      },
+      "ci": {
+        "run": 50024788662,
+        "attempt": 1,
+        "workflow": 457728724,
+        "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T10:56:46.350Z",
+        "status": "passed",
+        "reason": "required_checks_passed"
+      },
+      "sonar": {
+        "project": "sudeepreddygowni_dawnproof",
+        "branch": "main",
+        "analysis": "c53e0a79-3e7f-471f-b00d-7668da46abff",
+        "analyzed": "2026-12-17T09:50:34.000Z",
+        "revision": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+        "collected": "2026-12-18T10:56:47.958Z",
+        "gate": "ERROR",
+        "status": "failed",
+        "reason": "gate_error",
+        "metrics": {
+          "ncloc": 1906,
+          "coverage": null,
+          "lines_to_cover": null,
+          "uncovered_lines": null,
+          "bugs": 1,
+          "vulnerabilities": 0,
+          "code_smells": 1,
+          "violations": 2,
+          "security_hotspots": 0,
+          "duplicated_lines_density": 0
+        },
+        "openIssues": 2
+      },
+      "simulated": null,
+      "liveTirion": "not_launched",
+      "queueLength": 0
+    },
+    {
+      "run": {
+        "id": "dec18-fixture-test",
+        "mode": "fixture",
+        "status": "review_required",
+        "started": "2026-12-18T10:56:50.440Z",
+        "finished": "2026-12-18T10:56:51.142Z",
+        "elapsedMs": 702,
+        "stoppedBy": "once",
+        "unattended": false,
+        "provenance": "synthetic_repair_historical_input"
+      },
+      "activity": {
+        "scheduled": 1,
+        "completed": 1,
+        "discovered": 1,
+        "duplicates": 0,
+        "diagnoses": 0,
+        "repairReservations": 1,
+        "attempts": 1,
+        "generated": 1,
+        "verified": 0,
+        "rejected": 0,
+        "decisions": 1
+      },
+      "ci": null,
+      "sonar": null,
+      "simulated": true,
+      "liveTirion": "not_launched",
+      "queueLength": 1
+    }
+  ]
+}

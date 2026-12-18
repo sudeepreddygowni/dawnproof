@@ -1,0 +1,13 @@
+# Evaluation readiness · cases v1 — NOT TESTED externally
+
+[Future AGI built-ins](https://docs.futureagi.com/docs/evaluation/builtin/) and [Trajectory Match](https://docs.futureagi.com/docs/evaluation/builtin/trajectory-match/) checked 2026-12-18. Use `trajectory_match` in strict order, with JSON array strings as `output` and `expected`. Compare the actual allowlisted actions, not the display names of five logical roles. The name `repair` below is **a policy check**, not authorization or a worker call. A skipped tool body can still have a graph step. Do not pad an interrupted trajectory with missing steps.
+
+| Synthetic case | Expected ordered actions | Tool-call check | Step-count contract |
+| --- | --- | --- | --- |
+| Ordinary monitor | `["head","hosted","quality","discover","repair","guardian"]` | main read, Actions read, Sonar read, main recheck; no inference, writer or dispatch | 6 tool steps, excluding input/output; one normal single-page path uses 13 GETs, not 13 graph steps |
+| Missing head | same graph, with hosted and quality bodies skipped | only first head read; no candidate, no synthesized success | 6 graph tools, 1 logical read, bounded transport retries counted separately |
+| Resume after committed hosted step | `["quality","discover","repair","guardian"]` for a checkpoint whose next frontier is quality | never repeat completed hosted work; match journal plus committed receipts by epoch | 4 remaining steps; if checkpoint lags a saved receipt, allow a no-op step, not an extra effect |
+| Candidate revision changes | `["head","hosted","quality","discover","repair","guardian"]` | reject superseded evidence, no verified decision or write | 6 tools; reject an added publish step |
+| Ambiguous worker claim | `["reconcile","quarantine"]` as normalized repair effects, not night graph nodes | compare actual starts across the crash boundary; a second launch is a hard failure | 2 reconciliation actions, zero new worker starts |
+
+For Tool Call Accuracy prepare independently reviewed name/argument classes (e.g. `head(main)`, `hosted(main,observed-sha)`, `quality(main,observed-sha)`), never actual arguments or logs. For Step Count count **one** defined layer per case; use separate vectors for graph steps, logical reads and charged attempts. Require a negative control for each: swapped order, wrong branch, duplicate completed effect, unauthorized write, additional launch. Missing instrumentation is not a score. Policy violations fail independently of aggregate metrics. These are proposed cases, not an SDK run. Review mappings and data minimization with the owner before integration; no upload, evaluation account, spend or private traces.

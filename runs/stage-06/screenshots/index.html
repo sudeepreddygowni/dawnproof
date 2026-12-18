@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daybreak · production captures</title>
+<style>body{background:#0b0e14;color:#f4f5f7;font:16px system-ui;margin:24px}a{color:#f5b96b}section{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:16px}img{width:100%;border:1px solid #272d38}h2{margin-top:36px}nav{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px}@media(max-width:600px){section{grid-template-columns:1fr}}</style>
+<h1>Daybreak · production captures</h1><p>Recorded evidence · desktop and mobile · <a href="overview-light.png">Light theme</a></p><main></main>
+<script>
+for(const page of ['report','overview','landing','shifts','incidents','agents','verification','settings','docs']){
+ const heading=document.createElement('h2');
+ heading.textContent=page;
+ const nav=document.createElement('nav');
+ const panel=document.createElement('section');
+ for(const size of ['full',1440,1280,1024,768,390,320]){
+   const a=document.createElement('a');
+   a.href=`${page}-${size}.png`;
+   a.textContent=`${page} · ${size}`;
+   nav.append(a);
+   if(size===1440||size===390){
+    const image=new Image();
+    image.src=a.href;
+    image.alt=`${page} at ${size} px`;
+    panel.append(image);
+   }
+ }
+ document.querySelector('main').append(heading,nav,panel);
+}
+</script></html>

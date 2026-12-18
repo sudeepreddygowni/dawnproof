@@ -13,7 +13,19 @@ export type Signal = keyof typeof signals;
 export type Observation = { line: number; signal: Signal; code: string | null; path: string | null };
 export type LogSample = { observations: Observation[]; truncated: boolean; redactedLines: number };
 
-const unsafe = /(?:authorization|bearer\s|(?:password|token|api[ _-]?key|secret)\s*[:=]|gh[porsu]_|github_pat_|gsk_|AKIA|private key|::|ignore.{0,40}instructions|system prompt|\b(?:curl|wget|sudo|eval)\b|[A-Z_][A-Z0-9_]+=|:\/\/)/i;
+const unsafe = /(?:authorization|bearer\s|(?:password|token|api[ _-]?key|secret)\s*[:=]|gh[porsu]_|github_pat_|gsk_|AKIA|private key|::|ignore.{0,40}instructions|system prompt|\b(?:curl|wget|sudo|eval)\b|:\/\/)/i;
+
+// Scan each identifier once. Retrying an unanchored identifier at every
+// character is quadratic on long log fragments without an equals sign.
+function hasAssignment(line: string): boolean {
+  let length = 0;
+  for (const char of line) {
+    if (char === '=' && length >= 2) return true;
+    if (/[A-Z_]/i.test(char) || (length > 0 && /[0-9]/.test(char))) length++;
+    else length = 0;
+  }
+  return false;
+}
 const files = /(?:^|\s)((?:src|test)\/(?:[\w-]{1,48}\/){0,6}[\w.-]{1,60}\.tsx?)[:(]\d+/;
 
 export function sampleLog(text: string, truncated: boolean): LogSample {
@@ -21,7 +33,7 @@ export function sampleLog(text: string, truncated: boolean): LogSample {
   let redactedLines = 0;
   for (const [index, raw] of text.split('\n').entries()) {
     const line = raw.replace(/\x1b\[[0-9;]*m/g, '');
-    if (line.length > 1024 || unsafe.test(line)) {
+    if (line.length > 1024 || hasAssignment(line) || unsafe.test(line)) {
       redactedLines++;
       continue;
     }

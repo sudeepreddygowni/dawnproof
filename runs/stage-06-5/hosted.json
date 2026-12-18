@@ -1,0 +1,149 @@
+{
+  "scope": "Published baseline only; not local changes",
+  "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+  "ci": {
+    "source": "github",
+    "branch": "main",
+    "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+    "collectedAt": "2026-12-18T14:54:00.017Z",
+    "status": "passed",
+    "reason": "required_checks_passed",
+    "runId": 50024788662,
+    "attempt": 1,
+    "workflowId": 457728724,
+    "runNumber": 1,
+    "workflowPath": ".github/workflows/ci.yml",
+    "seeded": false,
+    "job": {
+      "id": 154207087617,
+      "name": "check",
+      "conclusion": "success",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Pin npm and check toolchain",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Install locked dependencies",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Strict TypeScript build and offline tests",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Post Run actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+          "conclusion": "success"
+        },
+        {
+          "number": 12,
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "number": 13,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "headSha": "d97abf5d20e5b901201256f64fabd243b4a608cb"
+  },
+  "quality": {
+    "source": "sonar",
+    "projectKey": "sudeepreddygowni_dawnproof",
+    "organization": "sudeepreddygowni",
+    "branch": "main",
+    "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+    "analysisId": "c53e0a79-3e7f-471f-b00d-7668da46abff",
+    "analyzedAt": "2026-12-17T09:50:34.000Z",
+    "gate": "ERROR",
+    "metrics": {
+      "bugs": 1,
+      "duplicated_lines_density": 0,
+      "code_smells": 1,
+      "violations": 2,
+      "ncloc": 1906,
+      "vulnerabilities": 0,
+      "security_hotspots": 0
+    },
+    "collectedAt": "2026-12-18T14:54:01.231Z",
+    "status": "failed",
+    "reason": "gate_error"
+  },
+  "rules": [
+    "typescript:S8786",
+    "typescript:S5850"
+  ],
+  "calls": [
+    {
+      "host": "api.github.com",
+      "status": 200,
+      "remaining": "59"
+    },
+    {
+      "host": "api.github.com",
+      "status": 200,
+      "remaining": "58"
+    },
+    {
+      "host": "api.github.com",
+      "status": 200,
+      "remaining": "57"
+    },
+    {
+      "host": "api.github.com",
+      "status": 200,
+      "remaining": "56"
+    },
+    {
+      "host": "api.github.com",
+      "status": 304,
+      "remaining": "55"
+    },
+    {
+      "host": "api.github.com",
+      "status": 304,
+      "remaining": "54"
+    },
+    {
+      "host": "sonarcloud.io",
+      "status": 200
+    },
+    {
+      "host": "sonarcloud.io",
+      "status": 200
+    },
+    {
+      "host": "sonarcloud.io",
+      "status": 200
+    },
+    {
+      "host": "sonarcloud.io",
+      "status": 200
+    },
+    {
+      "host": "sonarcloud.io",
+      "status": 200
+    }
+  ]
+}

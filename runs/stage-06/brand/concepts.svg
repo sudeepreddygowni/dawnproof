@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1048 580" width="1048" height="580" role="img">
+<title>dawnproof — symbol exploration</title>
+<rect width="1048" height="580" fill="#0B0E14"/>
+<g font-family="sans-serif" font-size="15" fill="#F4F5F7">
+<text x="44" y="62" font-size="28" font-weight="bold">dawnproof / symbol studies</text>
+<g transform="translate(44 104)">
+<rect width="304" height="380" rx="12" stroke="#363940" fill="none"/>
+<text x="22" y="38" font-size="18" font-weight="bold">A · D / verification</text>
+<g transform="translate(88 65) scale(4)"><path fill="#F5B96B" fill-rule="evenodd" d="M4 3H15a13 13 0 1 1 0 26H4Z M7 16L13 22 24 11 21 8 13 16 10 13Z"/></g>
+<g transform="translate(72 225) scale(.5)"><path fill="#F5B96B" fill-rule="evenodd" d="M4 3H15a13 13 0 1 1 0 26H4Z M7 16L13 22 24 11 21 8 13 16 10 13Z"/></g>
+<g transform="translate(200 217)"><path fill="#F5B96B" fill-rule="evenodd" d="M4 3H15a13 13 0 1 1 0 26H4Z M7 16L13 22 24 11 21 8 13 16 10 13Z"/></g>
+<g text-anchor="middle" font-size="13"><text x="80" y="269">16 px</text><text x="216" y="269">32 px</text></g>
+<text x="22" y="318">A strong initial. At 16 px the</text><text x="22" y="342">check crowds the curved wall.</text>
+</g>
+<g transform="translate(372 104)">
+<rect width="304" height="380" rx="12" stroke="#F5B96B" fill="none"/>
+<text x="22" y="38" font-size="18" font-weight="bold">B · Rising horizon / check</text>
+<g transform="translate(88 65) scale(4)"><path fill="#F5B96B" fill-rule="evenodd" d="M2.584 22A14 14 0 0 1 23.079 5.921L13 16 8.5 11.5 5.5 14.5 13 22Z M13 22L26.387 8.613A14 14 0 0 1 29.416 22Z M2 24H30V28H2Z"/></g>
+<g transform="translate(72 225) scale(.5)"><path fill="#F5B96B" fill-rule="evenodd" d="M2.584 22A14 14 0 0 1 23.079 5.921L13 16 8.5 11.5 5.5 14.5 13 22Z M13 22L26.387 8.613A14 14 0 0 1 29.416 22Z M2 24H30V28H2Z"/></g>
+<g transform="translate(200 217)"><path fill="#F5B96B" fill-rule="evenodd" d="M2.584 22A14 14 0 0 1 23.079 5.921L13 16 8.5 11.5 5.5 14.5 13 22Z M13 22L26.387 8.613A14 14 0 0 1 29.416 22Z M2 24H30V28H2Z"/></g>
+<g text-anchor="middle" font-size="13"><text x="80" y="269">16 px</text><text x="216" y="269">32 px</text></g>
+<text x="22" y="318">The open check and horizon</text><text x="22" y="342">remain distinct at 16 px.</text>
+</g>
+<g transform="translate(700 104)">
+<rect width="304" height="380" rx="12" stroke="#363940" fill="none"/>
+<text x="22" y="38" font-size="18" font-weight="bold">C · Abstract checkpoint</text>
+<g transform="translate(88 65) scale(4)"><path fill="#F5B96B" fill-rule="evenodd" d="M2 16L16 2 23 9 19 13 16 10 10 16 16 22 27 11 31 15 16 30Z M13 16L16 13 19 16 16 19Z"/></g>
+<g transform="translate(72 225) scale(.5)"><path fill="#F5B96B" fill-rule="evenodd" d="M2 16L16 2 23 9 19 13 16 10 10 16 16 22 27 11 31 15 16 30Z M13 16L16 13 19 16 16 19Z"/></g>
+<g transform="translate(200 217)"><path fill="#F5B96B" fill-rule="evenodd" d="M2 16L16 2 23 9 19 13 16 10 10 16 16 22 27 11 31 15 16 30Z M13 16L16 13 19 16 16 19Z"/></g>
+<g text-anchor="middle" font-size="13"><text x="80" y="269">16 px</text><text x="216" y="269">32 px</text></g>
+<text x="22" y="318">The diamond survives at 16 px,</text><text x="22" y="342">but the center dot loses clarity.</text>
+</g>
+<text x="44" y="536" fill="#F5B96B">Selected: B. One silhouette for dawn and verification. View at 100% for native favicon sizes.</text>
+</g>
+</svg>

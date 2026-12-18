@@ -1,0 +1,40 @@
+{
+  "source": "sonar",
+  "projectKey": "sudeepreddygowni_dawnproof",
+  "organization": "sudeepreddygowni",
+  "branch": "main",
+  "sha": "d97abf5d20e5b901201256f64fabd243b4a608cb",
+  "analysisId": "c53e0a79-3e7f-471f-b00d-7668da46abff",
+  "analyzedAt": "2026-12-17T09:50:34.000Z",
+  "gate": "ERROR",
+  "metrics": {
+    "bugs": 1,
+    "duplicated_lines_density": 0,
+    "code_smells": 1,
+    "violations": 2,
+    "ncloc": 1906,
+    "vulnerabilities": 0,
+    "security_hotspots": 0
+  },
+  "issues": [
+    {
+      "key": "AaKDaWXI8JHIp0GvBjgC",
+      "rule": "typescript:S8786",
+      "path": "src/evidence.ts",
+      "severity": "MAJOR",
+      "type": "CODE_SMELL",
+      "line": 16
+    },
+    {
+      "key": "AaKDaWV68JHIp0GvBjgB",
+      "rule": "typescript:S5850",
+      "path": "src/github.ts",
+      "severity": "MAJOR",
+      "type": "BUG",
+      "line": 24
+    }
+  ],
+  "collectedAt": "2026-12-18T09:32:25.039Z",
+  "status": "failed",
+  "reason": "gate_error"
+}

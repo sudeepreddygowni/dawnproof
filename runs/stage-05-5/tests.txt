@@ -1,0 +1,143 @@
+
+> dawnproof@0.1.0 test
+> npm run build && node --test dist/test/*.test.js
+
+
+> dawnproof@0.1.0 build
+> tsc -p tsconfig.json
+
+✔ consecutive green CI / failed gate runs: duplicate work suppressed, two prior human decisions remain (129.357583ms)
+✔ an outage is not disappearance; even a complete empty scan is not a resolution receipt (88.966708ms)
+✔ only a confirmed newer successful attempt resolves the corresponding CI decision (85.674584ms)
+✔ continuous presets are closed to inference, repair, excessive duration and alternate execution identities (9.374583ms)
+{"simulatedWindow":true,"beats":482,"exportBytes":970124,"ledgerBytes":339968,"journalBytes":524288}
+✔ offline clock only: 32 fixed slots, durable heartbeats, end boundary and all five private exports (2249.033542ms)
+✔ resume after interruption does not reset start, requests, ownership, active time or missed slots (133.659042ms)
+✔ possible sleep and delayed execution break continuity; backwards clock stops without extending the deadline (195.5015ms)
+✔ a suspended host past the end records missed slots without catching up or extending the window (24.980125ms)
+✔ real timers: cancelling a pending wait promptly saves a final report, no requests before the window (153.987958ms)
+✔ a provider cooldown prevents remaining calls, skips blocked slots and retains a recovery interval (96.416292ms)
+✔ failure during head read is persisted, API budget prevents any extra dispatch (29.876125ms)
+{"at":"2026-12-18T11:06:51.900Z","simulated":true,"stopped":"SIGKILL","resumedFrom":"workflow_checkpoint_cb389124-4411-4f90-a1b5-278a77f9c5bd","restartExit":0,"final":"workflow_checkpoint_07aae169-28fb-4f77-a4c7-5dba4accd2f2","starts":{"diagnose":1,"final":1,"input":1,"repair":1,"reproduce":1,"verify":2},"verdict":"fixture_local_pass_remote_unverified"}
+✔ SIGKILL in verification: fresh host resumes the committed repair, not earlier steps (3659.166708ms)
+{"at":"2026-12-18T11:06:53.304Z","simulated":true,"during":"worker","stopped":"SIGKILL","checkpoint":"workflow_checkpoint_fd66047e-7362-431c-8c2f-ecc1b4f3fdbf","effect":"quarantined","starts":{"diagnose":1,"input":1,"repair":1,"reproduce":1}}
+✔ SIGKILL during the supervised stand-in: unresolved effect is quarantined, never relaunched (1403.656ms)
+✔ incident key includes repository, run, attempt and SHA (0.54825ms)
+✔ SQLite abort at repair rolls back the checkpoint and stops synchronous execution (193.325375ms)
+✔ SQLite abort at finished rolls back the checkpoint and stops synchronous execution (134.212625ms)
+✔ incompatible metadata, corrupt snapshot, missing checkpoint and tampered receipt fail closed (118.351708ms)
+✔ stale SHA, incompatible graph and invalid frontier are rejected even with fresh checksums (147.860375ms)
+✔ synthetic neutral, failed or stale gate claims cannot replace a local verdict (96.093583ms)
+✔ state rejects escaped namespaces and database symlinks (1.09775ms)
+✔ keyless Omega graph runs a supervised simulated repair and commits native checkpoints (179.060042ms)
+✔ a plausible but wrong simulated patch cannot pass the original assertion (18.950125ms)
+✔ pagination, exact attempts, duplicate pages, failure metadata and source references (23.541708ms)
+✔ deny unlisted repositories before transport, reject identity drift, ignore forks and repair branches (0.843292ms)
+✔ newer successful run, rerun in progress, stale branch and mismatched job SHA cannot be diagnosed (2.006792ms)
+✔ only typed signals leave logs; truncate streams, strip secrets, private data and instructions (1.1675ms)
+✔ only the reserved namespace is anchored; unsafe fragments anywhere still fail closed (2.201792ms)
+✔ assignment redaction handles digit suffixes, embedded names and ANSI escapes without overmatching (0.256334ms)
+✔ maximum-length identifier near misses stay bounded on a large batch of untrusted log lines (152.967042ms)
+✔ only signed storage receives redirects, and never the GitHub authorization header (1.606042ms)
+✔ rate limit propagates next permissible time; deadline aborts a slow request (11.901416ms)
+✔ hosted CI binds a complete check to the current attempt and branch, ignoring unrelated workflows (35.536167ms)
+✔ a green PR job is not proof that checkout ran the exact head rather than a merge (7.811834ms)
+✔ failures need corroborating failed steps; pending and inconclusive runs are not passes (19.088041ms)
+✔ wrong revision, rerun and newer run on the same SHA cannot reuse an older success (14.40325ms)
+✔ invalid identities, incomplete listings and contradictory metadata fail closed (22.199458ms)
+✔ every required step and job must be complete and bound to this run (12.867291ms)
+✔ only the explicitly pinned isolated demonstration can record a seeded failure, never a pass (2.500084ms)
+✔ no unsafe request, transport errors or rate limits can manufacture evidence or reveal raw text (5.0535ms)
+✔ offline checks bind the hosted attempt and SonarQube gate independently to the current revision (1.8785ms)
+✔ a green workflow cannot mask stale, forked, skipped, incomplete or mismatched evidence (1.084875ms)
+✔ branch-only, absent, stale, neutral and unbound quality gates never count as passes (0.200166ms)
+✔ Morning Report previews the durable Omega schedule without claiming, recovering or polling (128.98ms)
+✔ exclusive SQLite claim bars concurrent repairs and completed attempts do not relaunch (1175.007791ms)
+{"seeded":true,"simulated":true,"signal":"SIGKILL","boundary":"created","starts":0,"outcome":"quarantined","checkpoint":"workflow_checkpoint_61bdc7c5-ec99-423a-a89a-db4c33a41805"}
+✔ SIGKILL created: reconcile without a duplicate worker (1255.766459ms)
+{"seeded":true,"simulated":true,"signal":"SIGKILL","boundary":"before-launch","starts":1,"outcome":"candidate_local_pass_remote_unverified","checkpoint":"workflow_checkpoint_3ed31a26-9747-45b8-af89-c9a59c53e6c0"}
+✔ SIGKILL before-launch: reconcile without a duplicate worker (2158.713792ms)
+{"seeded":true,"simulated":true,"signal":"SIGKILL","boundary":"claimed","starts":0,"outcome":"quarantined"}
+✔ SIGKILL claimed: reconcile without a duplicate worker (1524.170458ms)
+{"seeded":true,"simulated":true,"signal":"SIGKILL","boundary":"running","starts":1,"outcome":"quarantined"}
+✔ SIGKILL running: reconcile without a duplicate worker (1163.625667ms)
+{"seeded":true,"simulated":true,"signal":"SIGKILL","boundary":"modified","starts":1,"outcome":"quarantined"}
+✔ SIGKILL modified: reconcile without a duplicate worker (1080.217584ms)
+{"seeded":true,"simulated":true,"signal":"SIGKILL","boundary":"receipt","starts":1,"outcome":"candidate_local_pass_remote_unverified","checkpoint":"workflow_checkpoint_b514a836-6e89-469e-b505-18ad6d617241"}
+✔ SIGKILL receipt: reconcile without a duplicate worker (1322.683ms)
+{"seeded":true,"simulated":true,"signal":"SIGKILL","boundary":"collected","starts":1,"outcome":"candidate_local_pass_remote_unverified","checkpoint":"workflow_checkpoint_425b7f37-66b4-445d-967c-15dbdc1075cb"}
+✔ SIGKILL collected: reconcile without a duplicate worker (1485.971375ms)
+{"seeded":true,"simulated":true,"signal":"SIGKILL","boundary":"verification","starts":1,"outcome":"candidate_local_pass_remote_unverified","checkpoint":"workflow_checkpoint_c371e4a8-9952-4522-9d3c-eea9b8e5efee"}
+✔ SIGKILL verification: reconcile without a duplicate worker (1419.976916ms)
+✔ strict contract rejects altered identity, approval, paths, evidence, budgets and commands (0.651333ms)
+✔ reject unexpected checkout, symlinks, traversal, protected files, deletions, modes and nonnumeric code (40.288459ms)
+✔ first light constrains live requests and tools and supplies evidence without the answer (3.521833ms)
+✔ fail closed on unprovisioned live boundary, degraded sandbox and wrong session (3.174208ms)
+✔ supervised worker: invalid never yields a candidate (51.779958ms)
+✔ supervised worker: denied never yields a candidate (49.980959ms)
+✔ supervised worker: nonzero never yields a candidate (46.972125ms)
+✔ supervised worker: missing never yields a candidate (5.027375ms)
+✔ supervised worker: timeout never yields a candidate (538.202417ms)
+✔ supervised worker: cancel never yields a candidate (54.651625ms)
+✔ Omega delivers exactly the headless directive and EOF, not the display task (19.619584ms)
+✔ session usage is scoped and discards untrusted fields and nonnumeric totals (0.273583ms)
+✔ a correct temporary substitution cannot certify a recorded incorrect multiplier (15.965166ms)
+✔ repair rejects same-SHA supersession, missing head and truncated listings (0.240041ms)
+✔ cancel works while locked, rejects another ID, and stops only this attempt (371.985125ms)
+✔ CLI recovery and engine agree about failed and ambiguous launches without reopening WatchStore (4.881667ms)
+✔ stale incidents stop before repair, wrong patches fail unchanged tests (561.1045ms)
+✔ empty and incomplete runs report no evidence rather than invented success, even on outage (70.241333ms)
+✔ fixed snapshots produce stable typed data and Markdown; issue text, paths and arbitrary properties do not escape (42.970083ms)
+✔ fixture invokes the existing supervised graph once; original test receipt is not hosted or live evidence (1107.451125ms)
+✔ SIGKILL during report generation: rebuild from the terminal snapshot without another remote read (1345.384416ms)
+✔ explicit offset and zone, overnight rollover and half-open interval; dry-run never calls transport (117.379166ms)
+✔ one owner; deduplication, deadlines, cooldown and API budgets persist between scheduler instances (39.074708ms)
+✔ unavailable live runner records its blocker and never consumes model or repair budgets (16.881125ms)
+✔ graceful shutdown and runtime deadline prevent further work across restarts (31.884459ms)
+✔ a superseding branch head between providers blocks both results and cannot trigger diagnosis (46.018416ms)
+{"simulatedClock":true,"unattended":false,"mode":"dry-run","zone":"Asia/Kolkata","start":"2026-12-20T23:00:00+05:30","end":"2026-12-21T05:00:00+05:30","intervalMs":900000,"stop":"window","polls":["night-preview-20261220T173000Z","night-preview-20261220T174500Z","night-preview-20261220T180000Z","night-preview-20261220T181500Z","night-preview-20261220T183000Z","night-preview-20261220T184500Z","night-preview-20261220T190000Z","night-preview-20261220T191500Z","night-preview-20261220T193000Z","night-preview-20261220T194500Z","night-preview-20261220T200000Z","night-preview-20261220T201500Z","night-preview-20261220T203000Z","night-preview-20261220T204500Z","night-preview-20261220T210000Z","night-preview-20261220T211500Z","night-preview-20261220T213000Z","night-preview-20261220T214500Z","night-preview-20261220T220000Z","night-preview-20261220T221500Z","night-preview-20261220T223000Z","night-preview-20261220T224500Z","night-preview-20261220T230000Z","night-preview-20261220T231500Z"],"checkpoints":216,"used":{"incidents":0,"diagnoses":0,"repairs":0,"modelRequests":0,"apiRequests":0}}
+✔ six-hour UTC-offset window: 24 synthetic clock decisions, no unattended run or model calls (432.379709ms)
+✔ SIGKILL after a one-shot poll receipt does not start a second poll after its interval (1394.493417ms)
+{"synthetic":true,"boundary":"scheduled","signal":"SIGKILL","requests":2,"recovered":"test-night-20261220T173000Z"}
+✔ SIGKILL night scheduled: restart preserves charged GETs, committed receipts and one epoch (1222.408708ms)
+{"synthetic":true,"boundary":"during-get","signal":"SIGKILL","requests":3,"recovered":"test-night-20261220T173000Z"}
+✔ SIGKILL night during-get: restart preserves charged GETs, committed receipts and one epoch (1313.243125ms)
+{"synthetic":true,"boundary":"hosted.saved","signal":"SIGKILL","requests":2,"recovered":"test-night-20261220T173000Z"}
+✔ SIGKILL night hosted.saved: restart preserves charged GETs, committed receipts and one epoch (1086.470792ms)
+{"synthetic":true,"boundary":"discover.saved","signal":"SIGKILL","requests":2,"recovered":"test-night-20261220T173000Z"}
+✔ SIGKILL night discover.saved: restart preserves charged GETs, committed receipts and one epoch (1039.290625ms)
+✔ Sonar uses a fixed origin, exact analysis ID, explicit branch and complete pages with no free text (27.390625ms)
+✔ Sonar only accepts a usable positive gate; missing coverage remains unknown, not zero (6.16925ms)
+✔ Sonar rejects stale or ambiguous revisions, task confusion and supersession even on identical SHA (2.473834ms)
+✔ Sonar refuses partial, excessive, duplicate or foreign issue results and follows a bounded next page (5.178291ms)
+✔ Sonar distinguishes denial, missing, rate limiting and malformed or oversized responses without exposing errors (1.421375ms)
+✔ Sonar deadline bounds an unresponsive transport and an unending response body (2.3595ms)
+✔ Sonar CE polling is optional, bounded, and never substitutes task success for a bound gate (756.321292ms)
+✔ guardian requires three independent successes at the correct publication identity (2.362542ms)
+✔ issue identities are stable per revision and authorization does not follow from diagnosis eligibility (1.809291ms)
+✔ deleted branch and stale runs cannot starve the fourth candidate (79.680125ms)
+✔ absence from a truncated list or missing branch requires review, not false supersession (27.981334ms)
+✔ new success during restart supersedes a checkpointed diagnosis without another payment (32.901459ms)
+✔ GitHub cooldown applies in both directions and survives restart (19.867416ms)
+✔ one bounded transient read retry and hashed branch labels (202.558917ms)
+✔ successful diagnosis is bound to a job and exact SHA, with no duplicate concurrent operation (21.21575ms)
+✔ uncited failed job overrides high model confidence (0.412958ms)
+✔ native Groq transport bounds a refused request and never sends raw log data (90.894167ms)
+{"synthetic":true,"signal":"SIGKILL","boundary":"calling","state":"blocked","modelStarts":1}
+✔ SIGKILL at calling provider boundary never repeats diagnosis (1284.451625ms)
+{"synthetic":true,"signal":"SIGKILL","boundary":"completed","restored":"workflow_checkpoint_8c84f167-38d2-4fd6-a034-4ab054c72900","state":"diagnosed","modelStarts":1}
+{"synthetic":true,"duplicate":{"due":false,"epoch":"watchtower-20260101T000000Z","reason":"not_due"},"polls":[{"epoch":"watchtower-20260101T001000Z","started":1767226200000,"state":"completed","retry_at":null},{"epoch":"watchtower-20260101T000500Z","started":1767225900000,"state":"completed","retry_at":null},{"epoch":"watchtower-20260101T000000Z","started":1767225600000,"state":"completed","retry_at":null}],"states":["pending","superseded"]}
+✔ SIGKILL at completed provider boundary never repeats diagnosis (1361.038834ms)
+✔ native scheduling suppresses duplicate ticks across restarts and supersedes old attempts (49.515916ms)
+✔ failed poll preserves incidents and backs off until the server deadline (48.658417ms)
+✔ invalid model shapes, unsupported assertions and invented citations fail closed (0.629541ms)
+✔ unsupported logs cost no inference, and a superseded attempt is never submitted (24.103041ms)
+✔ malformed output cannot leak; provider failure blocks without automatic retry (32.348333ms)
+ℹ tests 108
+ℹ suites 0
+ℹ pass 108
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18279.255833

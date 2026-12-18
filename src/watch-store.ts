@@ -108,7 +108,8 @@ export class WatchStore {
     }
   }
 
-  schedule() {
+  // Planning for a report must not reserve an epoch or consume a poll.
+  private planSchedule() {
     const previous = this.db.prepare('SELECT * FROM polls ORDER BY started DESC LIMIT 1').get();
     const now = this.now();
     const lastRunAt = previous ? new Date(Number(previous.started)).toISOString() : undefined;
@@ -117,11 +118,21 @@ export class WatchStore {
     if (this.coolingDown()) return { due: false, epoch: plan.nextEpochId, reason: 'cooldown' };
     if (previous?.state === 'running') return { due: true, epoch: String(previous.epoch), reason: 'recover' };
     if (Number(previous?.retry_at) > now) return { due: false, epoch: plan.nextEpochId, reason: 'cooldown' };
-    if (plan.due) {
-      this.db.prepare("INSERT INTO polls VALUES(?,?,'running',NULL)").run(plan.nextEpochId, now);
-      this.record(plan.nextEpochId, 'schedule.due');
+    return { due: plan.due, epoch: plan.nextEpochId, reason: plan.dueReason, started: now };
+  }
+
+  previewSchedule() {
+    const { due, epoch, reason } = this.planSchedule();
+    return { due, epoch, reason };
+  }
+
+  schedule() {
+    const plan = this.planSchedule();
+    if (plan.due && plan.started !== undefined) {
+      this.db.prepare("INSERT INTO polls VALUES(?,?,'running',NULL)").run(plan.epoch, plan.started);
+      this.record(plan.epoch, 'schedule.due');
     }
-    return { due: plan.due, epoch: plan.nextEpochId, reason: plan.dueReason };
+    return { due: plan.due, epoch: plan.epoch, reason: plan.reason };
   }
 
   failPoll(epoch: string, error: unknown) {
