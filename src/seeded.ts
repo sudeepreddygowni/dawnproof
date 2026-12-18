@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { GitHubHttp, repository } from './github-http.js';
 import { GitHubActions } from './github.js';
 import { WatchStore } from './watch-store.js';
@@ -16,7 +17,11 @@ export const seed = {
 const transport: typeof fetch = async (url, init) => {
   const endpoint = `repos/${repository}/actions/jobs/${seed.job}/logs`;
   if (String(url) !== `https://api.github.com/${endpoint}`) return fetch(url, init);
-  const data = execFileSync('gh', ['api', '--hostname', 'github.com', '--method', 'GET',
+  // Never search a checkout-controlled PATH for an authenticated command.
+  const locations = process.platform === 'darwin' ? ['/opt/homebrew/bin/gh', '/usr/local/bin/gh'] : ['/usr/bin/gh', '/usr/local/bin/gh'];
+  const cli = locations.find(path => existsSync(path));
+  if (!cli) throw new Error('GitHub CLI not found in a supported installation directory');
+  const data = execFileSync(cli, ['api', '--hostname', 'github.com', '--method', 'GET',
     '--allow-escape-sequences', endpoint], { timeout: 8000, maxBuffer: 131072, stdio: ['ignore', 'pipe', 'ignore'] });
   return new Response(data);
 };

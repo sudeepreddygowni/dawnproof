@@ -107,7 +107,7 @@ export function Incidents({ report: r, open }: ViewProps) {
         </select>
       </div>
       {items.length ? (
-        <div className="tableWrap" role="region" aria-label="Incident list" tabIndex={0}>
+        <div className="tableWrap" role="region" aria-label="Incident list">
           <table>
             <thead>
               <tr>

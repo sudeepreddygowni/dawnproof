@@ -194,7 +194,7 @@ export function Shifts({
         />
       </div>
       {matches.length ? (
-        <div className="tableWrap" tabIndex={0} role="region" aria-label="Shift history">
+        <div className="tableWrap" role="region" aria-label="Shift history">
           <table>
             <thead>
               <tr>

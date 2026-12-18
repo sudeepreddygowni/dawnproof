@@ -24,7 +24,7 @@ const expected: Record<string, [number, number]> = {
   'github-banner.svg': [1600, 480],
   'github-banner.png': [1600, 480],
 };
-assert.deepEqual((await readdir(dir)).sort(), [...Object.keys(expected), 'favicon.ico'].sort());
+assert.deepEqual(new Set(await readdir(dir)), new Set([...Object.keys(expected), 'favicon.ico']));
 for (const [file, dimensions] of Object.entries(expected)) {
   const bytes = await load(file);
   const image = sharp(bytes);

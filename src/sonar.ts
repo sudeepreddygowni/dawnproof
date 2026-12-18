@@ -106,10 +106,10 @@ function scope(value: Row, target: Scope) {
 
 // Date.parse alone normalizes impossible calendar dates and accepts local times.
 export function receiptTime(value: unknown): number {
-  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?(?:Z|[+-]\d\d:?\d\d)$/.test(value)) return NaN;
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?(?:Z|[+-]\d\d:?\d\d)$/.test(value)) return Number.NaN;
   const wall = value.slice(0, 19);
   const utc = new Date(`${wall}Z`);
-  return Number.isFinite(utc.getTime()) && utc.toISOString().startsWith(wall) ? Date.parse(value) : NaN;
+  return Number.isFinite(utc.getTime()) && utc.toISOString().startsWith(wall) ? Date.parse(value) : Number.NaN;
 }
 function page(data: Row, index: number, size: number) {
   const { pageIndex, pageSize, total } = row(data.paging);

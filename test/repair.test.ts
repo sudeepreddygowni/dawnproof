@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { fork } from 'node:child_process';
 import { once } from 'node:events';
-import { chmodSync, readFileSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, readFileSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createShellSubagentProfile, LocalSandbox, SubagentSupervisor } from '@future-agi/omega-core';
 import { SeededActions } from '../src/seeded.js';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { controlAttempt, replayEvidence } from '../src/repair/cli.js';
-import { buildTask, validateTask, assertion, source, workflow } from '../src/repair/task.js';
+import { buildTask, validateTask, assertion, blobs, source, workflow } from '../src/repair/task.js';
 import { Workspace } from '../src/repair/workspace.js';
 import { Ledger } from '../src/repair/ledger.js';
 import { parseResult, sessionUsage, supervise, tirionLaunch, workerSettingsMatch } from '../src/repair/worker.js';
@@ -73,6 +73,29 @@ test('strict contract rejects altered identity, approval, paths, evidence, budge
   }
   assert.throws(() => buildTask({ ...evidence, failure: { ...evidence.failure, repoId: 7 } }, 'fixture'));
   assert.throws(() => buildTask({ ...evidence, diagnosis: { ...evidence.diagnosis, support: ['fake'] } }, 'live'));
+});
+
+test('seed bytes must match both the reviewed content for their path and the Git blob ID', t => {
+  const base = stateDirectory(workspace(t).namespace);
+  t.mock.property(blobs, source, blobs[assertion]);
+  assert.throws(() => new Workspace(base, task), /Untrusted fixture blob/);
+
+  // Even bytes matching the substituted Git ID must fail the independent source pin.
+  const seed = join(base, 'test/data/seed');
+  mkdirSync(seed, { recursive: true });
+  copyFileSync('test/data/seed/currency.test.mjs.txt', join(seed, 'currency.ts.txt'));
+  const cwd = process.cwd();
+  try {
+    process.chdir(base);
+    assert.throws(() => new Workspace(base, task), /Untrusted fixture content/);
+  } finally { process.chdir(cwd); }
+});
+
+test('workspace inspection rejects a renamed directory even with the expected entry count', t => {
+  const ws = isolated(t);
+  ws.inspect();
+  renameSync(join(ws.work, 'test'), join(ws.work, 'test2'));
+  assert.throws(() => ws.inspect(), /Unexpected entry/);
 });
 
 test('reject unexpected checkout, symlinks, traversal, protected files, deletions, modes and nonnumeric code', t => {

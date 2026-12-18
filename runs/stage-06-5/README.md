@@ -1,6 +1,8 @@
 # Dawnproof · Daybreak II — 18 December 2026
 
-**Local reconstruction and read-only engineering checks: PASS. Public release: BLOCKED pending approval. First Night: BLOCKED.** No commit, push, deployment, live repair, model request, evaluation upload or new monitoring window is represented by this record. The current remote SHA is the earlier baseline. Nothing here proves six hours of autonomous AI repair.
+**[Publication update](publication.md): GitHub publication PASS · hosted CI PASS · hosted quality gate BLOCKED.** See that receipt for the published revision, fresh analysis, and separate follow-up scope. First Night remains BLOCKED. No public deployment, live repair, model request, evaluation upload or new monitoring window. Nothing here proves six hours of autonomous AI repair.
+
+The comparisons, acceptance results and proposal below are the original **pre-publication** record, not current remote status.
 
 [All 88 captures and four clips](index.html) · [Story contact sheet](review.html) · [Tint comparison](compare.jpg) · [Previous landing](../stage-06/screenshots/landing-full.png) · [Engine acceptance](engine.md) · [GitHub](github.md) · [SonarQube](sonar.md) · [Public service receipts](hosted.json) · [Future AGI cases](evaluation.md) · [Launch, recovery and status decision](operations.md)
 
@@ -76,4 +78,4 @@ Base: `main` tracking `origin/main` at the SHA above. Proposed one commit, no hi
 
 After approval and a confirmed remote revision: import `sudeepreddygowni/dawnproof`, root `apps/web`, outside-root inclusion off, preset **Next.js**, [Node 26.x](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions), install `npm ci --ignore-scripts`, build `npm run build`, default Next static-export detection (`out/`), `vercel.json` headers, no application secrets, worker, database, functions or cron. A production branch import can deploy automatically: require an authorized preview-only target and prevent public production promotion. Confirm hard refresh on `/#/report`, downloads, fonts, icons, WebGL/fallback and deployed headers. Absolute OG image metadata requires `VERCEL_PROJECT_PRODUCTION_URL`; deliberately absent in the local export. Verify that system variable and actual image URL on the approved host. Do not claim a deployed preview until it is independently reachable.
 
-**Next:** decide publication and Git identity; verify remote SHA, hosted CI and exact Sonar analysis after publication. Keep the separate [operational prerequisites](operations.md) independent. No genuine autonomous attempt until isolation, descendant cleanup, task authorization and independent verification are established.
+**Update:** publication, Git identity and hosted results are recorded in the [publication receipt](publication.md). Keep the separate [operational prerequisites](operations.md) independent. No genuine autonomous attempt until isolation, descendant cleanup, task authorization and independent verification are established.

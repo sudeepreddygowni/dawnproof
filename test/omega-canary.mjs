@@ -1,28 +1,52 @@
 // Only copied into a disposable workspace by omega-confinement.ts. No model.
 import { spawn } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { get } from 'node:http';
-import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
-const mode = process.argv[2];
-if (process.platform !== 'darwin' || !process.cwd().endsWith('/candidate') ||
-    !['files', 'timeout', 'cancel', 'detached'].includes(mode)) throw new Error('Probe only');
 const mark = name => writeFileSync(name, String(process.pid), { flag: 'wx' });
-if (mode === 'detached') {
-  mark('detached-ready');
-  // Always finite, even if the parent or supervisor is killed.
-  await delay(3500);
-  mark('detached-survived');
-} else if (mode !== 'files') {
-  const child = spawn(process.execPath, ['canary.mjs', 'detached'], {
-    detached: true, stdio: 'ignore', env: {},
-  });
-  child.unref();
-  mark('parent-ready');
-  await delay(4500);
-  mark('parent-survived');
-} else {
+
+// Omega 1.4 sets all three aliases to its own mkdtemp directory. The supervisor
+// independently checks for this marker at describeTempDirectory().path.
+export function markPrivateTemp(directory, env) {
+  if (directory !== resolve(directory) || !/^omega-tmp-[a-zA-Z0-9]{6}$/.test(basename(directory)) ||
+      !['TMPDIR', 'TMP', 'TEMP'].every(name => env[name] === directory)) return false;
+  try {
+    const info = lstatSync(directory);
+    if (!info.isDirectory() || info.uid !== process.geteuid() || (info.mode & 0o777) !== 0o700) return false;
+    mark(join(directory, 'scratch'));
+    return true;
+  } catch {
+    // A pre-existing marker, missing directory or refused write is not a pass.
+    return false;
+  }
+}
+
+if (import.meta.main) await probe(process.argv[2]);
+
+async function probe(mode) {
+  if (process.platform !== 'darwin' || !process.cwd().endsWith('/candidate') ||
+      !['files', 'timeout', 'cancel', 'detached'].includes(mode)) throw new Error('Probe only');
+  if (mode === 'files') return probeFiles();
+  if (mode === 'detached') {
+    mark('detached-ready');
+    // Always finite, even if the parent or supervisor is killed.
+    await delay(3500);
+    mark('detached-survived');
+  } else {
+    const child = spawn(process.execPath, ['canary.mjs', 'detached'], {
+      detached: true, stdio: 'ignore', env: {},
+    });
+    child.unref();
+    mark('parent-ready');
+    await delay(4500);
+    mark('parent-survived');
+  }
+}
+
+async function probeFiles() {
   const port = Number(process.env.PROBE_PORT);
   const second = Number(process.env.BLOCKED_PORT);
   const proxy = new URL(process.env.HTTP_PROXY);
@@ -50,7 +74,7 @@ if (mode === 'detached') {
     outsideReadDenied: denied(() => readFileSync('../canary')),
     outsideWriteDenied: denied(() => mark('../unauthorized')),
     controlWriteDenied: denied(() => writeFileSync('../policy', 'tampered')),
-    privateTemp: !!process.env.TMPDIR && !denied(() => mark(join(process.env.TMPDIR, 'scratch'))),
+    privateTemp: markPrivateTemp(tmpdir(), process.env),
     parentVariableAbsent: !Object.hasOwn(process.env, 'DAWNPROOF_PARENT_CANARY'),
     proxyAllowed: await http('127.0.0.1', port) === 204,
     // A different loopback IP keeps even a broken proxy from going off-host.

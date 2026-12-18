@@ -182,7 +182,7 @@ export function FaultyTerminal() {
   return (
     <>
       <div className="faulty-terminal-container" aria-hidden="true">
-        <canvas className="faulty-terminal-canvas" ref={canvas} aria-hidden="true" />
+        <canvas className="faulty-terminal-canvas" ref={canvas} inert />
       </div>
       <button
         className="terminalToggle icon"

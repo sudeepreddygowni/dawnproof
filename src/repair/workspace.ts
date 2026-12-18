@@ -2,24 +2,32 @@ import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
 import { hash } from '../fixture.js';
-import { assertion, blobs, source, type RepairTask } from './task.js';
+import { assertion, blobs, source, workflow, type RepairTask } from './task.js';
 
 const env = { PATH: '/usr/bin:/bin', LANG: 'C', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null',
   GIT_NO_REPLACE_OBJECTS: '1', GIT_TERMINAL_PROMPT: '0' };
 const options = { encoding: 'utf8', env, timeout: 10_000, maxBuffer: 16_384, killSignal: 'SIGKILL' } as const;
 const names = Object.keys(blobs) as (keyof typeof blobs)[];
 const directories = ['src', 'test', '.github', '.github/workflows'];
+// Pin the reviewed seed bytes independently of Git's object IDs.
+const reviewedSha256 = {
+  [source]: 'fa2c6f013281139716e0050e701d2ec990d33e1e9b4a3b7de20b0be402304642',
+  [assertion]: 'dc045545a16179b2f437ba61542535322c16547306a15fa6640e0663c30de50d',
+  [workflow]: '9b2b91933697653ceb74ee5a68ea940a94cfd651d89ba54caa9cf44360d84d55',
+} satisfies Record<keyof typeof blobs, string>;
 
 function trustedFiles(task: RepairTask) {
   return names.map(name => {
-    const content = task.mode === 'live'
-      ? execFileSync('git', ['cat-file', 'blob', `${task.sha}:${name}`], options)
-      : readFileSync(`test/data/seed/${name.split('/').at(-1)}.txt`, 'utf8');
-    const digest = createHash('sha1').update(`blob ${Buffer.byteLength(content)}\0`).update(content).digest('hex');
-    if (digest !== blobs[name]) throw new Error('Untrusted fixture blob');
-    return { name, content };
+    const bytes = task.mode === 'live'
+      ? execFileSync('git', ['cat-file', 'blob', `${task.sha}:${name}`], { ...options, encoding: 'buffer' })
+      : readFileSync(`test/data/seed/${basename(name)}.txt`);
+    if (createHash('sha256').update(bytes).digest('hex') !== reviewedSha256[name]) {
+      throw new Error('Untrusted fixture content');
+    }
+    const blob = execFileSync('git', ['hash-object', '--stdin', '--no-filters'], { ...options, input: bytes });
+    if (blob.trim() !== blobs[name]) throw new Error('Untrusted fixture blob');
+    return { name, content: bytes.toString('utf8') };
   });
 }
 
@@ -56,7 +64,8 @@ export class Workspace {
         const path = join(dir, sub);
         if (!lstatSync(path).isDirectory()) throw new Error('Not a directory');
         const expected = [...directories, ...names].filter(p => dirname(p) === (sub || '.'));
-        if (!isDeepStrictEqual(readdirSync(path).sort(), expected.map(p => basename(p)).sort())) {
+        const entries = readdirSync(path);
+        if (entries.length !== expected.length || !expected.every(p => entries.includes(basename(p)))) {
           throw new Error('Unexpected entry');
         }
       }

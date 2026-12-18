@@ -93,7 +93,10 @@ After building, run from the repository root. No command installs a background j
 Public GitHub reads can run anonymously. For logs that require authentication, supply
 `GH_TOKEN` or `GITHUB_TOKEN` with read-only Actions and contents access to the
 allowlisted repo. The generic adapter does not open the `gh` credential store.
-The separate seeded adapter uses authenticated `gh api` only for the pinned job log. Groq uses
+The separate seeded adapter uses authenticated `gh api` only for the pinned job log.
+It requires a trusted installation at `/opt/homebrew/bin/gh` on macOS or `/usr/bin/gh`
+on Linux, with `/usr/local/bin/gh` as the fallback. It never searches the checkout's `PATH`.
+Groq uses
 `GROQ_API_KEY` and `groq:openai/gpt-oss-20b`. Keep keys out of arguments and files.
 Do not run the live commands as ordinary tests. The checked-in CI workflow runs
 only the strict build and deterministic tests, with read-only checkout permissions.

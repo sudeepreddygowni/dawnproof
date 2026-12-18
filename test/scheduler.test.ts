@@ -10,6 +10,16 @@ import { observations, sha, start, transport, window } from './night-fixtures.js
 
 const monitor = { sources: observations(), transport, now: () => start };
 
+test('window keys are order-independent but combined or extra budget keys are rejected', () => {
+  const limits = { ...sixHours.limits };
+  const reordered = Object.fromEntries(Object.entries(limits).reverse()) as typeof limits;
+  assert.deepEqual(validateWindow({ ...sixHours, limits: reordered }), validateWindow(sixHours));
+  const combined = { 'apiRequests,diagnoses': 0, incidents: 20, modelRequests: 0, repairs: 0 };
+  assert.throws(() => validateWindow({ ...sixHours, limits: combined as unknown as typeof limits }), /Invalid run policy/);
+  const extra = { ...sixHours, unexpected: true };
+  assert.throws(() => validateWindow(extra), /Invalid run policy/);
+});
+
 test('explicit offset and zone, overnight rollover and half-open interval; dry-run never calls transport', async t => {
   const { namespace } = workspace(t);
   assert.equal(validateWindow(sixHours).end - start, 21_600_000);

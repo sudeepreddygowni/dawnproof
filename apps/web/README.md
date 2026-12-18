@@ -20,7 +20,7 @@ npm run qa
 node brand/verify.ts
 ```
 
-The production build uses Next App Router and static export. QA requires local Google Chrome, uses an ephemeral profile and intercepts requests against `out/`. It regenerates sanitized captures under `runs/stage-06-5/screenshots/` in the full repository. Never include a private run in screenshots. Use `DAWNPROOF_RECORD=1 npm run qa` with local ffmpeg (libx264) to regenerate the four motion clips. The build does not require Chrome or ffmpeg. No environment file is required; there are no application secrets or API routes. If the local port is busy, use the printed address. A load error on a saved file usually means unsupported schema, excessive size, missing fields or an invalid evidence reference. Re-export from a compatible engine; do not relax validation.
+The production build uses Next App Router and static export. QA requires local Google Chrome, uses an ephemeral profile and intercepts requests against `out/`. By default, screenshots go to the ignored `test-results/screenshots/` directory. Never include a private run in screenshots. Only use `DAWNPROOF_RECORD=1 npm run qa` with local ffmpeg (libx264) when intentionally regenerating the gallery under `runs/stage-06-5/screenshots/` and the four motion clips. Recording looks for `ffmpeg` only in `/usr/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, in that order. The build does not require Chrome or ffmpeg. No environment file is required; there are no application secrets or API routes. If the local port is busy, use the printed address. A load error on a saved file usually means unsupported schema, excessive size, missing fields or an invalid evidence reference. Re-export from a compatible engine; do not relax validation.
 
 ## Vercel after approval
 

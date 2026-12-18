@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -21,10 +22,15 @@ export async function record(
     await page.waitForTimeout(Math.max(0, 100 - (performance.now() - start)));
   }
   if (!enabled) return;
+  const ffmpeg = ['/usr/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find(
+    existsSync,
+  );
+  if (!ffmpeg)
+    throw new Error('Recording requires ffmpeg in /usr/bin, /opt/homebrew/bin or /usr/local/bin');
   const dir = resolve('../../runs/stage-06-5/motion');
   await mkdir(dir, { recursive: true });
   const result = spawnSync(
-    'ffmpeg',
+    ffmpeg,
     [
       '-hide_banner',
       '-loglevel',

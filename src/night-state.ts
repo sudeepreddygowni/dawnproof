@@ -34,12 +34,16 @@ function instant(text: string, zone: string) {
 }
 
 const zero: Counters = { incidents: 0, diagnoses: 0, repairs: 0, modelRequests: 0, apiRequests: 0 };
+// Compare actual keys, not comma-joined strings: a single key can contain a comma.
+function sameKeys(input: object, template: object) {
+  const keys = Object.keys(input);
+  return keys.length === Object.keys(template).length && keys.every(key => Object.hasOwn(template, key));
+}
 export function validateWindow(w: Window) {
   if (typeof w.id !== 'string' || !/^[a-z][a-z0-9-]{0,47}$/.test(w.id) || /^(?:sk-|secret-|token-)/.test(w.id) || !['dry-run', 'monitor', 'fixture', 'live'].includes(w.mode) ||
       typeof w.zone !== 'string' || w.concurrency !== 1 || !Number.isSafeInteger(w.intervalMs) || w.intervalMs < 60_000 ||
       !Number.isSafeInteger(w.maxRuntimeMs) || w.maxRuntimeMs < 1 || w.maxRuntimeMs > 86_400_000 ||
-      Object.keys(w).sort().join() !== Object.keys(sixHours).sort().join() ||
-      Object.keys(w.limits).sort().join() !== Object.keys(zero).sort().join() ||
+      !sameKeys(w, sixHours) || !sameKeys(w.limits, zero) ||
       Object.values(w.limits).some(n => !Number.isSafeInteger(n) || n < 0 || n > 10_000) || w.limits.incidents > 200) {
     throw new Error('Invalid run policy');
   }

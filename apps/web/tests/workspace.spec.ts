@@ -26,7 +26,10 @@ const sizes = [
   [320, 568],
 ];
 const origin = 'http://127.0.0.1:3000';
-const folder = resolve('../../runs/stage-06-5/screenshots');
+const folder =
+  process.env.DAWNPROOF_RECORD === '1'
+    ? resolve('../../runs/stage-06-5/screenshots')
+    : resolve('test-results/screenshots');
 const errors: string[] = [];
 const policy = Object.fromEntries(headers.headers[0].headers.map((h) => [h.key, h.value]));
 // Route only build outputs, never forward requests to a listening host.
@@ -77,6 +80,31 @@ test('visual matrix, console, document overflow and accessibility', async ({ pag
   }
   expect(errors).toEqual([]);
 });
+test('keyboard scrolls both wide tables from the first row action without an extra tab stop', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await offline(page);
+  for (const [route, name, preceding] of [
+    ['incidents', 'Incident list', 'Sort incidents'],
+    ['shifts', 'Shift history', 'Search shifts'],
+  ]) {
+    await page.goto(`${origin}/#/${route}`);
+    const region = page.getByRole('region', { name });
+    const action = region.getByRole('table').getByRole('button').first();
+    await page.getByLabel(preceding).press('Tab');
+    await expect(action).toBeFocused();
+    const left = () => region.evaluate((el) => el.scrollLeft);
+    const start = await left();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(left).toBeGreaterThan(start);
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(left).toBeLessThanOrEqual(start);
+    await expect(action).toBeFocused();
+  }
+  expect(errors).toEqual([]);
+});
+
 test('keyboard, dialogs, selection, filtering, stale evidence, export and print', async ({ page }) => {
   await offline(page);
   await page.getByRole('link', { name: 'Open demo' }).last().click();
@@ -144,6 +172,18 @@ test('keyboard, dialogs, selection, filtering, stale evidence, export and print'
   expect(errors).toEqual([]);
 });
 
+test('keyboard skips the decorative canvas and can pause the background', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await offline(page);
+  const pause = page.getByRole('button', { name: 'Pause background' });
+  await expect(pause).toBeVisible();
+  await page.getByRole('main').press('Tab');
+  await expect(pause).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: 'Play background' })).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
 const capture = (page: Page, name: string) => page.screenshot({ path: `${folder}/${name}.png` });
 test('terminal: real draws, hover, click, pause, context recovery, theme, offscreen and cleanup', async ({
   page,
@@ -155,7 +195,7 @@ test('terminal: real draws, hover, click, pause, context recovery, theme, offscr
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveAttribute('data-ready', 'true');
   await expect(canvas).toHaveCSS('pointer-events', 'none');
-  await expect(canvas).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('[aria-hidden="true"] canvas')).toHaveJSProperty('inert', true);
   const stats = () => page.evaluate(() => window.stats);
   const start = await stats();
   const t = performance.now();
