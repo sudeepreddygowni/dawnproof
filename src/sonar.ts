@@ -260,6 +260,12 @@ export async function collectSonar(branch: string, sha: string, send: typeof fet
   return collect({ projectKey, organization }, branch, sha, send, process.env.SONAR_TOKEN, false, taskId);
 }
 
+export function validPublicSonarMapping(project: string, organization: string): boolean {
+  return (project === '' && organization === '') ||
+    (typeof project === 'string' && /^\w[\w.:-]{0,99}$/.test(project) && !/^\d+$/.test(project) &&
+      typeof organization === 'string' && /^[\w.-]{1,100}$/.test(organization));
+}
+
 // An anonymous connected monitor is not a scanner, repair or publication client.
 // Confirm organization identity even when there are no open issues to echo it.
 export function collectPublicSonar(target: { project: string; organization: string; branch: string }, sha: string, send: typeof fetch) {
@@ -279,6 +285,10 @@ async function collect(project: Project, branch: string, sha: string, send: type
       typeof sha === 'string' && revision.test(sha) && (taskId === undefined || typeof taskId === 'string' && id.test(taskId)) &&
       (!token || (!branch.includes(token) && !taskId?.includes(token))), 'invalid_target');
     evidence.branch = branch;
+    if (connected) {
+      check(validPublicSonarMapping(project.projectKey, project.organization), 'invalid_target');
+      if (project.projectKey === '') return finish('unavailable', 'not_configured');
+    }
     const get = transport(send, token);
     if (connected) {
       const data = await get('components/show', { component: project.projectKey, branch });

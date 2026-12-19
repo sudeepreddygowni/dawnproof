@@ -1,15 +1,17 @@
 import { createHash, randomBytes } from 'node:crypto';
 import * as oauth from 'oauth4webapi';
 import { z } from 'zod';
-import type { Access, Target } from './control.ts';
+import type { Access, Discovery, Target } from './control.ts';
 import { origin, synthetic, transaction } from './database.ts';
 import { Problem } from './errors.ts';
+import { synchronizeAccess } from './store.ts';
 
 export type Identity = {
   owner: string;
   user: string;
   access: Access[];
   installUrl: string | null;
+  sessionDigest?: string;
 };
 
 const github = {
@@ -103,19 +105,33 @@ function digest(header: string, name: string) {
   return createHash('sha256').update(value).digest('hex');
 }
 
-async function issue(request: Request, owner: string, payload: object, to: string) {
+async function issue(
+  request: Request,
+  owner: string,
+  payload: object,
+  to: string,
+  refreshSession?: string,
+) {
   const name = owner === 'oauth' ? pending : session;
   const seconds = name === session ? lifetime : challengeLifetime;
   const key = randomBytes(32).toString('base64url');
   const old = digest(request.headers.get('cookie') ?? '', name);
   await transaction(async (db) => {
     if (owner !== 'oauth') {
-      const { user } = snapshot.parse(payload);
+      const { user, access } = snapshot.parse(payload);
       await db(
         `INSERT INTO identities(owner,login,signed_in) VALUES($1,$2,$3)
         ON CONFLICT(owner) DO UPDATE SET login=excluded.login,signed_in=excluded.signed_in`,
         [owner, user, Date.now()],
       );
+      await synchronizeAccess(db, owner, user, access);
+      if (refreshSession) {
+        const [valid] = await db(
+          'DELETE FROM sessions WHERE digest=$1 AND owner=$2 AND expires>$3 RETURNING owner',
+          [refreshSession, owner, Date.now()],
+        );
+        if (!valid) throw new Problem(403, 'Sign in again.');
+      }
     }
     // A fresh authorization replaces earlier grants for this account, including other tabs/devices.
     if (owner !== 'oauth') await db('DELETE FROM sessions WHERE owner=$1', [owner]);
@@ -157,6 +173,7 @@ export async function identify(cookieHeader: string): Promise<Identity> {
       throw denied;
     return {
       owner: row.owner,
+      sessionDigest: key,
       user,
       access,
       installUrl: mode === 'github' ? config().installUrl : null,
@@ -191,6 +208,18 @@ export async function syntheticLogin(request: Request, user: string) {
 export async function bounded(response: Response, limit: number, service = 'GitHub') {
   if (!response.body || response.status !== 200) {
     await response.body?.cancel();
+    if (
+      response.status === 429 ||
+      (response.status === 403 &&
+        (response.headers.get('x-ratelimit-remaining') === '0' ||
+          response.headers.has('retry-after')))
+    )
+      throw new Problem(429, `${service} rate limit reached. Wait before trying again.`);
+    if (response.status === 403 || response.status === 404 || response.status === 401)
+      throw new Problem(
+        403,
+        `${service} denied access. Check permissions and refresh authorization.`,
+      );
     throw new Problem(502, `${service} could not confirm access. Check the selection and retry.`);
   }
   const chunks: Uint8Array[] = [];
@@ -292,14 +321,26 @@ export async function authorization() {
   return { url, challenge: { state, verifier } };
 }
 
-export async function startGitHub(request: Request) {
+export async function startGitHub(request: Request, refresh = false) {
   const { url, challenge } = await authorization();
-  return issue(request, 'oauth', challenge, url.href);
+  if (!refresh) return issue(request, 'oauth', challenge, url.href);
+  // Setup parameters are not proof of installation. Start a fresh PKCE exchange
+  // with the account and session that initiated this return, never a supplied ID.
+  const identity = await identify(request.headers.get('cookie') ?? '');
+  return issue(
+    request,
+    'oauth',
+    { ...challenge, refresh: { owner: identity.owner, session: identity.sessionDigest } },
+    url.href,
+  );
 }
 
 const challenge = z.object({
   state: z.string().min(32),
   verifier: z.string().min(43),
+  refresh: z
+    .object({ owner: z.string().regex(/^github:[1-9]\d*$/), session: z.string().length(64) })
+    .optional(),
 });
 
 export async function exchange(params: URLSearchParams, expected: z.infer<typeof challenge>) {
@@ -354,9 +395,85 @@ export async function finishGitHub(request: Request) {
   if (request.headers.get('host') !== new URL(origin()).host)
     throw new Problem(403, 'Invalid callback host.');
   const { owner, ...profile } = await exchange(new URL(request.url).searchParams, expected);
-  const response = await issue(request, owner, profile, `${origin()}/console`);
+  if (
+    expected.refresh &&
+    (owner !== expected.refresh.owner ||
+      digest(request.headers.get('cookie') ?? '', session) !== expected.refresh.session)
+  )
+    throw new Problem(403, 'The signed-in account changed.');
+  const response = await issue(
+    request,
+    owner,
+    profile,
+    `${origin()}/console${expected.refresh ? '#/connections' : ''}`,
+    expected.refresh?.session,
+  );
   response.headers.append('Set-Cookie', cookie(pending));
   return response;
+}
+
+const sha = z.string().regex(/^[a-f0-9]{40}$/);
+export async function discover(
+  identity: Identity,
+  repositoryId: number,
+  ref: string,
+): Promise<Discovery> {
+  const grant = identity.access.find((a) => a.repositoryId === repositoryId);
+  const denied = new Problem(
+    403,
+    'Refresh access or select an authorized public repository and branch.',
+  );
+  if (!grant || !access.safeParse(grant).success || !branch.safeParse(ref).success) throw denied;
+  if (synthetic()) {
+    if (grant.repository !== fixture.repository || ref !== fixture.branch) throw denied;
+    return { revision: 'a'.repeat(40), workflows: [{ id: 123, name: 'Synthetic CI' }], runs: [] };
+  }
+  if (loginMode() !== 'github' || !/^github:[1-9]\d*$/.test(identity.owner)) throw denied;
+  const signal = AbortSignal.timeout(10000);
+  const path = `/repos/${grant.repository}`;
+  const repo = publicRepo.parse(await get(path, signal));
+  if (repo.id !== repositoryId || repo.full_name !== grant.repository) throw denied;
+  const head = z
+    .object({ name: z.literal(ref), commit: z.object({ sha }) })
+    .parse(await get(`${path}/branches/${encodeURIComponent(ref)}`, signal));
+  const workflows = z
+    .object({
+      workflows: z.array(z.object({ id, name: z.string().max(256), state: z.string() })).max(50),
+    })
+    .parse(await get(`${path}/actions/workflows?per_page=50`, signal));
+  const runs = z
+    .object({
+      workflow_runs: z
+        .array(
+          z.object({
+            id,
+            workflow_id: id,
+            head_branch: z.literal(ref),
+            head_sha: sha,
+            status: z.string().regex(/^[a-z_]{1,40}$/),
+            conclusion: z
+              .string()
+              .regex(/^[a-z_]{1,40}$/)
+              .nullable(),
+            repository: z.object({ id: z.literal(repositoryId) }),
+          }),
+        )
+        .max(5),
+    })
+    .parse(await get(`${path}/actions/runs?branch=${encodeURIComponent(ref)}&per_page=5`, signal));
+  return {
+    revision: head.commit.sha,
+    workflows: workflows.workflows
+      .filter((w) => w.state === 'active')
+      .map(({ id, name }) => ({ id, name })),
+    runs: runs.workflow_runs.map(({ id, workflow_id, head_sha, status, conclusion }) => ({
+      id,
+      workflow_id,
+      head_sha,
+      status,
+      conclusion,
+    })),
+  };
 }
 
 export async function verifyTarget(identity: Identity, target: Target): Promise<void> {

@@ -58,6 +58,19 @@ export function Incidents({ data, review }: View) {
           <option value="seen">Acknowledged</option>
         </select>
       </div>
+      {data.incidentPages > 1 && (
+        <nav className="row" aria-label="Incident pages">
+          {data.incidentPage > 1 && (
+            <a href={`/console?incidentPage=${data.incidentPage - 1}#/incidents`}>← Previous</a>
+          )}
+          <span>
+            Page {data.incidentPage} of {data.incidentPages} · filters apply to this page
+          </span>
+          {data.incidentPage < data.incidentPages && (
+            <a href={`/console?incidentPage=${data.incidentPage + 1}#/incidents`}>Next →</a>
+          )}
+        </nav>
+      )}
       {!matches.length && (
         <Empty>
           {data.incidents.length
@@ -110,8 +123,8 @@ export function Incidents({ data, review }: View) {
                     { action: 'acknowledge', incident: item.id },
                     'Acknowledge incident',
                     <p>
-                      Mark “{item.title}” as reviewed? This does not resolve the incident, change a check
-                      or authorize repair.
+                      Mark “{item.title}” as reviewed? This does not resolve the incident, change a
+                      check or authorize repair.
                     </p>,
                   )
                 }
@@ -204,7 +217,8 @@ export function Reports({ data, selected }: { data: Snapshot; selected?: string 
   if (!available.length)
     return (
       <Empty>
-        No reports yet. Completed runner reports will appear here. <a href="#/shifts">View shifts →</a>
+        No reports yet. Completed runner reports will appear here.{' '}
+        <a href="#/shifts">View shifts →</a>
       </Empty>
     );
   const shift = selected ? available.find((s) => s.id === selected) : available[0];
@@ -274,7 +288,7 @@ export function Reports({ data, selected }: { data: Snapshot; selected?: string 
             ['Elapsed', duration(run.elapsedMs)],
             ['Observed active', duration(timing.observedActiveMs)],
             ['Samples', timing.samples],
-            ['Interruptions', timing.interruptions.length],
+            ['Interruptions', timing.interruptionCount ?? timing.interruptions.length],
           ]}
         />
         <Facts
@@ -282,6 +296,7 @@ export function Reports({ data, selected }: { data: Snapshot; selected?: string 
             ['Run', run.id],
             ['Started', when(run.started)],
             ['Finished', when(run.finished)],
+            ['Longest observed segment', duration(timing.longestSegmentMs ?? null)],
             ['Outcome', human(run.status)],
             ['Stopped by', human(run.stoppedBy)],
           ]}
@@ -300,7 +315,7 @@ export function Reports({ data, selected }: { data: Snapshot; selected?: string 
         )}
         {timing.interruptions.length > 0 && (
           <section className="notice">
-            <h3>Interruptions</h3>
+            <h3>Interruptions · latest 20</h3>
             {timing.interruptions.map((gap, index) => (
               <p key={index}>
                 {when(gap.at)} · {gap.reason}
@@ -324,8 +339,8 @@ export function Reports({ data, selected }: { data: Snapshot; selected?: string 
         <section>
           <h3>Observations</h3>
           <p className="sub">
-            Showing up to the last 20 observations and 80 timeline events. Download the full report for
-            earlier entries. An earlier pass does not verify a later head.
+            Showing up to the last 20 observations and 80 timeline events. Download the full report
+            for earlier entries. An earlier pass does not verify a later head.
           </p>
           {observations.map((item, index) => (
             <Collection key={index} number={index + 1} item={item} />
@@ -337,7 +352,7 @@ export function Reports({ data, selected }: { data: Snapshot; selected?: string 
           <Facts rows={Object.entries(activity)} />
           <Facts
             rows={[
-              ['Omega workflows', omega.workflows.join(', ') || 'None recorded'],
+              ['Omega workflows · latest 20', omega.workflows.join(', ') || 'None recorded'],
               ['Checkpoints', omega.checkpoints],
               ['Resumes', omega.resumes],
               ['Recovered', omega.recovered],

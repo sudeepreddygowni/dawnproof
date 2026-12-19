@@ -7,7 +7,23 @@ export type Target = {
   project: string;
   organization: string;
 };
-export type Access = { repository: string; repositoryId: number; installation: number; branch: string };
+export type Access = {
+  repository: string;
+  repositoryId: number;
+  installation: number;
+  branch: string;
+};
+export type Discovery = {
+  revision: string;
+  workflows: { id: number; name: string }[];
+  runs: {
+    id: number;
+    workflow_id: number;
+    head_sha: string;
+    status: string;
+    conclusion: string | null;
+  }[];
+};
 export type Limits = { intervalMs: number; incidents: number; apiRequests: number; zone: string };
 export type Runner = {
   id: string;
@@ -63,7 +79,9 @@ export type Summary = {
   };
   timing: {
     observedActiveMs: number | null;
+    longestSegmentMs: number | null;
     samples: number;
+    interruptionCount?: number;
     interruptions: { at: string; reason: string }[];
   };
   activity: Record<string, number>;
@@ -106,6 +124,10 @@ export type Snapshot = {
   runners: Runner[];
   shifts: Shift[];
   incidents: Incident[];
+  incidentPage: number;
+  incidentPages: number;
+  pendingIncidents: number;
+  reviewPreview: Incident[];
   installUrl: string | null;
   refreshed: number;
 };

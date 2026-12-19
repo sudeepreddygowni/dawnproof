@@ -8,11 +8,14 @@ export class Problem extends Error {
   }
 }
 export function checkOrigin(req: Request) {
-  if (req.headers.get('origin') !== origin() || req.headers.get('host') !== new URL(origin()).host) {
+  if (
+    req.headers.get('origin') !== origin() ||
+    req.headers.get('host') !== new URL(origin()).host
+  ) {
     throw new Problem(403, 'Cross-site request denied.');
   }
 }
-export async function readBody(req: Request, max = 8192): Promise<unknown> {
+export async function readBytes(req: Request, max: number) {
   if (req.headers.get('content-type')?.split(';')[0] !== 'application/json' || !req.body)
     throw new Problem(415, 'JSON required.');
   const reader = req.body.getReader();
@@ -28,8 +31,12 @@ export async function readBody(req: Request, max = 8192): Promise<unknown> {
     }
     bytes.push(part.value);
   }
+  return Buffer.concat(bytes);
+}
+export async function readBody(req: Request, max = 8192): Promise<unknown> {
+  const body = await readBytes(req, max);
   try {
-    return JSON.parse(Buffer.concat(bytes).toString('utf8'));
+    return JSON.parse(body.toString('utf8'));
   } catch {
     throw new Problem(400, 'Malformed JSON.');
   }

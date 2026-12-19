@@ -5,10 +5,12 @@ import { collectPublicCI, publicHead } from './hosted-ci.js';
 import { validateWindow, type Window } from './night-state.js';
 import { report, type Morning } from './reporter.js';
 import { schedule } from './scheduler.js';
-import { collectPublicSonar } from './sonar.js';
+import { collectPublicSonar, validPublicSonarMapping } from './sonar.js';
 
 export type Target = {
-  repository: string; repositoryId: number; branch: string; workflowId: number; project: string; organization: string;
+  repository: string; repositoryId: number; branch: string; workflowId: number;
+  // Both empty for GitHub-only monitoring; never infer a Sonar project from the repository.
+  project: string; organization: string;
 };
 type Options = { synthetic: boolean; signal: AbortSignal; progress?: (stage: string) => void };
 const fixture: Target = { repository: 'acme/widgets', repositoryId: 42, branch: 'main', workflowId: 123,
@@ -20,8 +22,7 @@ function validateTarget(input: Target): Target {
   if (!isDeepStrictEqual(input, target) || !publicRepositoryName(repository) ||
       !Number.isSafeInteger(repositoryId) || repositoryId < 1 || !Number.isSafeInteger(workflowId) || workflowId < 1 ||
       typeof branch !== 'string' || !/^\w[\w./-]{0,99}$/.test(branch) || /\.\.|\/\.|\/\/|[./]$|\.lock(?:\/|$)|\w{32}/i.test(branch) ||
-      typeof project !== 'string' || !/^\w[\w.:-]{0,99}$/.test(project) || /^\d+$/.test(project) ||
-      typeof organization !== 'string' || !/^[\w.-]{1,100}$/.test(organization) ||
+      !validPublicSonarMapping(project, organization) ||
       [repository, branch, project, organization].some(value => value.length > 100 ||
         /\.\.|(?:gh[pousr]|gsk)_|github_pat_|sk-|secret|bearer|password|token/i.test(value))) {
     throw new Error('Invalid monitoring target');

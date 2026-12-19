@@ -49,6 +49,14 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
   await page.getByRole('link', { name: 'Connections', exact: true }).click();
   for (const name of ['Connect repository', 'Generate pairing code'])
     await expect(page.getByRole('button', { name })).toHaveAttribute('type', 'submit');
+  await page.getByRole('button', { name: 'Find workflows & recent runs' }).click();
+  await page.getByRole('button', { name: 'Synthetic CI · 123' }).click();
+  await expect(page.getByLabel('Workflow ID')).toHaveValue('123');
+  await confirm(page, 'Connect repository');
+  await page.getByText('Edit & test connection').click();
+  await confirm(page, 'Save & test connection');
+  await confirm(page, 'Disconnect');
+  await expect(page.getByText('No connected repositories.')).toBeVisible();
   await confirm(page, 'Connect repository');
   await expect(page.getByRole('button', { name: 'Disconnect' })).toHaveAttribute('type', 'button');
   await expect(page.getByText('acme/widgets · main', { exact: true })).toBeVisible();
@@ -75,7 +83,21 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
       'type',
       'submit',
     );
+    await page.getByLabel('Workspace name').fill('Runner lab');
+    await confirm(page, 'Save settings');
+    await expect.poll(async () => (await view(page)).name).toBe('Runner lab');
+    await page.reload();
+    await expect(page.getByLabel('Workspace name')).toHaveValue('Runner lab');
     await page.getByRole('link', { name: 'Night shifts' }).click();
+    await page.getByLabel('Shift name').fill('Future patrol');
+    await page.getByLabel('Start time').selectOption('schedule');
+    await page
+      .getByLabel('Scheduled start')
+      .fill(new Date(Date.now() + 7200000).toISOString().slice(0, 16));
+    await confirm(page, 'Schedule shift');
+    await confirm(page, 'Cancel shift');
+    await expect.poll(async () => (await view(page)).shifts[0]?.state).toBe('cancelled');
+    await page.getByLabel('Start time').selectOption('start');
     await expect(page.getByRole('button', { name: 'Start shift' })).toHaveAttribute(
       'type',
       'submit',
@@ -184,11 +206,25 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
     });
     const { command } = await send(heartbeat, paired.credential);
     await send({ action: 'ack', id, lease: command.lease }, paired.credential);
+    await page.goto(`${origin}/console#/shifts`);
+    await page.getByRole('button', { name: 'Refresh workspace' }).click();
+    await confirm(page, 'Stop shift');
+    await expect
+      .poll(async () => (await view(page)).shifts.find((s) => s.id === id)?.state)
+      .toBe('stopping');
     await action({ action: 'revoke', runner: paired.runner });
     await page.goto(`${origin}/console#/shifts`);
     await page.getByRole('button', { name: 'Refresh workspace' }).click();
     await expect(page.getByText(/Monitoring was interrupted/)).toBeVisible();
     expect((await view(page)).shifts.find((s) => s.id === id)?.report).toBeNull();
+    await page.goto(`${origin}/console#/connections`);
+    await confirm(page, 'Rotate credential');
+    await expect(page.locator('code.pairingCode')).toBeVisible();
+    await page.getByRole('button', { name: 'Dismiss code' }).click();
+    await confirm(page, 'Revoke runner');
+    await expect
+      .poll(async () => (await view(page)).runners.every((r) => r.status === 'revoked'))
+      .toBe(true);
     await page.goto(`${origin}/console#/candidates`);
     await page.route(
       '**/api/control',

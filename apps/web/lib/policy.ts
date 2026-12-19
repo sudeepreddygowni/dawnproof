@@ -17,25 +17,28 @@ const slug = z
   .string()
   .regex(/^[\w.-]+$/)
   .pipe(safe);
-export const target = z.strictObject({
-  repository: z
-    .string()
-    .regex(/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?\/[\w.-]+$/)
-    .pipe(safe),
-  repositoryId: z.int().positive(),
-  workflowId: z.int().positive(),
-  branch: z
-    .string()
-    .regex(/^[\w][\w./-]*$/)
-    .refine((s) => !/\/$|\.$|\.lock(?:\/|$)|\/\.|\w{32}/i.test(s))
-    .pipe(safe),
-  project: z
-    .string()
-    .regex(/^[\w][\w.:-]*$/)
-    .refine((s) => !/^\d+$/.test(s))
-    .pipe(safe),
-  organization: slug,
-});
+export const target = z
+  .strictObject({
+    repository: z
+      .string()
+      .regex(/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?\/[\w.-]+$/)
+      .pipe(safe),
+    repositoryId: z.int().positive(),
+    workflowId: z.int().positive(),
+    branch: z
+      .string()
+      .regex(/^[\w][\w./-]*$/)
+      .refine((s) => !/\/$|\.$|\.lock(?:\/|$)|\/\.|\w{32}/i.test(s))
+      .pipe(safe),
+    project: z
+      .string()
+      .regex(/^[\w][\w.:-]*$/)
+      .refine((s) => !/^\d+$/.test(s))
+      .pipe(safe)
+      .or(z.literal('')),
+    organization: slug.or(z.literal('')),
+  })
+  .refine((t) => Boolean(t.project) === Boolean(t.organization));
 const limits = z.strictObject({
   zone: z
     .string()
@@ -59,6 +62,11 @@ const id = z.string().regex(/^s-[a-f0-9]{32}$/);
 const intent = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('settings'), name, defaults: limits }),
   z.strictObject({ action: z.literal('connect'), target }),
+  z.strictObject({
+    action: z.literal('discover'),
+    repositoryId: z.int().positive(),
+    branch: target.shape.branch,
+  }),
   z.strictObject({ action: z.literal('disconnect'), repositoryId: z.int().positive() }),
   z.strictObject({ action: z.literal('pair'), name }),
   z.strictObject({ action: z.enum(['rotate', 'revoke']), runner: uuid }),

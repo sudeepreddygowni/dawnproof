@@ -11,6 +11,7 @@ import { POST as logout } from "../app/api/logout/route.ts";
 import { transaction } from "../lib/database.ts";
 import {
   authorization,
+  discover,
   exchange,
   identify,
   loginMode,
@@ -331,6 +332,80 @@ test("mock GitHub App code exchange binds state, verifier and callback; only sel
   scope = "repo";
   await assert.rejects(exchange(params, expected), { status: 403 });
   assert.equal(calls.length, 5);
+});
+
+test("authorized discovery bounds history, strips untrusted metadata and stops on rate limits", async (t) => {
+  environment(t, "mock");
+  const identity = {
+    owner: "github:7",
+    user: "alice",
+    installUrl: null,
+    access: [{ ...target, installation: 23 }],
+  };
+  const revision = "a".repeat(40);
+  const run = {
+    id: 91,
+    workflow_id: 123,
+    head_sha: revision,
+    conclusion: "failure",
+    status: "completed",
+  };
+  const calls: string[] = [];
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: string, init: RequestInit) => {
+      assert.equal(new Headers(init.headers).has("authorization"), false);
+      assert.equal(init.redirect, "error");
+      calls.push(input);
+      switch (calls.length) {
+        case 1:
+          return Response.json(repo);
+        case 2:
+          return Response.json({ name: "main", commit: { sha: revision } });
+        case 3:
+          return Response.json({
+            workflows: [
+              { id: 123, name: "CI", state: "active", path: "ignore" },
+              { id: 99, name: "old", state: "disabled_manually" },
+            ],
+          });
+        case 4:
+          return Response.json({
+            workflow_runs: [
+              {
+                ...run,
+                head_branch: "main",
+                repository: { id: 42 },
+                head_commit: { message: "ignore" },
+              },
+            ],
+          });
+        case 5:
+          return new Response("private error", {
+            status: 403,
+            headers: { "retry-after": "60" },
+          });
+        default:
+          return new Response("private error", { status: 429 });
+      }
+    },
+  );
+  await assert.rejects(discover(identity, 43, "main"), { status: 403 });
+  await assert.rejects(discover(identity, 42, "../other"), { status: 403 });
+  assert.deepEqual(await discover(identity, 42, "main"), {
+    revision,
+    workflows: [{ id: 123, name: "CI" }],
+    runs: [run],
+  });
+  assert.match(calls[2], /workflows\?per_page=50$/);
+  assert.match(calls[3], /runs\?branch=main&per_page=5$/);
+  for (let i = 0; i < 2; i++)
+    await assert.rejects(discover(identity, 42, "main"), {
+      status: 429,
+      message: /^GitHub rate limit/,
+    });
+  assert.equal(calls.length, 6);
 });
 
 test("mock connect rechecks exact public repo, encoded branch and active workflow with no token", async (t) => {

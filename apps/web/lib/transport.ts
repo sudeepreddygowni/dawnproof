@@ -40,10 +40,22 @@ async function heartbeat(
       cmd.events.push({ kind: active.stage, at: now });
     return { stop: !monitoringEnabled() || !ready || cmd.state === 'stopping' || now >= cmd.end };
   }
-  if (!monitoringEnabled() || !ready || commands.some((c) => c.runner === runner && leased(c)))
+  if (
+    !monitoringEnabled() ||
+    !ready ||
+    commands.filter(leased).length >= 2 ||
+    commands.some((c) => c.runner === runner && leased(c))
+  )
     return { command: null };
   const cmd = commands.find(
-    (c) => c.runner === runner && c.state === 'queued' && c.start <= now && now < c.end,
+    (c) =>
+      c.runner === runner &&
+      c.state === 'queued' &&
+      c.start <= now &&
+      now < c.end &&
+      !commands.some(
+        (other) => leased(other) && other.target.repositoryId === c.target.repositoryId,
+      ),
   );
   if (!cmd) return { command: null };
   const lease = secret();

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { collectSonar } from '../src/sonar.js';
+import { collectPublicSonar, collectSonar } from '../src/sonar.js';
 
 const project = 'sudeepreddygowni_dawnproof';
 const organization = 'sudeepreddygowni';
@@ -31,6 +31,21 @@ function mock(...values: unknown[]) {
   return { send, calls };
 }
 const collect = (...values: unknown[]) => collectSonar('main', sha, mock(...values).send);
+
+test('an absent public mapping is unavailable without a request; partial mappings are invalid', async () => {
+  const { send, calls } = mock();
+  const unmapped = { branch: 'main', project: '', organization: '' };
+  const result = await collectPublicSonar(unmapped, sha, send);
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.reason, 'not_configured');
+  assert.equal(result.analyzedAt, null);
+  assert.deepEqual(result.metrics, {});
+  assert.deepEqual(result.issues, []);
+  for (const patch of [{ project }, { organization }, { project: '123', organization }, { branch: '../main' }]) {
+    assert.equal((await collectPublicSonar({ ...unmapped, ...patch }, sha, send)).reason, 'invalid_target');
+  }
+  assert.equal(calls.length, 0);
+});
 
 test('Sonar uses a fixed origin, exact analysis ID, explicit branch and complete pages with no free text', async t => {
   const old = process.env.SONAR_TOKEN;

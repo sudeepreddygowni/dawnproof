@@ -77,7 +77,12 @@ function validate(cmd: Ticket, raw: unknown, now: number) {
   return { report, issues: r.incidents };
 }
 type Archive = { source: string; target: Target; report: Summary; incidents: Incident[] };
-async function merge(space: Space, cmd: Ticket, issues: Report['incidents'][number][], report: Summary) {
+async function merge(
+  space: Space,
+  cmd: Ticket,
+  issues: Report['incidents'][number][],
+  report: Summary,
+) {
   const { id, db } = space;
   const rows = await db('SELECT id,body FROM incidents WHERE workspace=$1', [id]);
   const prior = new Map(rows.map((r) => [r.id, JSON.parse(String(r.body)) as Incident]));
@@ -133,6 +138,10 @@ async function merge(space: Space, cmd: Ticket, issues: Report['incidents'][numb
       'INSERT INTO incidents(workspace,id,body) VALUES($1,$2,$3) ON CONFLICT(workspace,id) DO UPDATE SET body=excluded.body',
       [id, key, JSON.stringify(issue)],
     );
+    await db(
+      'INSERT INTO incident_history(workspace,incident,command,observed,disposition) VALUES($1,$2,$3,$4,$5)',
+      [id, key, cmd.id, space.now, issue.final],
+    );
     result.push(issue);
   }
   return result;
@@ -141,7 +150,9 @@ export async function finish(space: Space, cmd: Ticket, raw: unknown) {
   const { report, issues } = validate(cmd, raw, space.now);
   const incidents = await merge(space, cmd, issues, report);
   const archive: Archive = {
-    source: synthetic() ? 'Synthetic inputs · native Omega' : 'Runner observation · monitoring only',
+    source: synthetic()
+      ? 'Synthetic inputs · native Omega'
+      : 'Runner observation · monitoring only',
     target: cmd.target,
     report,
     incidents,
@@ -165,6 +176,7 @@ function markdown({ source, target, report: r, incidents }: Archive) {
     `${target.repository} / ${target.branch} · ${r.run.id}`,
     `${r.run.started} → ${r.run.finished} · ${r.run.status} · ${r.run.stoppedBy}`,
     `Elapsed ${r.run.elapsedMs} ms · observed active (ms): ${r.timing.observedActiveMs ?? 'not sampled'}`,
+    `Longest observed segment (ms): ${r.timing.longestSegmentMs ?? 'not sampled'}`,
     '## Activity',
     ...Object.entries(r.activity).map(([k, v]) => `- ${k}: ${v}`),
     `Omega: ${r.omega.checkpoints} checkpoints · ${r.omega.resumes} resumes · ${r.omega.recovered} recovered`,
@@ -185,7 +197,10 @@ function markdown({ source, target, report: r, incidents }: Archive) {
 export async function download(identity: Identity, shift: string, format: string | null) {
   if (!/^s-[a-f0-9]{32}$/.test(shift) || !['json', 'markdown'].includes(format ?? '')) missing();
   const archive: Archive = await owned(identity, async ({ db, id }) => {
-    const [row] = await db('SELECT body FROM reports WHERE workspace=$1 AND command=$2', [id, shift]);
+    const [row] = await db('SELECT body FROM reports WHERE workspace=$1 AND command=$2', [
+      id,
+      shift,
+    ]);
     if (!row) missing();
     return JSON.parse(String(row.body));
   });

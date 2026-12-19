@@ -68,9 +68,53 @@ test('synthetic monitoring uses native reservations, Omega checkpoints, unchange
   }
 });
 
+test('unmapped public monitoring keeps GitHub checks and incidents without reserving any Sonar request', async t => {
+  const { workspace, config } = setup(t);
+  const unmapped = { ...target, project: '', organization: '' };
+  const namespace = monitorNamespace(workspace, unmapped, false);
+  t.after(() => rmSync(stateDirectory(namespace), { recursive: true, force: true }));
+  assert.notEqual(namespace, monitorNamespace(workspace, target, false));
+  await assert.rejects(runConnected(workspace, unmapped, config, options)); // Synthetic scope stays pinned.
+
+  const sha = 'b'.repeat(40);
+  const repo = { id: target.repositoryId, full_name: target.repository, private: false };
+  const head = { name: target.branch, commit: { sha } };
+  const run = { id: 91, run_attempt: 1, run_number: 3, head_sha: sha, head_branch: target.branch,
+    workflow_id: target.workflowId, event: 'push', repository: repo, head_repository: repo,
+    status: 'completed', conclusion: 'failure' };
+  const listing = { total_count: 1, workflow_runs: [run] };
+  const jobs = { total_count: 1, jobs: [{ id: 92, run_id: run.id, run_attempt: 1, head_sha: sha, head_branch: target.branch,
+    status: 'completed', conclusion: 'failure', steps: [{ number: 1, status: 'completed', conclusion: 'failure' }] }] };
+  const replies = [repo, head, listing, jobs, run, listing, head, repo, head];
+  const urls: URL[] = [];
+  t.mock.method(globalThis, 'fetch', async (input: string) => {
+    urls.push(new URL(input));
+    return Response.json(replies.shift());
+  });
+  const controller = new AbortController();
+  const result = await runConnected(workspace, unmapped, config, { synthetic: false, signal: controller.signal,
+    progress(stage) { if (stage === 'poll.completed') controller.abort(); } });
+  assert.equal(result.activity.apiReservations, 9);
+  assert.equal(urls.length, 9);
+  assert.ok(urls.every(url => url.origin === 'https://api.github.com'));
+  const poll = result.observations[0]!;
+  assert.equal(poll.ci?.status, 'failed');
+  assert.deepEqual(result.incidents.map(item => item.source), ['github']);
+  assert.equal(poll.sonar?.project, '');
+  assert.equal(poll.sonar?.branch, target.branch);
+  assert.equal(poll.sonar?.status, 'unavailable');
+  assert.equal(poll.sonar?.reason, 'not_configured');
+  assert.equal(poll.sonar?.gate, null);
+  assert.equal(poll.sonar?.analysis, null);
+  assert.equal(poll.sonar?.revision, null);
+  assert.equal(poll.sonar?.openIssues, null);
+  assert.equal(result.activity.verified, 0);
+});
+
 test('connected monitor rejects malformed identities, nonmonitor capabilities, invalid time bounds and inflated limits', async t => {
   const { workspace, config } = setup(t);
   for (const patch of [{ branch: 'a/../b' }, { repository: 'acme/..' }, { repositoryId: -1 }, { workflowId: 0 },
+    { project: '' }, { organization: '' }, { project: '123' }, { project: ' ', organization: ' ' },
     { project: 'foo&issue=1' }, { organization: 'acme#foo' }, { token: 'unexpected' }, { branch: 'private-token' }]) {
     assert.throws(() => monitorNamespace(workspace, { ...target, ...patch }, false));
   }

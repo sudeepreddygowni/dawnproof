@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Target } from './control.ts';
 
 // Allowlist the serializable part of reporter.Morning. z.object strips all other
 // fields, notably patches, free-form messages, process IDs and provider metadata.
@@ -80,7 +81,11 @@ function observationFor(project: string, branch: string) {
       .object({
         project: z.literal(project),
         branch: z.literal(branch),
-        analysis: ref.nullable(),
+        analysis: z
+          .string()
+          .regex(/^[\w-]{1,128}$/)
+          .pipe(text)
+          .nullable(),
         analyzed: when.nullable(),
         revision: sha.nullable(),
         collected: when.nullable(),
@@ -91,7 +96,7 @@ function observationFor(project: string, branch: string) {
         metrics: z
           .object({
             coverage: z.number().min(0).max(100).nullish(),
-            ncloc: metric,
+            ncloc: n.nullish(),
             bugs: metric,
             vulnerabilities: metric,
             code_smells: metric,
@@ -130,9 +135,10 @@ const incident = z.object({
   action: text,
 });
 export function morningFor(
-  { repository, project, branch }: { repository: string; project: string; branch: string },
+  target: Pick<Target, 'repository' | 'project' | 'organization' | 'branch'>,
   simulatedMonitor = false,
 ) {
+  const { repository, project, organization, branch } = target;
   return z
     .object({
       schema: z.literal('dawnproof.morning.v2'),
@@ -229,6 +235,12 @@ export function morningFor(
       };
       return (
         r.run.provenance === expected[r.run.mode] &&
+        (project === ''
+          ? organization === '' &&
+            r.run.mode === 'monitor' &&
+            !simulatedMonitor &&
+            r.incidents.every((i) => i.source === 'github')
+          : !!organization) &&
         r.activity.scheduled === r.observations.length &&
         r.activity.completed === r.observations.filter((x) => x.completed).length &&
         r.activity.failed <= r.activity.completed &&
@@ -251,6 +263,7 @@ export function morningFor(
           r.observations.filter((p) => p.verification.state === 'verified').length &&
         r.observations.every(
           (p) =>
+            sonarReceipt(p, project) &&
             (!p.candidate || p.candidate.simulated === (r.run.mode === 'fixture')) &&
             (p.verification.state !== 'verified' || verifiedReceipt(p)),
         )
@@ -260,11 +273,47 @@ export function morningFor(
 export const morning = morningFor({
   repository: 'sudeepreddygowni/dawnproof',
   project: 'sudeepreddygowni_dawnproof',
+  organization: 'sudeepreddygowni',
   branch: 'main',
 });
 export type Report = z.infer<typeof morning>;
 export type Poll = z.infer<ReturnType<typeof observationFor>>;
 export type Finding = z.infer<typeof incident>;
+function sonarReceipt(p: Poll, project: string) {
+  const s = p.sonar;
+  if (project === '') {
+    if (
+      p.verification.state !== 'not_started' ||
+      p.verification.phases.some((phase) => phase !== 'not_started')
+    )
+      return false;
+    // No head or a cancelled poll can leave the quality stage unvisited.
+    if (!s) return !p.head || !p.completed;
+    return (
+      s.status === 'unavailable' &&
+      s.reason === 'not_configured' &&
+      !s.analysis &&
+      !s.analyzed &&
+      !s.revision &&
+      !s.gate &&
+      s.openIssues == null &&
+      Object.values(s.metrics).every((value) => value == null)
+    );
+  }
+  if (!s || (s.status !== 'passed' && s.status !== 'failed')) return true;
+  // A failed gate is just as revision- and analysis-specific as a passing one.
+  return (
+    p.head &&
+    s.revision === p.head &&
+    s.analysis &&
+    s.analyzed &&
+    s.collected &&
+    Date.parse(s.analyzed) <= Date.parse(s.collected) &&
+    (s.status === 'passed'
+      ? s.gate === 'OK' && s.reason === 'gate_ok' && (s.metrics.ncloc ?? 0) > 0
+      : s.gate === 'ERROR' && s.reason === 'gate_error')
+  );
+}
 function verifiedReceipt(p: Poll) {
   const c = p.candidate;
   const at = Date.parse(p.verification.evaluated ?? '');

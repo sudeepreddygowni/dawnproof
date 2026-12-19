@@ -55,7 +55,12 @@ function useControl() {
       if (document.visibilityState !== 'visible' || reading) return;
       reading = true;
       try {
-        const res = await fetch('/api/control', {
+        const page = new URLSearchParams(location.search).get('incidentPage');
+        const path =
+          page && /^[1-9]\d{0,2}$/.test(page) && Number(page) <= 300
+            ? `/api/control?incidentPage=${page}`
+            : '/api/control';
+        const res = await fetch(path, {
           cache: 'no-store',
           mode: 'same-origin',
           redirect: 'error',
@@ -323,8 +328,8 @@ function Workspace({ data, control }: { data: Snapshot; control: ReturnType<type
               </div>
               {data.synthetic && (
                 <p className="notice">
-                  Synthetic environment · Test identities and simulated service data, not live GitHub or
-                  SonarQube results.
+                  Synthetic environment · Test identities and simulated service data, not live
+                  GitHub or SonarQube results.
                 </p>
               )}
               {error && (
@@ -373,8 +378,8 @@ function Workspace({ data, control }: { data: Snapshot; control: ReturnType<type
       {pairing && (
         <Dialog title="Pairing code" close={() => pair(undefined)}>
           <p>
-            Enter this single-use code on your trusted runner. It expires in five minutes and won’t be
-            shown again.
+            Enter this single-use code on your trusted runner. It expires in five minutes and won’t
+            be shown again.
           </p>
           <code className="notice pairingCode">{pairing.code}</code>
           <p className="sub">

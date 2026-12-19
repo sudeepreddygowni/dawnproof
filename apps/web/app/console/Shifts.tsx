@@ -74,7 +74,12 @@ function NewShift({ data, review }: View) {
               rows={[
                 ['Shift', name],
                 ['Workflow', target.workflowId],
-                ['SonarQube', `${target.organization} / ${target.project}`],
+                [
+                  'SonarQube',
+                  target.project
+                    ? `${target.organization} / ${target.project}`
+                    : 'Unavailable · not configured',
+                ],
                 ['Start', scheduled ? when(start, options.zone) : 'On confirmation'],
                 ['End', scheduled ? when(end, options.zone) : `After ${minutes} minutes`],
               ]}
@@ -217,7 +222,12 @@ export function Shifts({ data, review }: View) {
                     ['Shift ID', id],
                     ['Runner ID', runner],
                     ['Workflow', target.workflowId],
-                    ['SonarQube', `${target.organization} / ${target.project}`],
+                    [
+                      'SonarQube',
+                      target.project
+                        ? `${target.organization} / ${target.project}`
+                        : 'Unavailable · not configured',
+                    ],
                   ]}
                 />
                 {events.map((event, index) => (

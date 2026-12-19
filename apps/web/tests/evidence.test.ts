@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseReport, source, maxBytes, stale, latest, duration } from '../lib/evidence.ts';
+import {
+  morningFor,
+  parseReport,
+  source,
+  maxBytes,
+  stale,
+  latest,
+  duration,
+} from '../lib/evidence.ts';
 import { handover } from '../lib/handover.ts';
 const raw = (name: string) =>
   readFileSync(new URL(`../lib/snapshots/${name}.json`, import.meta.url), 'utf8');
@@ -24,6 +32,89 @@ test('real preflight: a 403 is not upgraded to earlier CI success or a green gat
   assert.equal(check(JSON.parse(raw('monitor'))).activity.carriedUnresolved, 2);
   assert.match(handover(r, false), /HTTP 403/);
 });
+test('GitHub-only monitoring accepts an unavailable receipt but no Sonar results or incidents', () => {
+  const r = recorded();
+  const target = {
+    repository: r.repository,
+    project: '',
+    organization: '',
+    branch: 'main',
+  };
+  const schema = morningFor(target);
+  for (const p of r.observations) {
+    if (p.sonar)
+      p.sonar = {
+        ...p.sonar,
+        project: '',
+        status: 'unavailable',
+        reason: 'not_configured',
+        gate: null,
+        analysis: null,
+        analyzed: null,
+        revision: null,
+        openIssues: null,
+        metrics: { ncloc: null, coverage: null },
+      };
+  }
+  assert.equal(schema.safeParse(r).success, false); // Still carries mapped Sonar incidents.
+  r.incidents = [];
+  r.queue = [];
+  r.activity.decisions = 0;
+  const result = schema.parse(r);
+  assert.equal(result.observations[0].ci?.status, 'passed');
+  assert.equal(result.observations[0].sonar?.status, 'unavailable');
+  assert.equal(latest(result)?.sonar, null); // No head was observed.
+  assert.equal(morningFor({ ...target, organization: 'acme' }).safeParse(r).success, false);
+  const poll = r.observations[0];
+  const unavailable = poll.sonar!;
+  for (const change of [
+    { project: 'another' },
+    { branch: 'other' },
+    { status: 'passed' },
+    { status: 'failed' },
+    { gate: 'OK' },
+    { reason: 'gate_ok' },
+    { revision: poll.head },
+    { analysis: 'scan' },
+    { analyzed: poll.started },
+    { metrics: { coverage: 0 } },
+    { openIssues: 0 },
+  ] as const) {
+    poll.sonar = { ...unavailable, ...change };
+    assert.equal(schema.safeParse(r).success, false);
+  }
+});
+
+test('both mapped gate outcomes require the selected scope and a dated analysis of the observed head', () => {
+  const r = recorded();
+  const poll = r.observations[0];
+  const failed = poll.sonar!;
+  const passed = {
+    ...failed,
+    status: 'passed' as const,
+    gate: 'OK',
+    reason: 'gate_ok',
+  };
+  for (const gate of [failed, passed]) {
+    poll.sonar = gate;
+    assert.equal(check(r).observations[0].sonar?.status, gate.status);
+    for (const change of [
+      { project: 'elsewhere' },
+      { branch: 'release' },
+      { revision: 'b'.repeat(40) },
+      { revision: null },
+      { analysis: null },
+      { analyzed: null },
+      { collected: null },
+      { analyzed: '2099-01-01T00:00:00Z' },
+      { gate: null },
+    ]) {
+      poll.sonar = { ...gate, ...change };
+      assert.throws(() => check(r));
+    }
+  }
+});
+
 test('simulation stays distinct across presentation and export', () => {
   const r = parseReport(raw('fixture'));
   assert.equal(source(r, true), 'Simulated fixture');

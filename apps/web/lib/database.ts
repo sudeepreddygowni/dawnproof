@@ -41,7 +41,29 @@ CREATE INDEX IF NOT EXISTS commands_runner ON commands(workspace,runner);
 CREATE INDEX IF NOT EXISTS runners_expiry ON runners(workspace,expires);
 CREATE INDEX IF NOT EXISTS sessions_owner ON sessions(owner);
 INSERT INTO schema_migrations(version) VALUES (1),(2) ON CONFLICT(version) DO NOTHING;`;
-export const schema = initialSchema + activationSchema;
+export const authorizationSchema = `
+CREATE TABLE IF NOT EXISTS repository_access (
+  workspace TEXT NOT NULL REFERENCES workspaces(id), repository_id BIGINT NOT NULL CHECK(repository_id > 0),
+  installation BIGINT NOT NULL CHECK(installation > 0), repository TEXT NOT NULL, default_branch TEXT NOT NULL,
+  synced_at BIGINT NOT NULL, revoked_at BIGINT, PRIMARY KEY(workspace,repository_id));
+CREATE INDEX IF NOT EXISTS access_installation ON repository_access(installation,workspace,revoked_at);
+CREATE TABLE IF NOT EXISTS incident_history (
+  workspace TEXT NOT NULL, incident TEXT NOT NULL, command TEXT NOT NULL, observed BIGINT NOT NULL,
+  disposition TEXT NOT NULL, PRIMARY KEY(workspace,incident,command),
+  FOREIGN KEY(workspace,incident) REFERENCES incidents(workspace,id),
+  FOREIGN KEY(workspace,command) REFERENCES commands(workspace,id));
+CREATE INDEX IF NOT EXISTS history_command ON incident_history(workspace,command);
+CREATE TABLE IF NOT EXISTS candidate_reviews (
+  workspace TEXT NOT NULL, incident TEXT NOT NULL, command TEXT NOT NULL, attempt TEXT NOT NULL,
+  scope_digest TEXT NOT NULL, revision TEXT NOT NULL, evidence TEXT NOT NULL,
+  verdict TEXT NOT NULL CHECK(verdict IN ('pending','rejected','local_only','verified')),
+  approved_by TEXT, approved_until BIGINT, cancelled_at BIGINT,
+  CHECK((approved_by IS NULL AND approved_until IS NULL) OR
+        (approved_by IS NOT NULL AND approved_until IS NOT NULL AND verdict='verified')),
+  PRIMARY KEY(workspace,attempt), FOREIGN KEY(workspace,incident,command)
+    REFERENCES incident_history(workspace,incident,command));
+INSERT INTO schema_migrations(version) VALUES (3) ON CONFLICT(version) DO NOTHING;`;
+export const schema = initialSchema + activationSchema + authorizationSchema;
 
 export function synthetic() {
   return (
@@ -64,7 +86,11 @@ export function pairingEnabled() {
   return synthetic() || process.env.DAWNPROOF_ALLOW_PAIRING === '1';
 }
 export function monitoringEnabled() {
-  return synthetic() || process.env.DAWNPROOF_ALLOW_MONITORING === '1';
+  return (
+    synthetic() ||
+    (process.env.DAWNPROOF_ALLOW_MONITORING === '1' &&
+      (process.env.DAWNPROOF_GITHUB_WEBHOOK_SECRET?.length ?? 0) >= 32)
+  );
 }
 
 let pool: ReturnType<typeof postgres> | undefined;
@@ -128,8 +154,13 @@ export async function transaction<T>(fn: (db: Query) => Promise<T>): Promise<T> 
     query_timeout: 10,
   });
   return (await pool.begin(async (sql) => {
-    const [row] = await sql`SELECT MAX(version) AS version FROM schema_migrations`;
-    if (row?.version !== 2) throw new Error('Unsupported control schema');
+    const versions =
+      await sql`SELECT version, current_user AS role FROM schema_migrations ORDER BY version LIMIT 4`;
+    if (
+      versions.length !== 3 ||
+      versions.some((r, i) => r.version !== i + 1 || r.role !== 'dawnproof_app')
+    )
+      throw new Error('Unsupported control schema or runtime role');
     return fn(async (text, args = []) => [...(await sql.unsafe(text, args))]);
   })) as T;
 }

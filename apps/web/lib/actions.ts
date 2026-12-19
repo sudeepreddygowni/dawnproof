@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { monitoringEnabled, pairingEnabled, synthetic } from './database.ts';
 import { Problem } from './errors.ts';
-import { bounded, verifyTarget, type Identity } from './identity.ts';
+import { bounded, discover, verifyTarget, type Identity } from './identity.ts';
 import { parseAction } from './policy.ts';
 import {
   audit,
@@ -42,12 +42,11 @@ async function enqueue(
   if (commands.length >= 30)
     conflict('Workspace history limit reached. Export reports before requesting more capacity.');
   const target = settings.repositories.find((t) => t.repositoryId === repositoryId) ?? missing();
-  if (
-    !identity.access.some(
-      (a) => a.repositoryId === repositoryId && a.repository === target.repository,
-    )
-  )
-    throw new Problem(403, 'Refresh GitHub authorization.');
+  const grant = identity.access.find(
+    (a) => a.repositoryId === repositoryId && a.repository === target.repository,
+  );
+  if (!grant) throw new Problem(403, 'Refresh GitHub authorization.');
+  if (commands.filter(pending).length >= 10) conflict('Workspace pending shift limit reached.');
   const agent = runners.find((r) => r.id === runner) ?? missing();
   const start = action.action === 'start' ? now : action.start;
   if (agent.status !== 'online' || agent.expires <= end)
@@ -74,6 +73,7 @@ async function enqueue(
     id: `s-${randomUUID().replaceAll('-', '')}`,
     name,
     runner,
+    installation: grant.installation,
     target,
     start,
     end,
@@ -206,6 +206,7 @@ async function checkProject(t: Target) {
       throw new Problem(400, 'Unknown synthetic project.');
     return;
   }
+  if (!t.project && !t.organization) return;
   const url = new URL('https://sonarcloud.io/api/components/show');
   url.search = new URLSearchParams({ component: t.project, branch: t.branch }).toString();
   const response = await fetch(url, {
@@ -227,13 +228,18 @@ async function checkProject(t: Target) {
 }
 export async function act(identity: Identity, input: unknown) {
   const action = parseAction(input);
-  if (action.action === 'connect') {
+  if (action.action === 'discover' || action.action === 'connect') {
     if (!synthetic())
       await owned(identity, async ({ settings, now }) => {
-        if ((settings.checkedAt ?? 0) > now - 15000)
+        const field = action.action === 'discover' ? 'discoveredAt' : 'checkedAt';
+        if ((settings[field] ?? 0) > now - 15000)
           throw new Problem(429, 'Wait 15 seconds before checking another connection.');
-        settings.checkedAt = now;
+        settings[field] = now;
       });
+    if (action.action === 'discover') {
+      const discovery = await discover(identity, action.repositoryId, action.branch);
+      return owned(identity, async () => ({ ok: true, discovery }));
+    }
     await verifyTarget(identity, action.target);
     await checkProject(action.target);
   }

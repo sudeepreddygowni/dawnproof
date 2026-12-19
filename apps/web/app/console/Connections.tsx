@@ -1,12 +1,85 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowUpRight, GitBranch, Monitor } from 'lucide-react';
-import type { Target } from '../../lib/control';
+import type { Access, Discovery, Target } from '../../lib/control';
 import { Empty, Facts } from '../ui';
 import { Theme } from './Theme';
 import { Budget, LimitsFields, Name, Status, limits, text, when, type View } from './shared';
 
+function Lookup({
+  access,
+  branch,
+  choose,
+}: {
+  access: Access;
+  branch: string;
+  choose: (id: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, fail] = useState('');
+  const [result, set] = useState<Discovery>();
+  async function lookup() {
+    setBusy(true);
+    fail('');
+    set(undefined);
+    try {
+      const response = await fetch('/api/control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        mode: 'same-origin',
+        redirect: 'error',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({ action: 'discover', repositoryId: access.repositoryId, branch }),
+      });
+      const value = await response.json();
+      if (!response.ok) return fail(value.error ?? 'Discovery unavailable.');
+      set(value.discovery);
+    } catch {
+      fail('Could not check GitHub. Try again later.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="stack">
+      <button type="button" disabled={busy || !branch} className="btn" onClick={lookup}>
+        {busy ? 'Checking workflows…' : 'Find workflows & recent runs'}
+      </button>
+      {error && <p role="alert">{error}</p>}
+      {result && (
+        <div className="stack" role="status">
+          <p>
+            Observed head · <code className="hashText">{result.revision}</code>
+          </p>
+          <p>Active workflows (first 50 checked) · select to fill the ID</p>
+          {result.workflows.map((w) => (
+            <button key={w.id} className="btn" type="button" onClick={() => choose(String(w.id))}>
+              {w.name} · {w.id}
+            </button>
+          ))}
+          {!result.workflows.length && <p>No active workflow found on this page.</p>}
+          <p>Latest branch runs (up to five) · historical, not verification</p>
+          {!result.runs.length && <p>No runs found.</p>}
+          {result.runs.map((r) => (
+            <a
+              key={r.id}
+              rel="noreferrer"
+              target="_blank"
+              href={`https://github.com/${access.repository}/actions/runs/${r.id}`}
+            >
+              Workflow {r.workflow_id} · {r.head_sha.slice(0, 12)} · {r.conclusion ?? r.status} ↗
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Connect({ data, review, current }: View & { current?: Target }) {
+  const [branch, editBranch] = useState<string>();
+  const [workflow, choose] = useState<string>();
   const [selected, select] = useState<number>();
   const available = data.access.filter(
     (a) => !data.repositories.some((r) => r.repositoryId === a.repositoryId),
@@ -32,8 +105,8 @@ function Connect({ data, review, current }: View & { current?: Target }) {
       )}
       {!current && data.installUrl && (
         <p className="sub">
-          Grant the GitHub App access to selected repositories, then sign out and sign in again to
-          refresh access.
+          Grant access to selected public repositories you own or administer.{' '}
+          <a href="/api/auth/installed">Refresh GitHub authorization →</a>
         </p>
       )}
       {!access ? (
@@ -61,8 +134,11 @@ function Connect({ data, review, current }: View & { current?: Target }) {
               title,
               <p>
                 Test and save {target.repository} on {target.branch} using GitHub workflow{' '}
-                {target.workflowId} and SonarQube project {target.organization} / {target.project}?
-                This does not start a shift.
+                {target.workflowId}
+                {target.project
+                  ? ` and SonarQube project ${target.organization} / ${target.project}`
+                  : ' without SonarQube'}
+                ? This does not start a shift.
               </p>,
             );
           }}
@@ -70,7 +146,14 @@ function Connect({ data, review, current }: View & { current?: Target }) {
           {!current && (
             <label>
               GitHub repository
-              <select value={access.repositoryId} onChange={(e) => select(Number(e.target.value))}>
+              <select
+                value={access.repositoryId}
+                onChange={(e) => {
+                  select(Number(e.target.value));
+                  editBranch(undefined);
+                  choose(undefined);
+                }}
+              >
                 {available.map((a) => (
                   <option key={a.repositoryId} value={a.repositoryId}>
                     {a.repository}
@@ -82,7 +165,12 @@ function Connect({ data, review, current }: View & { current?: Target }) {
           <div className="controlFields" key={access.repositoryId}>
             <label>
               Branch
-              <input name="branch" required defaultValue={current?.branch ?? access.branch} />
+              <input
+                name="branch"
+                required
+                value={branch ?? current?.branch ?? access.branch}
+                onChange={(e) => editBranch(e.target.value)}
+              />
             </label>
             <label>
               Workflow ID
@@ -92,14 +180,15 @@ function Connect({ data, review, current }: View & { current?: Target }) {
                 required
                 min={1}
                 max={Number.MAX_SAFE_INTEGER}
-                defaultValue={current?.workflowId ?? (sample ? 123 : undefined)}
+                value={workflow ?? current?.workflowId ?? (sample ? 123 : '')}
+                onChange={(e) => choose(e.target.value)}
               />
             </label>
             <label>
               SonarQube project key
               <input
                 name="project"
-                required
+                required={sample}
                 defaultValue={current?.project ?? (sample ? 'acme_widgets' : '')}
               />
             </label>
@@ -107,14 +196,22 @@ function Connect({ data, review, current }: View & { current?: Target }) {
               SonarQube organization
               <input
                 name="organization"
-                required
+                required={sample}
                 defaultValue={current?.organization ?? (sample ? 'acme' : '')}
               />
             </label>
           </div>
+          <Lookup
+            key={`${access.repositoryId}:${access.repository}:${branch ?? current?.branch ?? access.branch}`}
+            access={access}
+            branch={branch ?? current?.branch ?? access.branch}
+            choose={choose}
+          />
           <p className="sub">
-            Choose a public repository and public SonarQube Cloud project. Use the numeric Actions
-            workflow ID, not a run ID. Enter identifiers only, never tokens.
+            Default branch: {access.branch}. Use a numeric Actions workflow ID, not a run ID. Enter
+            identifiers only, never tokens.{' '}
+            {!sample &&
+              'For optional SonarQube Cloud checks, enter both public project and organization or leave both blank.'}
           </p>
           <button type="submit" className="btn primary">
             {title}
@@ -181,7 +278,10 @@ export function Connections({ data, review }: View) {
                   {target.repository} · {target.branch}
                 </h3>
                 <p className="sub">
-                  Workflow {target.workflowId} · SonarQube {target.organization} / {target.project}
+                  Workflow {target.workflowId} · SonarQube{' '}
+                  {target.project
+                    ? `${target.organization} / ${target.project}`
+                    : 'unavailable · not configured'}
                 </p>
                 <p className="sub">
                   Repository ID {target.repositoryId} ·{' '}

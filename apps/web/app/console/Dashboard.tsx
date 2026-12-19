@@ -6,10 +6,13 @@ import { Status, active, when } from './shared';
 export function Dashboard({ data }: { data: Snapshot }) {
   const online = data.runners.filter((runner) => runner.status === 'online');
   const ongoing = data.shifts.filter(active);
-  const pending = data.incidents.filter((item) => !item.acknowledged);
+  const pending = data.reviewPreview;
   const last = data.shifts.find((shift) => shift.report);
   const collection = last?.report?.observations.at(-1);
-  const ready = data.repositories.length && online.length;
+  const eligible = data.repositories.some((r) =>
+    data.access.some((a) => a.repositoryId === r.repositoryId && a.repository === r.repository),
+  );
+  const ready = eligible && online.length > 0 && data.monitoringEnabled;
   return (
     <>
       <Metrics
@@ -20,7 +23,7 @@ export function Dashboard({ data }: { data: Snapshot }) {
             `${online.length} / ${data.runners.filter((runner) => runner.status !== 'revoked').length}`,
           ],
           ['Open shifts', ongoing.length],
-          ['Needs review', pending.length],
+          ['Needs review', data.pendingIncidents],
         ]}
       />
       <section className="box pad row">
@@ -29,14 +32,18 @@ export function Dashboard({ data }: { data: Snapshot }) {
           <h2>
             {!data.repositories.length
               ? 'Connect your first repository'
-              : !online.length
-                ? 'Bring a runner online'
-                : 'Plan your next shift'}
+              : !eligible
+                ? 'Refresh GitHub access'
+                : !data.monitoringEnabled
+                  ? 'Monitoring is disabled'
+                  : !online.length
+                    ? 'Bring a runner online'
+                    : 'Plan your next shift'}
           </h2>
           <p className="sub">
             {ready
               ? 'Choose a runner, monitoring window and request limits.'
-              : 'Connect GitHub Actions and SonarQube, then pair a trusted runner.'}
+              : 'Connect GitHub Actions and pair a trusted runner. Monitoring requires operator approval. SonarQube is optional.'}
           </p>
         </div>
         <a className="btn primary" href={ready ? '#/shifts' : '#/connections'}>
@@ -103,8 +110,8 @@ export function Dashboard({ data }: { data: Snapshot }) {
                 SonarQube <Tag value={collection?.sonar?.status} />
               </div>
               <p className="sub">
-                {last.report.timing.interruptions.length} interruptions · Last reported poll, not a
-                current head check.
+                {last.report.timing.interruptionCount ?? last.report.timing.interruptions.length}{' '}
+                interruptions · Last reported poll, not a current head check.
               </p>
             </div>
           ) : (
@@ -138,8 +145,8 @@ export function Candidates() {
         <GitPullRequest size={20} /> No repair candidates
       </h2>
       <p>
-        Connected shifts only monitor repositories. They cannot launch a repair worker, call a model,
-        push a branch, open a pull request or merge changes.
+        Connected shifts only monitor repositories. They cannot launch a repair worker, call a
+        model, push a branch, open a pull request or merge changes.
       </p>
       <p className="sub">
         Repair requires an independently verified, isolated runtime and explicit approval. Neither a

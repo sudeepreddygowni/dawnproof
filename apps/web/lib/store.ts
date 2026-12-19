@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import type { Incident, Limits, Runner, Shift, Snapshot, Target } from './control.ts';
+import type { Access, Incident, Limits, Runner, Shift, Snapshot, Target } from './control.ts';
 import {
   monitoringEnabled,
   pairingEnabled,
@@ -16,12 +16,15 @@ export type Ticket = Omit<Shift, 'report'> & {
   lease: string | null;
   until: number | null;
   attempts: number;
+  installation?: number;
 };
 export type Settings = {
   name: string;
   defaults: Limits;
   repositories: Target[];
   checkedAt?: number;
+  discoveredAt?: number;
+  revocations?: string[];
 };
 export type Space = {
   id: string;
@@ -136,31 +139,101 @@ export async function locked<T>(db: Query, id: string, fn: (space: Space) => Pro
     await db('UPDATE workspaces SET settings=$1 WHERE id=$2', [JSON.stringify(space.settings), id]);
   return value;
 }
-export function owned<T>(identity: Identity, fn: (space: Space) => Promise<T>) {
-  return transaction(async (db) => {
-    const initial: Settings = {
-      name: `${identity.user} workspace`,
-      defaults: { zone: 'UTC', intervalMs: 300000, apiRequests: 60, incidents: 10 },
-      repositories: [],
-    };
+async function workspace(db: Query, identity: Pick<Identity, 'user' | 'owner'>) {
+  const initial: Settings = {
+    name: `${identity.user} workspace`,
+    defaults: { zone: 'UTC', intervalMs: 300000, apiRequests: 60, incidents: 10 },
+    repositories: [],
+  };
+  await db(
+    'INSERT INTO workspaces(id,owner,settings) VALUES($1,$2,$3) ON CONFLICT(owner) DO NOTHING',
+    [randomUUID(), identity.owner, JSON.stringify(initial)],
+  );
+  const [row] = await db('SELECT id FROM workspaces WHERE owner=$1', [identity.owner]);
+  if (!row) missing();
+  return String(row.id);
+}
+
+// The OAuth exchange, never an installation query parameter, establishes grants.
+export async function synchronizeAccess(db: Query, owner: string, user: string, access: Access[]) {
+  const id = await workspace(db, { owner, user });
+  return locked(db, id, async (space) => {
+    const grants = new Map(access.map((a) => [a.repositoryId, a]));
+    if (grants.size !== access.length) throw new Problem(403, 'Ambiguous installation selection.');
     await db(
-      'INSERT INTO workspaces(id,owner,settings) VALUES($1,$2,$3) ON CONFLICT(owner) DO NOTHING',
-      [randomUUID(), identity.owner, JSON.stringify(initial)],
+      'UPDATE repository_access SET revoked_at=$1 WHERE workspace=$2 AND revoked_at IS NULL',
+      [space.now, id],
     );
-    const [row] = await db('SELECT id FROM workspaces WHERE owner=$1', [identity.owner]);
-    if (!row) missing();
-    return locked(db, String(row.id), fn);
+    if (access.length) {
+      const args = access.flatMap((a) => [
+        id,
+        a.repositoryId,
+        a.installation,
+        a.repository,
+        a.branch,
+        space.now,
+      ]);
+      const tuples = access.map(
+        (_, i) => `(${Array.from({ length: 6 }, (_, j) => `$${6 * i + j + 1}`).join(',')})`,
+      );
+      await db(
+        `INSERT INTO repository_access(workspace,repository_id,installation,repository,default_branch,synced_at)
+        VALUES ${tuples.join(',')} ON CONFLICT(workspace,repository_id) DO UPDATE SET
+        installation=excluded.installation,repository=excluded.repository,default_branch=excluded.default_branch,
+        synced_at=excluded.synced_at,revoked_at=NULL`,
+        args,
+      );
+    }
+    for (const cmd of space.commands) {
+      if (!pending(cmd) || cmd.state === 'stopping') continue;
+      const grant = grants.get(cmd.target.repositoryId);
+      if (
+        grant &&
+        grant.repository === cmd.target.repository &&
+        grant.installation === cmd.installation
+      )
+        continue;
+      transition(
+        cmd,
+        cmd.state === 'running' ? 'stopping' : 'cancelled',
+        space.now,
+        'access_revoked',
+      );
+      await audit(space, 'system', 'access_revoked', cmd.id);
+    }
+    await audit(space, owner, 'access_synced', String(access.length));
   });
 }
-export async function snapshot(identity: Identity): Promise<Snapshot> {
+
+export function owned<T>(identity: Identity, fn: (space: Space) => Promise<T>) {
+  return transaction(async (db) => {
+    const id = await workspace(db, identity);
+    return locked(db, id, async (space) => {
+      // Session may have expired, rotated or been revoked during provider I/O.
+      const [valid] = await db(
+        'SELECT owner FROM sessions WHERE digest=$1 AND owner=$2 AND expires>$3',
+        [identity.sessionDigest ?? null, identity.owner, space.now],
+      );
+      if (!valid) throw new Problem(401, 'Sign in to continue.');
+      return fn(space);
+    });
+  });
+}
+export async function snapshot(identity: Identity, page = 1): Promise<Snapshot> {
+  const size = 50;
+  if (!Number.isSafeInteger(page) || page < 1 || page > 300)
+    throw new Problem(400, 'Invalid incident page.');
   return owned(identity, async ({ db, id, commands, runners, settings, now }) => {
-    const reports = await db('SELECT command,body FROM reports WHERE workspace=$1', [id]);
+    const reports = await db('SELECT command,body FROM reports WHERE workspace=$1 LIMIT 30', [id]);
     const lookup = new Map(
       reports.map((r) => {
         const { report, incidents } = JSON.parse(String(r.body));
         report.incidents = incidents
           .slice(0, 50)
           .map(({ id, title, final, action }: Incident) => ({ id, title, final, action }));
+        report.timing.interruptionCount = report.timing.interruptions.length;
+        report.timing.interruptions = report.timing.interruptions.slice(-20);
+        report.omega.workflows = report.omega.workflows.slice(-20);
         report.timeline = report.timeline.slice(-80);
         report.observations = report.observations.slice(-20);
         return [r.command, report];
@@ -180,8 +253,24 @@ export async function snapshot(identity: Identity): Promise<Snapshot> {
         report: lookup.get(id) ?? null,
       }),
     );
-    const rows = await db('SELECT body FROM incidents WHERE workspace=$1', [id]);
-    const incidents: Incident[] = rows.map((r) => JSON.parse(String(r.body)));
+    const ack = synthetic()
+      ? "json_extract(body,'$.acknowledged')"
+      : "body::jsonb->>'acknowledged'";
+    const [counts] = await db(
+      `SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE ${ack} IS NULL) AS pending FROM incidents WHERE workspace=$1`,
+      [id],
+    );
+    const incidentPages = Math.max(1, Math.ceil(Number(counts.total) / size));
+    const incidentPage = Math.min(page, incidentPages);
+    const rows = await db(
+      'SELECT body FROM incidents WHERE workspace=$1 ORDER BY id LIMIT $2 OFFSET $3',
+      [id, size, (incidentPage - 1) * size],
+    );
+    const preview = await db(
+      `SELECT body FROM incidents WHERE workspace=$1 AND ${ack} IS NULL ORDER BY id LIMIT 4`,
+      [id],
+    );
+    const parse = (r: Record<string, unknown>) => JSON.parse(String(r.body)) as Incident;
     const { name, defaults, repositories } = settings;
     return {
       workspace: id,
@@ -196,7 +285,11 @@ export async function snapshot(identity: Identity): Promise<Snapshot> {
       monitoringEnabled: monitoringEnabled(),
       runners,
       shifts,
-      incidents,
+      incidents: rows.map(parse),
+      incidentPage,
+      incidentPages,
+      pendingIncidents: Number(counts.pending),
+      reviewPreview: preview.map(parse),
       refreshed: now,
     };
   });

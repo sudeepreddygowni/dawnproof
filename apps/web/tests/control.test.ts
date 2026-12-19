@@ -317,6 +317,33 @@ test('a pairing-only heartbeat never claims work, and a scheduled claim waits fo
   assert.equal((await (await ping(pulse)).json()).command, null);
 });
 
+test('discovery is tenant-bound and pending capacity preserves exact retries', async (t) => {
+  const { alice, bob, action } = await online(t);
+  const discovery = { action: 'discover', repositoryId: 42, branch: 'main' };
+  assert.equal((await send(alice, discovery)).status, 200);
+  assert.equal((await send(bob, { ...discovery, repositoryId: 41 })).status, 403);
+  assert.equal((await send(alice, { ...discovery, workspace: 'other' })).status, 400);
+  for (const blank of ['organization', 'project'])
+    assert.equal(
+      (await send(alice, { action: 'connect', target: { ...target, [blank]: '' } })).status,
+      400,
+    );
+  const queue = Array.from({ length: 11 }, (_, i) => ({
+    ...action,
+    action: 'schedule',
+    key: randomUUID(),
+    start: action.end + i * 60000,
+    end: action.end + (i + 1) * 60000,
+  }));
+  const responses = await Promise.all(queue.map((item) => send(alice, item)));
+  assert.equal(responses.filter((r) => r.status === 200).length, 10);
+  assert.equal(responses.filter((r) => r.status === 409).length, 1);
+  const index = responses.findIndex((r) => r.status === 200);
+  assert.deepEqual(await (await send(alice, queue[index])).json(), await responses[index].json());
+  assert.equal((await get(alice)).shifts.length, 10);
+  assert.equal((await get(bob)).shifts.length, 0);
+});
+
 test('scheduled cancellation and expiry never dispatch', async (t) => {
   const { alice, ping, action } = await online(t);
   const planned = { ...action, action: 'schedule', start: Date.now() + 60000 };
@@ -332,6 +359,34 @@ test('scheduled cancellation and expiry never dispatch', async (t) => {
       .sort((left, right) => left.localeCompare(right, 'en')),
     ['cancelled', 'expired'],
   );
+});
+
+test('incident pages are bounded and tenant-local with global review counts', async (t) => {
+  const { alice, bob } = await setup(t);
+  const { workspace } = await get(alice);
+  await transaction(async (db) => {
+    for (let i = 0; i < 51; i++) {
+      const id = String(i).padStart(64, '0');
+      await db('INSERT INTO incidents(workspace,id,body) VALUES($1,$2,$3)', [
+        workspace,
+        id,
+        JSON.stringify({ id, acknowledged: i === 0 ? 1 : null }),
+      ]);
+    }
+  });
+  const first = await get(alice);
+  assert.equal(first.incidents.length, 50);
+  assert.equal(first.pendingIncidents, 50);
+  assert.equal(first.reviewPreview.length, 4);
+  const load = (cookie: string, page: string) =>
+    GET(new Request(`${origin}/api/control?incidentPage=${page}`, { headers: { cookie } }));
+  const second = await (await load(alice, '2')).json();
+  assert.equal(second.incidentPage, 2);
+  assert.equal(second.incidents.length, 1);
+  assert.ok(!first.incidents.some((i) => i.id === second.incidents[0].id));
+  assert.equal((await (await load(bob, '2')).json()).pendingIncidents, 0);
+  for (const bad of ['0', '301', '-1', '2&incidentPage=1', '1.5'])
+    assert.equal((await load(alice, bad)).status, 400);
 });
 
 test('abrupt exit rolls back partial report writes but preserves committed execution intent', async (t) => {
