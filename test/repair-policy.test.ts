@@ -55,6 +55,10 @@ test('low-level launch also reconstructs the task and rejects arbitrary prompts 
   assert.equal(workerSettingsMatch(`${dump}\n[permissions]\ndeny = []\n`), false);
   assert.equal(workerSettingsMatch(`${dump}\nmode = "best_effort"\n`), false);
   assert.equal(workerSettingsMatch(`${dump}\n  [mcp.servers.extra]\n`), false);
+  const padded = `${dump}\n${'\n'.repeat(20_000)}# ordinary comment`;
+  assert.equal(workerSettingsMatch(padded), true);
+  assert.equal(workerSettingsMatch(`${padded}\r\t# unread settings`), false);
+  assert.equal(workerSettingsMatch(`${padded}\u2028  [[mcp.servers.extra]]`), false);
 });
 
 test('a superficially successful envelope must not conceal incompleteness or unknown output', () => {

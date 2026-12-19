@@ -123,7 +123,8 @@ export function workerSettingsMatch(dump: string) {
   };
   const profile = section('provider_profiles.chatgpt');
   const shell = section('permissions.shell_sandbox');
-  return !/^\s*(?:# unread|\[+mcp\.servers\.)/m.test(dump) && profile.includes('service = "openai_codex"') &&
+  const unsafe = dump.split(/[\r\n\u2028\u2029]/).some(line => /^(?:# unread|\[+mcp\.servers\.)/.test(line.trimStart()));
+  return !unsafe && profile.includes('service = "openai_codex"') &&
     section('permissions').includes('deny = ["Bash(*)"]') &&
     ['request_max_retries', 'stream_reconnect_max_retries_without_progress', 'stream_connect_failure_retry_window_ms',
       'capacity_retry_window_ms'].every(key => profile.includes(`${key} = 0`)) &&
