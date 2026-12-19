@@ -9,7 +9,7 @@ export type Query = (
 ) => Promise<Record<string, unknown>[]>;
 
 // Also the migration source. Never create or migrate a hosted database during a request.
-export const schema = `
+export const initialSchema = `
 CREATE TABLE IF NOT EXISTS sessions (digest TEXT PRIMARY KEY, owner TEXT NOT NULL, expires BIGINT NOT NULL, payload TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires);
 CREATE TABLE IF NOT EXISTS workspaces (id TEXT PRIMARY KEY, owner TEXT UNIQUE NOT NULL, settings TEXT NOT NULL);
@@ -24,6 +24,24 @@ CREATE TABLE IF NOT EXISTS reports (workspace TEXT NOT NULL, command TEXT NOT NU
   PRIMARY KEY(workspace,command), FOREIGN KEY(workspace,command) REFERENCES commands(workspace,id));
 CREATE TABLE IF NOT EXISTS incidents (workspace TEXT NOT NULL REFERENCES workspaces(id), id TEXT NOT NULL,
   body TEXT NOT NULL, PRIMARY KEY(workspace,id));`;
+
+// Version 1 is the published Stage 8 schema. Keep migrations additive and transactional.
+export const activationSchema = `
+CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS identities (owner TEXT PRIMARY KEY, login TEXT NOT NULL, signed_in BIGINT NOT NULL);
+CREATE TABLE IF NOT EXISTS audit_events (
+  id TEXT PRIMARY KEY, workspace TEXT NOT NULL REFERENCES workspaces(id),
+  occurred BIGINT NOT NULL, actor TEXT NOT NULL, kind TEXT NOT NULL, subject TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS delivery_receipts (
+  workspace TEXT NOT NULL, command TEXT NOT NULL, fingerprint TEXT NOT NULL,
+  PRIMARY KEY(workspace,command), FOREIGN KEY(workspace,command) REFERENCES reports(workspace,command));
+CREATE INDEX IF NOT EXISTS audit_workspace_time ON audit_events(workspace,occurred,id);
+CREATE INDEX IF NOT EXISTS commands_history ON commands(workspace,created DESC,id);
+CREATE INDEX IF NOT EXISTS commands_runner ON commands(workspace,runner);
+CREATE INDEX IF NOT EXISTS runners_expiry ON runners(workspace,expires);
+CREATE INDEX IF NOT EXISTS sessions_owner ON sessions(owner);
+INSERT INTO schema_migrations(version) VALUES (1),(2) ON CONFLICT(version) DO NOTHING;`;
+export const schema = initialSchema + activationSchema;
 
 export function synthetic() {
   return (
@@ -40,6 +58,13 @@ export function origin() {
     throw new Error('Configure a fixed HTTPS control origin');
   }
   return url.origin;
+}
+
+export function pairingEnabled() {
+  return synthetic() || process.env.DAWNPROOF_ALLOW_PAIRING === '1';
+}
+export function monitoringEnabled() {
+  return synthetic() || process.env.DAWNPROOF_ALLOW_MONITORING === '1';
 }
 
 let pool: ReturnType<typeof postgres> | undefined;
@@ -64,7 +89,8 @@ function local<T>(fn: (db: Query) => Promise<T>) {
   const db = new DatabaseSync(path, { timeout: 3000 });
   return (async () => {
     try {
-      db.exec(schema);
+      db.exec('PRAGMA foreign_keys = ON');
+      db.exec(`BEGIN IMMEDIATE;${schema}COMMIT;`);
       db.exec('BEGIN IMMEDIATE');
       const value = await fn(async (sql, args = []) => {
         const bindings = Object.fromEntries(args.map((v, i) => [`$${i + 1}`, v]));
@@ -97,8 +123,13 @@ export async function transaction<T>(fn: (db: Query) => Promise<T>): Promise<T> 
     ssl: { rejectUnauthorized: true },
     connect_timeout: 6,
     idle_timeout: 15,
+    max_lifetime: 300,
+    queue_timeout: 6,
+    query_timeout: 10,
   });
-  return (await pool.begin(async (sql) =>
-    fn(async (text, args = []) => [...(await sql.unsafe(text, args))]),
-  )) as T;
+  return (await pool.begin(async (sql) => {
+    const [row] = await sql`SELECT MAX(version) AS version FROM schema_migrations`;
+    if (row?.version !== 2) throw new Error('Unsupported control schema');
+    return fn(async (text, args = []) => [...(await sql.unsafe(text, args))]);
+  })) as T;
 }

@@ -2,7 +2,7 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { GET, POST } from '../app/api/control/route.ts';
@@ -99,7 +99,10 @@ async function online(t: TestContext) {
 test('tenant ownership, provider identity, Sonar project and origin are server-enforced', async (t) => {
   const { alice, bob, action, runner } = await online(t);
   assert.equal((await GET(request())).status, 401);
-  assert.equal((await POST(request(alice, action, { origin: 'https://other.invalid' }))).status, 403);
+  assert.equal(
+    (await POST(request(alice, action, { origin: 'https://other.invalid' }))).status,
+    403,
+  );
   for (const patch of [
     { repositoryId: 43 },
     { branch: 'other' },
@@ -108,7 +111,9 @@ test('tenant ownership, provider identity, Sonar project and origin are server-e
     { organization: 'wrong' },
     { project: 'https://other.invalid' },
   ]) {
-    assert.ok((await send(alice, { action: 'connect', target: { ...target, ...patch } })).status >= 400);
+    assert.ok(
+      (await send(alice, { action: 'connect', target: { ...target, ...patch } })).status >= 400,
+    );
   }
   assert.equal((await get(bob)).repositories.length, 0);
   assert.equal((await send(bob, { action: 'revoke', runner })).status, 404);
@@ -129,7 +134,10 @@ test('tenant ownership, provider identity, Sonar project and origin are server-e
 test('pairing is single use, hash only, expiring; revoked bearer cannot report or acquire work', async (t) => {
   const { alice, code } = await setup(t);
   const [a, b] = await Promise.all([pair(code), pair(code)]);
-  assert.deepEqual([a.status, b.status].sort(), [200, 401]);
+  assert.deepEqual(
+    [a.status, b.status].sort((left, right) => left - right),
+    [200, 401],
+  );
   const { credential, runner } = await (a.ok ? a : b).json();
   for (const data of [await get(alice), await transaction((db) => db('SELECT * FROM runners'))]) {
     assert.ok(!JSON.stringify(data).includes(code) && !JSON.stringify(data).includes(credential));
@@ -180,7 +188,133 @@ test('durable leases, replay limits, exact request key, owner-only cancellation 
   assert.equal(snapshot.shifts[0].state, 'interrupted');
   assert.equal(snapshot.shifts[0].report, null);
   assert.equal(await claim(), null);
-  assert.equal((await download(request(bob), { params: Promise.resolve({ shift: id }) })).status, 404);
+  assert.equal(
+    (await download(request(bob), { params: Promise.resolve({ shift: id }) })).status,
+    404,
+  );
+});
+
+test('simultaneous submissions, claims and acknowledgements have a single winner per workspace', async (t) => {
+  const { alice, bob, action, ping } = await online(t);
+  const entries = await Promise.all([
+    send(alice, action),
+    send(alice, { ...action, key: randomUUID() }),
+  ]);
+  assert.deepEqual(
+    entries.map((r) => r.status).sort((a, b) => a - b),
+    [200, 409],
+  );
+  const grants = await Promise.all(
+    [ping(pulse), ping(pulse)].map(async (r) => (await (await r).json()).command),
+  );
+  assert.equal(grants.filter(Boolean).length, 1);
+  const { id, lease } = grants.find(Boolean);
+  const ack = { action: 'ack', id, lease };
+  const outcomes = await Promise.all([ping(ack), ping(ack)]);
+  assert.deepEqual(
+    outcomes.map((r) => r.status).sort((a, b) => a - b),
+    [200, 409],
+  );
+  assert.equal((await get(bob)).shifts.length, 0);
+  const audit = await transaction((db) => db('SELECT kind FROM audit_events'));
+  for (const kind of ['start', 'leased', 'ack'])
+    assert.equal(audit.filter((r) => r.kind === kind).length, 1);
+});
+
+test('credential rotation requires the owner and an idle runner; old secrets stop working immediately', async (t) => {
+  const { alice, bob, runner, credential, action, ping } = await online(t);
+  const rotate = { action: 'rotate', runner };
+  assert.equal((await send(bob, rotate)).status, 404);
+  const { id } = await (await send(alice, action)).json();
+  assert.equal((await send(alice, rotate)).status, 409);
+  await send(alice, { action: 'cancel', shift: id });
+  const { code } = await (await send(alice, rotate)).json();
+  assert.equal((await ping(pulse)).status, 401);
+  assert.equal((await get(alice)).runners[0].status, 'connecting');
+  const replacement = await (await pair(code)).json();
+  assert.equal(replacement.runner, runner);
+  assert.notEqual(replacement.credential, credential);
+  assert.equal((await pair(code)).status, 401);
+  assert.equal((await agent(replacement.credential, pulse)).status, 200);
+  const audit = JSON.stringify(await transaction((db) => db('SELECT * FROM audit_events')));
+  assert.ok(audit.includes('rotate'));
+  for (const value of [code, credential, replacement.credential]) assert.ok(!audit.includes(value));
+});
+
+test('lost finish response: exact retries survive reopening, without rewriting incidents, reports or audit', async (t) => {
+  const { alice, bob, action, ping } = await online(t);
+  const { id } = await (
+    await send(alice, { ...action, limits: { ...limits, apiRequests: 90 } })
+  ).json();
+  const { command } = await (await ping(pulse)).json();
+  const { lease } = command;
+  assert.equal((await ping({ action: 'ack', id, lease })).status, 200);
+  // A schema-compatible test input only, not a hosted provider observation.
+  const report = JSON.parse(readFileSync('lib/snapshots/preflight.json', 'utf8'));
+  const iso = (ms: number) => new Date(ms).toISOString();
+  report.repository = target.repository;
+  Object.assign(report.config, {
+    zone: 'UTC',
+    intervalMs: 60000,
+    start: iso(command.start),
+    end: iso(command.end),
+  });
+  report.config.limits.incidents = limits.incidents;
+  Object.assign(report.run, {
+    id,
+    provenance: 'synthetic_monitoring',
+    started: iso(command.start),
+    finished: iso(command.start + 1),
+    elapsedMs: 1,
+  });
+  for (const poll of report.observations) {
+    if (poll.ci) poll.ci.workflow = target.workflowId;
+    if (poll.sonar) poll.sonar.project = target.project;
+  }
+  const delivery = { action: 'finish', id, lease, report };
+  const results = await Promise.all([ping(delivery), ping(delivery)]);
+  assert.deepEqual(
+    results.map((r) => r.status),
+    [200, 200],
+  );
+  const { incidents } = await get(alice);
+  assert.equal(incidents.length, 2);
+  assert.equal(
+    (await send(alice, { action: 'acknowledge', incident: incidents[0].id })).status,
+    200,
+  );
+  assert.equal((await ping(delivery)).status, 200);
+  assert.ok((await get(alice)).incidents.find((i) => i.id === incidents[0].id)?.acknowledged);
+  assert.equal((await ping({ ...delivery, report: { ...report, extra: true } })).status, 409);
+  assert.equal((await ping({ ...delivery, lease: 'x'.repeat(43) })).status, 409);
+  assert.equal((await get(bob)).incidents.length, 0);
+  assert.equal((await transaction((db) => db('SELECT command FROM reports'))).length, 1);
+  assert.equal(
+    (await transaction((db) => db("SELECT kind FROM audit_events WHERE kind='finish'"))).length,
+    1,
+  );
+  const [row] = await transaction((db) => db('SELECT * FROM delivery_receipts'));
+  assert.ok(!JSON.stringify(row).includes(lease));
+});
+
+test('a pairing-only heartbeat never claims work, and a scheduled claim waits for its start', async (t) => {
+  const { alice, ping, action } = await online(t);
+  const start = action.start + 300000;
+  const scheduled = { ...action, action: 'schedule', start };
+  const { id } = await (await send(alice, scheduled)).json();
+  assert.ok(id);
+  assert.equal((await (await ping(pulse)).json()).command, null);
+  t.mock.method(Date, 'now', () => start);
+  const idle = {
+    ...pulse,
+    capabilities: { ...pulse.capabilities, monitoring: false, scheduling: false },
+  };
+  assert.equal((await (await ping(idle)).json()).command, null);
+  const view = await get(alice);
+  assert.equal(view.runners[0].status, 'degraded');
+  assert.equal(view.shifts[0].state, 'queued');
+  assert.equal((await (await ping(pulse)).json()).command.id, id);
+  assert.equal((await (await ping(pulse)).json()).command, null);
 });
 
 test('scheduled cancellation and expiry never dispatch', async (t) => {
@@ -192,7 +326,12 @@ test('scheduled cancellation and expiry never dispatch', async (t) => {
   assert.equal((await send(alice, { ...planned, key: randomUUID() })).status, 200);
   t.mock.method(Date, 'now', () => planned.end);
   assert.equal((await (await ping(pulse)).json()).command, null);
-  assert.deepEqual((await get(alice)).shifts.map((s) => s.state).sort(), ['cancelled', 'expired']);
+  assert.deepEqual(
+    (await get(alice)).shifts
+      .map((s) => s.state)
+      .sort((left, right) => left.localeCompare(right, 'en')),
+    ['cancelled', 'expired'],
+  );
 });
 
 test('abrupt exit rolls back partial report writes but preserves committed execution intent', async (t) => {

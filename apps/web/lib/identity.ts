@@ -32,7 +32,14 @@ const repository = z
 const branch = z
   .string()
   .regex(/^[a-z\d_][a-z\d_./-]{0,254}$/i)
-  .refine((value) => !/\.\.|\/\.|\/\/|[./]$/.test(value));
+  .refine(
+    (value) =>
+      !value.includes('..') &&
+      !value.endsWith('.') &&
+      value
+        .split('/')
+        .every((part) => part.length > 0 && !part.startsWith('.') && !part.endsWith('.lock')),
+  );
 const access = z.object({
   repository,
   repositoryId: id,
@@ -102,6 +109,16 @@ async function issue(request: Request, owner: string, payload: object, to: strin
   const key = randomBytes(32).toString('base64url');
   const old = digest(request.headers.get('cookie') ?? '', name);
   await transaction(async (db) => {
+    if (owner !== 'oauth') {
+      const { user } = snapshot.parse(payload);
+      await db(
+        `INSERT INTO identities(owner,login,signed_in) VALUES($1,$2,$3)
+        ON CONFLICT(owner) DO UPDATE SET login=excluded.login,signed_in=excluded.signed_in`,
+        [owner, user, Date.now()],
+      );
+    }
+    // A fresh authorization replaces earlier grants for this account, including other tabs/devices.
+    if (owner !== 'oauth') await db('DELETE FROM sessions WHERE owner=$1', [owner]);
     await db('DELETE FROM sessions WHERE expires <= $1 OR digest = $2', [Date.now(), old]);
     await db('INSERT INTO sessions (digest, owner, expires, payload) VALUES ($1, $2, $3, $4)', [
       createHash('sha256').update(key).digest('hex'),
@@ -164,7 +181,8 @@ export async function signOut(request: Request) {
 }
 
 export async function syntheticLogin(request: Request, user: string) {
-  if (!synthetic() || !['alice', 'bob'].includes(user)) throw new Problem(403, 'Sign-in unavailable.');
+  if (!synthetic() || !['alice', 'bob'].includes(user))
+    throw new Problem(403, 'Sign-in unavailable.');
   return issue(request, `synthetic:${user}`, { user, access: [fixture] }, `${origin()}/console`);
 }
 
@@ -244,7 +262,8 @@ async function selection(token: string, appId: number, signal: AbortSignal) {
     const { repositories } = z.object({ repositories: z.array(z.unknown()).max(100) }).parse(page);
     for (const value of repositories) {
       const repo = candidate.safeParse(value);
-      if (!repo.success || (repo.data.owner.id !== user.id && !repo.data.permissions?.admin)) continue;
+      if (!repo.success || (repo.data.owner.id !== user.id && !repo.data.permissions?.admin))
+        continue;
       access.push({
         repository: repo.data.full_name,
         repositoryId: repo.data.id,
@@ -285,6 +304,13 @@ const challenge = z.object({
 
 export async function exchange(params: URLSearchParams, expected: z.infer<typeof challenge>) {
   const { client, secret, callback, appId } = config();
+  if (
+    params.getAll('state').length !== 1 ||
+    params.getAll('code').length !== 1 ||
+    !params.get('code')
+  ) {
+    throw new Problem(403, 'Restart GitHub sign-in.');
+  }
   const validated = oauth.validateAuthResponse(github, client, params, expected.state);
   const signal = AbortSignal.timeout(15_000);
   const response = await oauth.authorizationCodeGrantRequest(
@@ -309,7 +335,8 @@ export async function exchange(params: URLSearchParams, expected: z.infer<typeof
     },
   );
   const token = await oauth.processAuthorizationCodeResponse(github, client, response);
-  if (token.token_type !== 'bearer' || token.scope) throw new Problem(403, 'Unexpected token grant.');
+  if (token.token_type !== 'bearer' || token.scope)
+    throw new Problem(403, 'Unexpected token grant.');
   return selection(token.access_token, appId, signal);
 }
 
@@ -317,13 +344,15 @@ export async function finishGitHub(request: Request) {
   const key = digest(request.headers.get('cookie') ?? '', pending);
   if (!key || loginMode() !== 'github') throw new Problem(403, 'Start sign-in again.');
   const [row] = await transaction((db) =>
-    db("DELETE FROM sessions WHERE digest = $1 AND owner = 'oauth' AND expires > $2 RETURNING payload", [
-      key,
-      Date.now(),
-    ]),
+    db(
+      "DELETE FROM sessions WHERE digest = $1 AND owner = 'oauth' AND expires > $2 RETURNING payload",
+      [key, Date.now()],
+    ),
   );
   if (typeof row?.payload !== 'string') throw new Problem(403, 'Start sign-in again.');
   const expected = challenge.parse(JSON.parse(row.payload));
+  if (request.headers.get('host') !== new URL(origin()).host)
+    throw new Problem(403, 'Invalid callback host.');
   const { owner, ...profile } = await exchange(new URL(request.url).searchParams, expected);
   const response = await issue(request, owner, profile, `${origin()}/console`);
   response.headers.append('Set-Cookie', cookie(pending));
@@ -331,14 +360,21 @@ export async function finishGitHub(request: Request) {
 }
 
 export async function verifyTarget(identity: Identity, target: Target): Promise<void> {
-  const denied = new Problem(403, 'Select an authorized public repository, branch and active workflow.');
+  const denied = new Problem(
+    403,
+    'Select an authorized public repository, branch and active workflow.',
+  );
   const allowed = identity.access.some(
     (item) =>
       item.repositoryId === target.repositoryId &&
       item.repository === target.repository &&
       access.safeParse(item).success,
   );
-  if (!allowed || !branch.safeParse(target.branch).success || !id.safeParse(target.workflowId).success) {
+  if (
+    !allowed ||
+    !branch.safeParse(target.branch).success ||
+    !id.safeParse(target.workflowId).success
+  ) {
     throw denied;
   }
   if (synthetic()) {

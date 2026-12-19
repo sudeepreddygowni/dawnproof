@@ -39,11 +39,18 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
   page.on('pageerror', (e) => errors.push(e.name));
   await page.goto(`${origin}/console`);
   await expect(page).toHaveURL(`${origin}/login`);
+  for (const name of ['Sign in as Alice', 'Sign in as Bob'])
+    await expect(page.getByRole('button', { name })).toHaveAttribute('type', 'submit');
   await page.getByRole('button', { name: 'Sign in as Alice' }).click();
-  await expect(page.getByText('Synthetic workspace', { exact: true })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('Synthetic workspace', { exact: true })).toBeVisible({
+    timeout: 15000,
+  });
   const { workspace } = await view(page);
   await page.getByRole('link', { name: 'Connections', exact: true }).click();
+  for (const name of ['Connect repository', 'Generate pairing code'])
+    await expect(page.getByRole('button', { name })).toHaveAttribute('type', 'submit');
   await confirm(page, 'Connect repository');
+  await expect(page.getByRole('button', { name: 'Disconnect' })).toHaveAttribute('type', 'button');
   await expect(page.getByText('acme/widgets · main', { exact: true })).toBeVisible();
   await page.getByLabel('Runner name').fill('Lab');
   await confirm(page, 'Generate pairing code');
@@ -61,7 +68,18 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
       .toBe('online');
     await page.getByRole('button', { name: 'Refresh workspace' }).click();
     await expect(page.getByText('online', { exact: true })).toBeVisible();
+    for (const name of ['Rotate credential', 'Revoke runner'])
+      await expect(page.getByRole('button', { name })).toHaveAttribute('type', 'button');
+    await page.getByRole('link', { name: 'Settings', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Save settings' })).toHaveAttribute(
+      'type',
+      'submit',
+    );
     await page.getByRole('link', { name: 'Night shifts' }).click();
+    await expect(page.getByRole('button', { name: 'Start shift' })).toHaveAttribute(
+      'type',
+      'submit',
+    );
     await page.getByLabel('Shift name').fill('Test patrol');
     await confirm(page, 'Start shift');
     await expect
@@ -109,15 +127,19 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
       ]) {
         await page.goto(`${origin}/console#/${section}`);
         await expect(page.locator('main h1')).toHaveText(
-          ({ reports: 'Morning Reports', shifts: 'Night shifts' } as Record<string, string>)[section] ??
-            section[0].toUpperCase() + section.slice(1),
+          ({ reports: 'Morning Reports', shifts: 'Night shifts' } as Record<string, string>)[
+            section
+          ] ?? section[0].toUpperCase() + section.slice(1),
         );
         await check(page, `${section}-${width}`);
       }
     }
     // A separate synthetic protocol client loses its lease by explicit owner revocation after ACK.
     const action = async (data: object) => {
-      const response = await page.request.post(`${origin}/api/control`, { headers: { origin }, data });
+      const response = await page.request.post(`${origin}/api/control`, {
+        headers: { origin },
+        data,
+      });
       expect(response.ok()).toBeTruthy();
       return response.json();
     };
@@ -186,6 +208,12 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
       expect(
         (await page.request.get(`${origin}/api/report/${shift.id}?format=${format}`)).status(),
       ).toBe(404);
+    // Losing the session must clear the private view, not leave stale data visible on retry.
+    await page.context().clearCookies();
+    await page.getByRole('button', { name: 'Refresh workspace' }).click();
+    await expect(page.locator('main [role=alert]')).toContainText('Sign in');
+    await expect(page.getByRole('link', { name: /Sign in/ })).toHaveAttribute('href', '/login');
+    await expect(page.getByText('Synthetic workspace', { exact: true })).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {
     if (child.exitCode === null) child.kill('SIGTERM');

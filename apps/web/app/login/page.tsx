@@ -25,10 +25,14 @@ export default async function Login({
             </p>
             <div className="actions">
               <form method="post" action="/api/auth/synthetic?user=alice">
-                <button className="btn primary">Sign in as Alice</button>
+                <button type="submit" className="btn primary">
+                  Sign in as Alice
+                </button>
               </form>
               <form method="post" action="/api/auth/synthetic?user=bob">
-                <button className="btn">Sign in as Bob</button>
+                <button type="submit" className="btn">
+                  Sign in as Bob
+                </button>
               </form>
             </div>
           </>

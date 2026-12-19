@@ -61,7 +61,7 @@ const intent = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('connect'), target }),
   z.strictObject({ action: z.literal('disconnect'), repositoryId: z.int().positive() }),
   z.strictObject({ action: z.literal('pair'), name }),
-  z.strictObject({ action: z.literal('revoke'), runner: uuid }),
+  z.strictObject({ action: z.enum(['rotate', 'revoke']), runner: uuid }),
   z.strictObject({
     action: z.enum(['start', 'schedule']),
     key: uuid,
@@ -74,11 +74,15 @@ const intent = z.discriminatedUnion('action', [
     policy: z.literal('monitor'),
   }),
   z.strictObject({ action: z.literal('cancel'), shift: id }),
-  z.strictObject({ action: z.literal('acknowledge'), incident: z.string().regex(/^[a-f0-9]{64}$/) }),
+  z.strictObject({
+    action: z.literal('acknowledge'),
+    incident: z.string().regex(/^[a-f0-9]{64}$/),
+  }),
 ]);
 export function parseAction(input: unknown) {
   const parsed = intent.safeParse(input);
-  if (!parsed.success) throw new Problem(400, 'Invalid request. Only bounded monitoring is supported.');
+  if (!parsed.success)
+    throw new Problem(400, 'Invalid request. Only bounded monitoring is supported.');
   return parsed.data;
 }
 export const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/);

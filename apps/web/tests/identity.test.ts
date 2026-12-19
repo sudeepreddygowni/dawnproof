@@ -122,6 +122,46 @@ test("opaque, short-lived sessions rotate across users, reject replay and expose
   await assert.rejects(identify(next), { status: 401 });
 });
 
+test("a new login revokes prior access snapshots, retaining only stable account identity", async (t) => {
+  environment(t, "local");
+  const first = session(await signIn("alice"));
+  const second = session(await signIn("alice"));
+  await assert.rejects(identify(first), { status: 401 });
+  assert.equal((await identify(second)).owner, "synthetic:alice");
+  const rows = await transaction((db) =>
+    db("SELECT owner,login FROM identities"),
+  );
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].login, "alice");
+});
+
+test("each missing production setting independently disables auth, with no fallback or callback reflection", async (t) => {
+  environment(t, "mock");
+  for (const setting of [
+    "DATABASE_URL",
+    "DAWNPROOF_ORIGIN",
+    "DAWNPROOF_GITHUB_CLIENT_ID",
+    "DAWNPROOF_GITHUB_CLIENT_SECRET",
+    "DAWNPROOF_GITHUB_APP_ID",
+    "DAWNPROOF_GITHUB_APP_SLUG",
+  ]) {
+    const before = process.env[setting];
+    delete process.env[setting];
+    assert.equal(loginMode(), "unavailable");
+    assert.equal(
+      (await start(new Request(hosted + "/api/auth/start"))).status,
+      503,
+    );
+    const result = await callback(
+      new Request(
+        hosted + "/api/auth/callback?code=example&next=https://other.invalid",
+      ),
+    );
+    assert.equal(result.headers.get("location"), "/login?error=auth");
+    process.env[setting] = before;
+  }
+});
+
 test("same-origin login and logout only; no production or hosted synthetic bypass", async (t) => {
   environment(t, "local");
   assert.equal((await signIn("alice", "", hosted)).status, 403);
@@ -260,6 +300,13 @@ test("mock GitHub App code exchange binds state, verifier and callback; only sel
     }
   });
   await assert.rejects(exchange(params, { ...expected, state: "wrong-state" }));
+  for (const key of ["code", "state"]) {
+    const ambiguous = new URLSearchParams(params);
+    ambiguous.append(key, "second");
+    await assert.rejects(exchange(ambiguous, expected), { status: 403 });
+    ambiguous.delete(key);
+    await assert.rejects(exchange(ambiguous, expected), { status: 403 });
+  }
   assert.equal(calls.length, 0);
   const profile = await exchange(params, expected);
   assert.equal(calls.length, 4);
@@ -330,6 +377,28 @@ test("mock connect rechecks exact public repo, encoded branch and active workflo
     verifyTarget(identity, { ...selection, branch: "../other" }),
     { status: 403 },
   );
+  for (const invalid of [
+    "a..b",
+    "a//b",
+    "a/.private",
+    "a/../b",
+    "a/b.",
+    "a/",
+    "a.lock/b",
+    "a/b.lock",
+    "a%2Fb",
+    "a\\b",
+    "a?ref=main",
+    "a#other",
+    "main\n",
+    "a\u0000b",
+    "a".repeat(256),
+  ]) {
+    await assert.rejects(
+      verifyTarget(identity, { ...selection, branch: invalid }),
+      { status: 403 },
+    );
+  }
   assert.equal(requests, 0);
   await verifyTarget(identity, selection);
   assert.equal(requests, 3);

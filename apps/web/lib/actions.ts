@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { synthetic } from './database.ts';
+import { monitoringEnabled, pairingEnabled, synthetic } from './database.ts';
 import { Problem } from './errors.ts';
 import { bounded, verifyTarget, type Identity } from './identity.ts';
 import { parseAction } from './policy.ts';
 import {
+  audit,
   digest,
   missing,
   owned,
@@ -27,22 +28,24 @@ async function enqueue(
   const { db, id, commands, runners, settings, now } = space;
   const { runner, repositoryId, limits, end, key, name } = action;
   const fingerprint = digest(JSON.stringify(action));
-  const [existing] = await db('SELECT id,fingerprint FROM commands WHERE workspace=$1 AND request=$2', [
-    id,
-    key,
-  ]);
+  const [existing] = await db(
+    'SELECT id,fingerprint FROM commands WHERE workspace=$1 AND request=$2',
+    [id, key],
+  );
   if (existing) {
     if (existing.fingerprint !== fingerprint)
       conflict('Request key already used for a different shift.');
     return { ok: true, id: existing.id };
   }
-  if (!synthetic() && process.env.DAWNPROOF_ALLOW_MONITORING !== '1')
+  if (!monitoringEnabled())
     throw new Problem(403, 'Live monitoring is disabled pending operator approval.');
   if (commands.length >= 30)
     conflict('Workspace history limit reached. Export reports before requesting more capacity.');
   const target = settings.repositories.find((t) => t.repositoryId === repositoryId) ?? missing();
   if (
-    !identity.access.some((a) => a.repositoryId === repositoryId && a.repository === target.repository)
+    !identity.access.some(
+      (a) => a.repositoryId === repositoryId && a.repository === target.repository,
+    )
   )
     throw new Problem(403, 'Refresh GitHub authorization.');
   const agent = runners.find((r) => r.id === runner) ?? missing();
@@ -85,21 +88,46 @@ async function enqueue(
     'INSERT INTO commands(id,workspace,runner,request,fingerprint,created,payload) VALUES($1,$2,$3,$4,$5,$6,$7)',
     [command.id, id, runner, key, fingerprint, now, JSON.stringify(command)],
   );
+  await audit(space, identity.owner, action.action, command.id);
   return { ok: true, id: command.id };
 }
-async function pair({ db, id, now, runners }: Space, name: string) {
-  if (runners.filter((r) => r.status !== 'revoked').length >= 5 || runners.length >= 40)
-    conflict('Runner registration limit reached.');
-  if (!synthetic() && process.env.DAWNPROOF_ALLOW_MONITORING !== '1')
+async function pair(
+  space: Space,
+  owner: string,
+  action: Extract<Action, { name: string; action: 'pair' }> | { action: 'rotate'; runner: string },
+) {
+  const { db, id, now, runners, commands } = space;
+  if (!pairingEnabled())
     throw new Problem(403, 'Runner pairing is disabled pending operator approval.');
   const code = secret();
-  await db('INSERT INTO runners(id,workspace,pairing,expires,details) VALUES($1,$2,$3,$4,$5)', [
-    randomUUID(),
-    id,
-    digest(code),
-    now + 300000,
-    JSON.stringify({ name, version: null, capabilities: {} }),
-  ]);
+  const runner = action.action === 'rotate' ? action.runner : randomUUID();
+  const expires = now + 300000;
+  if (action.action === 'rotate') {
+    const existing = runners.find((r) => r.id === runner && r.status !== 'revoked') ?? missing();
+    if (commands.some((c) => c.runner === runner && pending(c)))
+      conflict('Cancel or finish pending shifts before rotating.');
+    await db(
+      'UPDATE runners SET pairing=$1,credential=NULL,seen=NULL,expires=$2,details=$3 WHERE workspace=$4 AND id=$5',
+      [
+        digest(code),
+        expires,
+        JSON.stringify({ name: existing.name, version: null, capabilities: {} }),
+        id,
+        runner,
+      ],
+    );
+  } else {
+    if (runners.filter((r) => r.status !== 'revoked').length >= 5 || runners.length >= 40)
+      conflict('Runner registration limit reached.');
+    await db('INSERT INTO runners(id,workspace,pairing,expires,details) VALUES($1,$2,$3,$4,$5)', [
+      runner,
+      id,
+      digest(code),
+      expires,
+      JSON.stringify({ name: action.name, version: null, capabilities: {} }),
+    ]);
+  }
+  await audit(space, owner, action.action, runner);
   return { ok: true, code };
 }
 async function change(space: Space, action: Action, identity: Identity) {
@@ -109,7 +137,9 @@ async function change(space: Space, action: Action, identity: Identity) {
       Object.assign(settings, { name: action.name, defaults: action.defaults });
       break;
     case 'pair':
-      return pair(space, action.name);
+      return pair(space, identity.owner, action);
+    case 'rotate':
+      return pair(space, identity.owner, { action: 'rotate', runner: action.runner });
     case 'revoke': {
       if (!space.runners.some((r) => r.id === action.runner)) missing();
       await db(
@@ -159,7 +189,16 @@ async function change(space: Space, action: Action, identity: Identity) {
       ]);
     }
   }
+  await audit(space, identity.owner, action.action, subject(action, id));
   return { ok: true };
+}
+function subject(action: Action, id: string) {
+  if ('runner' in action) return action.runner;
+  if ('shift' in action) return action.shift;
+  if ('incident' in action) return action.incident;
+  if ('target' in action) return String(action.target.repositoryId);
+  if ('repositoryId' in action) return String(action.repositoryId);
+  return id;
 }
 async function checkProject(t: Target) {
   if (synthetic()) {
@@ -174,7 +213,8 @@ async function checkProject(t: Target) {
     redirect: 'error',
     signal: AbortSignal.timeout(6000),
   });
-  if (!response.ok) throw new Problem(503, 'Public SonarCloud connection unavailable or rate limited.');
+  if (!response.ok)
+    throw new Problem(503, 'Public SonarCloud connection unavailable or rate limited.');
   const project = JSON.parse(await bounded(response, 64_000, 'SonarCloud')).component;
   if (
     project?.key !== t.project ||

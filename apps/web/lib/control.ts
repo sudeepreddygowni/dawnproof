@@ -98,6 +98,8 @@ export type Snapshot = {
   name: string;
   user: string;
   synthetic: boolean;
+  pairingEnabled: boolean;
+  monitoringEnabled: boolean;
   defaults: Limits;
   access: Access[];
   repositories: Target[];
@@ -112,7 +114,7 @@ export type Action =
   | { action: 'connect'; target: Target }
   | { action: 'disconnect'; repositoryId: number }
   | { action: 'pair'; name: string }
-  | { action: 'revoke'; runner: string }
+  | { action: 'rotate' | 'revoke'; runner: string }
   | {
       action: 'start' | 'schedule';
       repositoryId: number;

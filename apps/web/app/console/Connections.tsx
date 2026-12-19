@@ -61,8 +61,8 @@ function Connect({ data, review, current }: View & { current?: Target }) {
               title,
               <p>
                 Test and save {target.repository} on {target.branch} using GitHub workflow{' '}
-                {target.workflowId} and SonarQube project {target.organization} / {target.project}? This
-                does not start a shift.
+                {target.workflowId} and SonarQube project {target.organization} / {target.project}?
+                This does not start a shift.
               </p>,
             );
           }}
@@ -116,7 +116,9 @@ function Connect({ data, review, current }: View & { current?: Target }) {
             Choose a public repository and public SonarQube Cloud project. Use the numeric Actions
             workflow ID, not a run ID. Enter identifiers only, never tokens.
           </p>
-          <button className="btn primary">{title}</button>
+          <button type="submit" className="btn primary">
+            {title}
+          </button>
         </form>
       )}
     </div>
@@ -137,8 +139,8 @@ export function Connections({ data, review }: View) {
               { action: 'pair', name },
               'Pair runner',
               <p>
-                Create a single-use code for {name}? Anyone with the code can register a runner in this
-                workspace for the next five minutes.
+                Create a single-use code for {name}? Anyone with the code can register a runner in
+                this workspace for the next five minutes.
               </p>,
             );
           }}
@@ -147,10 +149,15 @@ export function Connections({ data, review }: View) {
             <Monitor size={18} /> Pair runner
           </h2>
           <p>
-            Your runner checks GitHub Actions and SonarQube. Keep it online for the full shift. Closing
-            this tab does not stop it. Live provider connectivity is only confirmed by a completed
-            collection. Repair is disabled.
+            Your runner checks GitHub Actions and SonarQube. Keep it online for the full shift.
+            Closing this tab does not stop it. Live provider connectivity is only confirmed by a
+            completed collection. Repair is disabled.
           </p>
+          {!data.pairingEnabled && (
+            <p className="notice">
+              Pairing is disabled until the operator enables runner registration.
+            </p>
+          )}
           <Name label="Runner name" />
           <p className="sub">
             Use the code on a trusted host.{' '}
@@ -158,7 +165,9 @@ export function Connections({ data, review }: View) {
               Runner setup guide →
             </Link>
           </p>
-          <button className="btn">Generate pairing code</button>
+          <button type="submit" disabled={!data.pairingEnabled} className="btn">
+            Generate pairing code
+          </button>
         </form>
       </div>
       <section className="stack">
@@ -177,21 +186,23 @@ export function Connections({ data, review }: View) {
                 <p className="sub">
                   Repository ID {target.repositoryId} ·{' '}
                   {data.access.some(
-                    (a) => a.repositoryId === target.repositoryId && a.repository === target.repository,
+                    (a) =>
+                      a.repositoryId === target.repositoryId && a.repository === target.repository,
                   )
                     ? 'Selected · read only (metadata, contents, Actions)'
                     : 'Access unavailable · sign in again'}
                 </p>
               </div>
               <button
+                type="button"
                 className="btn"
                 onClick={() =>
                   review(
                     { action: 'disconnect', repositoryId: target.repositoryId },
                     'Disconnect repository',
                     <p>
-                      Remove {target.repository} from shift setup? This does not uninstall the GitHub
-                      App.
+                      Remove {target.repository} from shift setup? This does not uninstall the
+                      GitHub App.
                     </p>,
                   )
                 }
@@ -202,6 +213,14 @@ export function Connections({ data, review }: View) {
             <details>
               <summary>Edit & test connection</summary>
               <Connect data={data} review={review} current={target} />
+              {!data.synthetic && (
+                <>
+                  <p className="sub">
+                    Runner target · verify these identifiers locally before pairing.
+                  </p>
+                  <code className="hashText">{JSON.stringify(target)}</code>
+                </>
+              )}
             </details>
           </article>
         ))}
@@ -215,16 +234,35 @@ export function Connections({ data, review }: View) {
               <h3 className="inline">
                 {runner.name} <Status value={runner.status} />
               </h3>
+              {data.pairingEnabled && runner.status !== 'revoked' && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() =>
+                    review(
+                      { action: 'rotate', runner: runner.id },
+                      'Rotate credential',
+                      <p>
+                        Invalidate the current credential for {runner.name} immediately and pair it
+                        again within five minutes. Finish or cancel its shifts first.
+                      </p>,
+                    )
+                  }
+                >
+                  Rotate credential
+                </button>
+              )}
               {runner.status !== 'revoked' && (
                 <button
+                  type="button"
                   className="btn"
                   onClick={() =>
                     review(
                       { action: 'revoke', runner: runner.id },
                       'Revoke runner',
                       <p>
-                        Revoke {runner.name} ({runner.id})? Work may be interrupted. A new pairing will
-                        be required to reconnect.
+                        Revoke {runner.name} ({runner.id})? Work may be interrupted. A new pairing
+                        will be required to reconnect.
                       </p>,
                     )
                   }
@@ -285,7 +323,9 @@ export function Settings({ data, review }: View) {
             Enter a valid IANA time zone, such as Europe/Paris.
           </p>
         )}
-        <button className="btn primary">Save settings</button>
+        <button type="submit" className="btn primary">
+          Save settings
+        </button>
       </form>
       <section className="box pad stack">
         <h2>Account & appearance</h2>

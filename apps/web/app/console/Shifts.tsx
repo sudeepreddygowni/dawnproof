@@ -1,16 +1,36 @@
 import { useState } from 'react';
 import { Empty, Facts } from '../ui';
-import { Budget, LimitsFields, Name, Status, active, limits, text, when, type View } from './shared';
+import {
+  Budget,
+  LimitsFields,
+  Name,
+  Status,
+  active,
+  limits,
+  text,
+  when,
+  type View,
+} from './shared';
 import { shiftWindow } from './timing';
 
 function NewShift({ data, review }: View) {
   const [scheduled, schedule] = useState(false);
   const [error, warn] = useState('');
   const online = data.runners.filter((r) => r.status === 'online');
-  if (!data.repositories.length || !online.length)
+  if (!data.monitoringEnabled)
     return (
       <p className="notice">
-        To start or schedule monitoring, you need a connected repository and an online runner.{' '}
+        Monitoring is disabled. Pairing alone does not authorize an execution window.
+      </p>
+    );
+  const authorized = data.repositories.filter((r) =>
+    data.access.some((a) => a.repositoryId === r.repositoryId && a.repository === r.repository),
+  );
+  if (!authorized.length || !online.length)
+    return (
+      <p className="notice">
+        To start or schedule monitoring, you need an authorized repository and an online runner.
+        Check runner connectivity and sign in again after changing access.{' '}
         <a href="#/connections">Open connections →</a>
       </p>
     );
@@ -29,7 +49,7 @@ function NewShift({ data, review }: View) {
         if ('error' in window) return warn(window.error);
         const { start, end } = window;
         const name = text(form, 'name');
-        const target = data.repositories.find((r) => r.repositoryId === Number(form.get('repository')));
+        const target = authorized.find((r) => r.repositoryId === Number(form.get('repository')));
         const runner = online.find((r) => r.id === form.get('runner'));
         if (!target || !runner) return warn('Choose an available repository and online runner.');
         review(
@@ -47,7 +67,8 @@ function NewShift({ data, review }: View) {
           title,
           <>
             <p>
-              Authorize read-only monitoring of {target.repository} on {target.branch} by {runner.name}?
+              Authorize read-only monitoring of {target.repository} on {target.branch} by{' '}
+              {runner.name}?
             </p>
             <Facts
               rows={[
@@ -60,7 +81,8 @@ function NewShift({ data, review }: View) {
             />
             <Budget value={options} />
             <p className="sub">
-              No repair, model calls, publication or merge. Keep the runner online during this window.
+              No repair, model calls, publication or merge. Keep the runner online during this
+              window.
             </p>
           </>,
         );
@@ -75,7 +97,7 @@ function NewShift({ data, review }: View) {
         <label>
           Repository
           <select required name="repository">
-            {data.repositories.map((r) => (
+            {authorized.map((r) => (
               <option key={r.repositoryId} value={r.repositoryId}>
                 {r.repository} · {r.branch}
               </option>
@@ -123,7 +145,9 @@ function NewShift({ data, review }: View) {
           {error}
         </p>
       )}
-      <button className="btn primary">{title}</button>
+      <button type="submit" className="btn primary">
+        {title}
+      </button>
     </form>
   );
 }
@@ -153,14 +177,15 @@ export function Shifts({ data, review }: View) {
                 </div>
                 {active(shift) && state !== 'stopping' && (
                   <button
+                    type="button"
                     className="btn"
                     onClick={() =>
                       review(
                         { action: 'cancel', shift: id },
                         title,
                         <p>
-                          {queued ? 'Cancel' : 'Request a stop for'} {name} on {target.repository}? A
-                          running shift may continue until the runner receives the request.
+                          {queued ? 'Cancel' : 'Request a stop for'} {name} on {target.repository}?
+                          A running shift may continue until the runner receives the request.
                         </p>,
                       )
                     }

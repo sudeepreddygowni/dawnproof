@@ -1,0 +1,3 @@
+# Hosted migrations
+
+The immutable v1 migration is [Stage 8 schema.sql](../../../runs/stage-08/schema.sql). For an empty dedicated database apply that first. For an existing v1 installation, verify those tables, columns, indexes and keys before applying v2. After backup, run [002-activation.sql](002-activation.sql) as the migration owner, then [permissions.sql](permissions.sql) after creating the application role. Never run migrations with the application role. These files are never executed by hosted requests. Roll back a failed transaction and investigate drift; do not drop tables. V2 is additive: roll back application code before restoring from a verified backup if needed.
