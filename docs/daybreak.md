@@ -2,11 +2,13 @@
 
 ## Two independent processes
 
+The original Daybreak demo boundary below still applies to public hash routes. [Stage 8](../runs/stage-08/operations.md) adds a separate protected Next control plane: the browser cannot open an engine ledger. The synthetic adapter uses its own disposable control database. The runner sends bounded receipts outbound; the public demo does not subscribe to them.
+
 On a persistent trusted POSIX host, Watchtower collects revision-bound observations. Omega controls native graph execution and synchronous checkpoints. The owner records effect intent, enforces budgets and retains unresolved decisions across runs. A deterministic fixture can exercise local verification. It is not a real Tirion invocation. An approved isolated runtime, containment including read access and descendant cleanup, an exact task and independent verification are still mandatory before any live repair. Never treat monitoring authorization as repair or publication authorization.
 
 The [night CLI](../src/night.ts) replays saved reports. The [reporter](../src/reporter.ts) produces `dawnproof.morning.v2`; `dashboard.json` intentionally lacks the timeline and heartbeats. The web adapter consumes the full report, not the incomplete dashboard subset. Replays require a free ledger; the [exclusive SQLite owner](../src/night-state.ts) and [terminal-only exports](../src/continuous.ts) do **not** provide a supported live read interface. Do not open SQLite in the web process, defeat the lock or add a background listener. Settings accepts a user-selected local JSON snapshot in memory, not a live connection. A future live feed would need a separate owner-published atomic projection and security review.
 
-On a separate static host, `apps/web` ships the frontend, its own lockfile, local OFL font and reviewed projections only. Hash routes work without rewrites. No provider credentials, Omega runtime, native worker, cloud database, execution endpoint or telemetry service is needed. Local state is the open tab plus a theme preference. No public control changes the engine. See [deployment instructions](../apps/web/README.md).
+The prerendered public root in `apps/web` ships the demo frontend, local OFL font and reviewed projections only. Hash routes work without rewrites. No provider credentials, Omega runtime, native worker, cloud database, execution endpoint or telemetry service is needed. Local state is the open tab plus a theme preference. No public control changes the engine. See [deployment instructions](../apps/web/README.md).
 
 ## Evidence promotion
 

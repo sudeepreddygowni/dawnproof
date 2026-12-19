@@ -1,5 +1,5 @@
 export default {
-  output: 'export',
+  serverExternalPackages: ['postgres'],
   devIndicators: false,
   images: { unoptimized: true },
   turbopack: { root: import.meta.dirname },

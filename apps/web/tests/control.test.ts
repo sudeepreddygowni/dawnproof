@@ -1,0 +1,209 @@
+import test, { type TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { GET, POST } from '../app/api/control/route.ts';
+import { GET as download } from '../app/api/report/[shift]/route.ts';
+import { POST as runner } from '../app/api/runner/route.ts';
+import { syntheticLogin } from '../lib/identity.ts';
+import { transaction } from '../lib/database.ts';
+import type { Snapshot } from '../lib/control.ts';
+
+const origin = 'http://127.0.0.1:3123';
+const target = {
+  repository: 'acme/widgets',
+  repositoryId: 42,
+  workflowId: 123,
+  branch: 'main',
+  project: 'acme_widgets',
+  organization: 'acme',
+};
+const limits = { zone: 'UTC', intervalMs: 60000, incidents: 10, apiRequests: 30 };
+const pulse = {
+  action: 'heartbeat',
+  version: '0.1.0',
+  synthetic: true,
+  active: null,
+  capabilities: {
+    monitoring: true,
+    omega: true,
+    scheduling: true,
+    sonar: false,
+    github: false,
+    tirion: false,
+    repair: false,
+    containment: false,
+  },
+};
+const request = (cookie = '', data?: unknown, headers = {}) =>
+  new Request(origin, {
+    headers: {
+      cookie,
+      origin,
+      host: new URL(origin).host,
+      'content-type': 'application/json',
+      ...headers,
+    },
+    ...(data === undefined ? {} : { body: JSON.stringify(data), method: 'POST' }),
+  });
+const get = async (cookie: string): Promise<Snapshot> => (await GET(request(cookie))).json();
+const send = (cookie: string, data: unknown) => POST(request(cookie, data));
+const agent = (credential: string, data: unknown) =>
+  runner(request('', data, { authorization: `Bearer ${credential}` }));
+const pair = (code: string) => agent('', { action: 'pair', synthetic: true, code });
+async function setup(t: TestContext) {
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'control-'));
+  const env = process.env;
+  process.env = {
+    NODE_ENV: 'test',
+    DAWNPROOF_SYNTHETIC: '1',
+    DAWNPROOF_TEST_DB: join(dir, 'control.sqlite'),
+    DAWNPROOF_ORIGIN: origin,
+  };
+  t.after(() => {
+    process.env = env;
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const login = async (who: string) =>
+    (await syntheticLogin(request(), who)).headers.get('set-cookie')!.split(';')[0];
+  const alice = await login('alice'),
+    bob = await login('bob');
+  const { code } = await (await send(alice, { action: 'pair', name: 'Desk' })).json();
+  assert.ok(code);
+  return { alice, bob, code };
+}
+async function online(t: TestContext) {
+  const { alice, bob, code } = await setup(t);
+  const { runner, credential } = await (await pair(code)).json();
+  const ping = (data: unknown) => agent(credential, data);
+  assert.equal((await ping(pulse)).status, 200);
+  assert.equal((await send(alice, { action: 'connect', target })).status, 200);
+  const start = Date.now();
+  const action = {
+    action: 'start',
+    start,
+    end: start + 600000,
+    runner,
+    key: randomUUID(),
+    policy: 'monitor',
+    repositoryId: 42,
+    name: 'Shift',
+    limits,
+  };
+  return { alice, bob, runner, credential, ping, action };
+}
+
+test('tenant ownership, provider identity, Sonar project and origin are server-enforced', async (t) => {
+  const { alice, bob, action, runner } = await online(t);
+  assert.equal((await GET(request())).status, 401);
+  assert.equal((await POST(request(alice, action, { origin: 'https://other.invalid' }))).status, 403);
+  for (const patch of [
+    { repositoryId: 43 },
+    { branch: 'other' },
+    { workflowId: 2 },
+    { project: 'unrelated' },
+    { organization: 'wrong' },
+    { project: 'https://other.invalid' },
+  ]) {
+    assert.ok((await send(alice, { action: 'connect', target: { ...target, ...patch } })).status >= 400);
+  }
+  assert.equal((await get(bob)).repositories.length, 0);
+  assert.equal((await send(bob, { action: 'revoke', runner })).status, 404);
+  assert.equal((await send(bob, { action: 'connect', target })).status, 200);
+  assert.equal((await send(bob, action)).status, 404);
+  for (const patch of [
+    { policy: 'repair' },
+    { command: 'ignored' },
+    { limits: { ...limits, repairs: 1 } },
+    { limits: { ...limits, zone: 'unknown' } },
+    { limits: { ...limits, apiRequests: 361 } },
+    { end: action.start + 22_000_000 },
+  ])
+    assert.equal((await send(alice, { ...action, ...patch })).status, 400);
+  assert.equal((await get(alice)).shifts.length, 0);
+});
+
+test('pairing is single use, hash only, expiring; revoked bearer cannot report or acquire work', async (t) => {
+  const { alice, code } = await setup(t);
+  const [a, b] = await Promise.all([pair(code), pair(code)]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 401]);
+  const { credential, runner } = await (a.ok ? a : b).json();
+  for (const data of [await get(alice), await transaction((db) => db('SELECT * FROM runners'))]) {
+    assert.ok(!JSON.stringify(data).includes(code) && !JSON.stringify(data).includes(credential));
+  }
+  assert.equal(
+    (await agent(credential, { ...pulse, capabilities: { ...pulse.capabilities, repair: true } }))
+      .status,
+    400,
+  );
+  assert.equal((await send(alice, { action: 'revoke', runner })).status, 200);
+  assert.equal((await agent(credential, pulse)).status, 401);
+  const expired = await (await send(alice, { action: 'pair', name: 'Expired' })).json();
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now + 300001);
+  assert.equal((await pair(expired.code)).status, 401);
+});
+
+test('durable leases, replay limits, exact request key, owner-only cancellation and stale execution quarantine', async (t) => {
+  const { alice, bob, ping, action } = await online(t);
+  const { id } = await (await send(alice, action)).json();
+  assert.equal((await (await send(alice, action)).json()).id, id);
+  assert.equal((await send(alice, { ...action, name: 'changed' })).status, 409);
+  assert.equal((await send(alice, { ...action, key: randomUUID() })).status, 409);
+  assert.equal((await send(bob, { action: 'cancel', shift: id })).status, 404);
+  const claim = async () => (await (await ping(pulse)).json()).command;
+  const first = await claim();
+  assert.equal(first.id, id);
+  assert.equal(await claim(), null);
+  const ack = (lease: string) => ping({ action: 'ack', id, lease });
+  let now = Date.now() + 61000;
+  t.mock.method(Date, 'now', () => now);
+  assert.equal((await get(alice)).runners[0].status, 'stale');
+  const second = await claim();
+  assert.notEqual(first.lease, second.lease);
+  assert.equal((await ack(first.lease)).status, 409);
+  assert.equal((await ack(second.lease)).status, 200);
+  assert.equal((await ack(second.lease)).status, 409);
+  assert.equal((await ping({ action: 'finish', id, lease: second.lease, report: {} })).status, 422);
+  assert.equal((await send(alice, { action: 'cancel', shift: id })).status, 200);
+  assert.equal(
+    (await (await ping({ ...pulse, active: { id, lease: second.lease, stage: 'running' } })).json())
+      .stop,
+    true,
+  );
+  now += 121000;
+  const snapshot = await get(alice);
+  assert.equal(snapshot.runners[0].status, 'offline');
+  assert.equal(snapshot.shifts[0].state, 'interrupted');
+  assert.equal(snapshot.shifts[0].report, null);
+  assert.equal(await claim(), null);
+  assert.equal((await download(request(bob), { params: Promise.resolve({ shift: id }) })).status, 404);
+});
+
+test('scheduled cancellation and expiry never dispatch', async (t) => {
+  const { alice, ping, action } = await online(t);
+  const planned = { ...action, action: 'schedule', start: Date.now() + 60000 };
+  const { id } = await (await send(alice, planned)).json();
+  assert.equal((await (await ping(pulse)).json()).command, null);
+  assert.equal((await send(alice, { action: 'cancel', shift: id })).status, 200);
+  assert.equal((await send(alice, { ...planned, key: randomUUID() })).status, 200);
+  t.mock.method(Date, 'now', () => planned.end);
+  assert.equal((await (await ping(pulse)).json()).command, null);
+  assert.deepEqual((await get(alice)).shifts.map((s) => s.state).sort(), ['cancelled', 'expired']);
+});
+
+test('abrupt exit rolls back partial report writes but preserves committed execution intent', async (t) => {
+  const { alice, ping, action } = await online(t);
+  const { id } = await (await send(alice, action)).json();
+  const { command } = await (await ping(pulse)).json();
+  assert.equal((await ping({ action: 'ack', id, lease: command.lease })).status, 200);
+  const child = spawnSync(process.execPath, ['tests/crash-control.ts'], { env: process.env });
+  assert.equal(child.status, 73, child.stderr.toString());
+  const [shift] = (await get(alice)).shifts;
+  assert.equal(shift.state, 'running');
+  assert.equal(shift.report, null);
+  assert.equal((await (await ping(pulse)).json()).command, null);
+});

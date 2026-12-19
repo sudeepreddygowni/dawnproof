@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Link from 'next/link';
 import {
   collected,
   duration,
@@ -51,9 +52,12 @@ export function Settings({
       <section className="box pad stack">
         <h2>Local workspace</h2>
         <p>
-          Live feed unavailable. The engine holds an exclusive ledger lock and exports files at
-          termination. Open a saved Morning Report in this tab instead. Nothing is uploaded or saved to
-          browser storage.
+          Open a saved Morning Report in this tab. The demo never uploads or stores your report. To
+          monitor your own repository, use the separate{' '}
+          <Link href="/console" prefetch={false}>
+            private workspace
+          </Link>
+          .
         </p>
         <label className="stack">
           Local JSON snapshot · up to 2 MB

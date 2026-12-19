@@ -1,0 +1,378 @@
+import { createHash, randomBytes } from 'node:crypto';
+import * as oauth from 'oauth4webapi';
+import { z } from 'zod';
+import type { Access, Target } from './control.ts';
+import { origin, synthetic, transaction } from './database.ts';
+import { Problem } from './errors.ts';
+
+export type Identity = {
+  owner: string;
+  user: string;
+  access: Access[];
+  installUrl: string | null;
+};
+
+const github = {
+  issuer: 'https://github.com',
+  authorization_endpoint: 'https://github.com/login/oauth/authorize',
+  token_endpoint: 'https://github.com/login/oauth/access_token',
+};
+const session = '__Host-dawnproof';
+const pending = '__Host-dawnproof-oauth';
+// No access or refresh token survives the callback. Sign in again after changing installations
+// or permissions; a previously granted admin selection can remain visible for this lifetime.
+const lifetime = 30 * 60;
+const challengeLifetime = 10 * 60;
+const id = z.int().positive();
+const login = z.string().regex(/^[a-z\d][a-z\d-]{0,38}$/i);
+const repository = z
+  .string()
+  .regex(/^[a-z\d][a-z\d-]{0,38}\/[a-z\d_.-]{1,100}$/i)
+  .refine((value) => !['.', '..'].includes(value.split('/')[1]));
+const branch = z
+  .string()
+  .regex(/^[a-z\d_][a-z\d_./-]{0,254}$/i)
+  .refine((value) => !/\.\.|\/\.|\/\/|[./]$/.test(value));
+const access = z.object({
+  repository,
+  repositoryId: id,
+  installation: id,
+  branch,
+});
+const snapshot = z.object({ user: login, access: z.array(access).max(100) });
+const fixture = {
+  repository: 'acme/widgets',
+  repositoryId: 42,
+  installation: 1,
+  branch: 'main',
+};
+
+function config() {
+  const client_id = process.env.DAWNPROOF_GITHUB_CLIENT_ID;
+  const secret = process.env.DAWNPROOF_GITHUB_CLIENT_SECRET;
+  const slug = process.env.DAWNPROOF_GITHUB_APP_SLUG;
+  const appId = Number(process.env.DAWNPROOF_GITHUB_APP_ID);
+  if (
+    synthetic() ||
+    !client_id ||
+    !secret ||
+    !slug ||
+    !/^[a-z0-9][a-z0-9-]{0,99}$/.test(slug) ||
+    !id.safeParse(appId).success ||
+    !/^postgres(ql)?:\/\//.test(process.env.DATABASE_URL ?? '')
+  ) {
+    throw new Problem(503, 'GitHub sign-in is not configured.');
+  }
+  return {
+    client: { client_id },
+    secret,
+    appId,
+    callback: `${origin()}/api/auth/callback`,
+    installUrl: `https://github.com/apps/${slug}/installations/new`,
+  };
+}
+
+export function loginMode() {
+  try {
+    if (synthetic()) return 'synthetic';
+    config();
+    return 'github';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+function cookie(name: string, value = '', maxAge = 0) {
+  return `${name}=${value}; Path=/; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=Lax`;
+}
+
+function digest(header: string, name: string) {
+  const entries = header
+    .split(';')
+    .map((s) => s.trim())
+    .filter((s) => s.startsWith(`${name}=`));
+  const value = entries[0]?.slice(name.length + 1);
+  if (entries.length !== 1 || !/^[\w-]{43}$/.test(value)) return null;
+  return createHash('sha256').update(value).digest('hex');
+}
+
+async function issue(request: Request, owner: string, payload: object, to: string) {
+  const name = owner === 'oauth' ? pending : session;
+  const seconds = name === session ? lifetime : challengeLifetime;
+  const key = randomBytes(32).toString('base64url');
+  const old = digest(request.headers.get('cookie') ?? '', name);
+  await transaction(async (db) => {
+    await db('DELETE FROM sessions WHERE expires <= $1 OR digest = $2', [Date.now(), old]);
+    await db('INSERT INTO sessions (digest, owner, expires, payload) VALUES ($1, $2, $3, $4)', [
+      createHash('sha256').update(key).digest('hex'),
+      owner,
+      Date.now() + seconds * 1000,
+      JSON.stringify(payload),
+    ]);
+  });
+  return new Response(null, {
+    status: 303,
+    headers: {
+      Location: to,
+      'Set-Cookie': cookie(name, key, seconds),
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+    },
+  });
+}
+
+export async function identify(cookieHeader: string): Promise<Identity> {
+  const key = digest(cookieHeader, session);
+  const denied = new Problem(401, 'Sign in to continue.');
+  const mode = loginMode();
+  if (!key || mode === 'unavailable') throw denied;
+  const [row] = await transaction((db) =>
+    db('SELECT owner, payload FROM sessions WHERE digest = $1 AND expires > $2', [key, Date.now()]),
+  );
+  if (typeof row?.owner !== 'string' || typeof row.payload !== 'string') throw denied;
+  try {
+    const { user, access } = snapshot.parse(JSON.parse(row.payload));
+    if (
+      mode === 'synthetic'
+        ? row.owner !== `synthetic:${user}` || !['alice', 'bob'].includes(user)
+        : !/^github:[1-9]\d*$/.test(row.owner)
+    )
+      throw denied;
+    return {
+      owner: row.owner,
+      user,
+      access,
+      installUrl: mode === 'github' ? config().installUrl : null,
+    };
+  } catch {
+    throw denied;
+  }
+}
+
+export async function signOut(request: Request) {
+  const header = request.headers.get('cookie') ?? '';
+  await transaction((db) =>
+    db('DELETE FROM sessions WHERE digest = $1 OR digest = $2', [
+      digest(header, session),
+      digest(header, pending),
+    ]),
+  );
+  const response = Response.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
+  response.headers.append('Set-Cookie', cookie(session));
+  response.headers.append('Set-Cookie', cookie(pending));
+  return response;
+}
+
+export async function syntheticLogin(request: Request, user: string) {
+  if (!synthetic() || !['alice', 'bob'].includes(user)) throw new Problem(403, 'Sign-in unavailable.');
+  return issue(request, `synthetic:${user}`, { user, access: [fixture] }, `${origin()}/console`);
+}
+
+// Limit decompressed bytes even for chunked responses. Never follow API redirects, links or
+// pagination URLs; a moved repository requires an explicit new selection.
+export async function bounded(response: Response, limit: number, service = 'GitHub') {
+  if (!response.body || response.status !== 200) {
+    await response.body?.cancel();
+    throw new Problem(502, `${service} could not confirm access. Check the selection and retry.`);
+  }
+  const chunks: Uint8Array[] = [];
+  const reader = response.body.getReader();
+  for (;;) {
+    const part = await reader.read();
+    if (part.done) break;
+    limit -= part.value.byteLength;
+    if (limit < 0) {
+      await reader.cancel();
+      throw new Problem(502, `${service} response exceeded the size limit.`);
+    }
+    chunks.push(part.value);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+async function get(path: string, signal: AbortSignal, token?: string): Promise<unknown> {
+  const response = await fetch(`https://api.github.com${path}`, {
+    method: 'GET',
+    signal,
+    redirect: 'error',
+    cache: 'no-store',
+    headers: {
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      'User-Agent': 'Dawnproof',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+  return JSON.parse(await bounded(response, 1_500_000));
+}
+
+const installation = z.object({
+  id,
+  app_id: id,
+  repository_selection: z.literal('selected'),
+  suspended_at: z.null(),
+});
+const publicRepo = z.object({
+  id,
+  full_name: repository,
+  private: z.literal(false),
+  visibility: z.literal('public'),
+});
+const candidate = publicRepo.extend({
+  owner: z.object({ id }),
+  default_branch: branch,
+  permissions: z.object({ admin: z.boolean() }).optional(),
+});
+
+async function selection(token: string, appId: number, signal: AbortSignal) {
+  const user = z.object({ id, login }).parse(await get('/user', signal, token));
+  const list = z
+    .object({ installations: z.array(z.unknown()).max(100) })
+    .parse(await get('/user/installations?per_page=100', signal, token));
+  const access: Access[] = [];
+  let remaining = 10;
+  for (const item of list.installations) {
+    const parsed = installation.safeParse(item);
+    if (!parsed.success || parsed.data.app_id !== appId) continue;
+    if (!remaining-- || access.length >= 100) break;
+    const installationId = parsed.data.id;
+    const page = await get(
+      `/user/installations/${installationId}/repositories?per_page=100`,
+      signal,
+      token,
+    );
+    const { repositories } = z.object({ repositories: z.array(z.unknown()).max(100) }).parse(page);
+    for (const value of repositories) {
+      const repo = candidate.safeParse(value);
+      if (!repo.success || (repo.data.owner.id !== user.id && !repo.data.permissions?.admin)) continue;
+      access.push({
+        repository: repo.data.full_name,
+        repositoryId: repo.data.id,
+        installation: installationId,
+        branch: repo.data.default_branch,
+      });
+      if (access.length >= 100) break;
+    }
+  }
+  return { owner: `github:${user.id}`, user: user.login, access };
+}
+
+export async function authorization() {
+  const { client, callback } = config();
+  const state = oauth.generateRandomState();
+  const verifier = oauth.generateRandomCodeVerifier();
+  const url = new URL(github.authorization_endpoint);
+  url.search = new URLSearchParams({
+    client_id: client.client_id,
+    response_type: 'code',
+    redirect_uri: callback,
+    state,
+    code_challenge_method: 'S256',
+    code_challenge: await oauth.calculatePKCECodeChallenge(verifier),
+  }).toString();
+  return { url, challenge: { state, verifier } };
+}
+
+export async function startGitHub(request: Request) {
+  const { url, challenge } = await authorization();
+  return issue(request, 'oauth', challenge, url.href);
+}
+
+const challenge = z.object({
+  state: z.string().min(32),
+  verifier: z.string().min(43),
+});
+
+export async function exchange(params: URLSearchParams, expected: z.infer<typeof challenge>) {
+  const { client, secret, callback, appId } = config();
+  const validated = oauth.validateAuthResponse(github, client, params, expected.state);
+  const signal = AbortSignal.timeout(15_000);
+  const response = await oauth.authorizationCodeGrantRequest(
+    github,
+    client,
+    oauth.ClientSecretPost(secret),
+    validated,
+    callback,
+    expected.verifier,
+    {
+      signal,
+      [oauth.customFetch]: async (url, init) => {
+        const result = await fetch(url, {
+          ...init,
+          redirect: 'error',
+          cache: 'no-store',
+        });
+        return new Response(await bounded(result, 32_768), {
+          headers: result.headers,
+        });
+      },
+    },
+  );
+  const token = await oauth.processAuthorizationCodeResponse(github, client, response);
+  if (token.token_type !== 'bearer' || token.scope) throw new Problem(403, 'Unexpected token grant.');
+  return selection(token.access_token, appId, signal);
+}
+
+export async function finishGitHub(request: Request) {
+  const key = digest(request.headers.get('cookie') ?? '', pending);
+  if (!key || loginMode() !== 'github') throw new Problem(403, 'Start sign-in again.');
+  const [row] = await transaction((db) =>
+    db("DELETE FROM sessions WHERE digest = $1 AND owner = 'oauth' AND expires > $2 RETURNING payload", [
+      key,
+      Date.now(),
+    ]),
+  );
+  if (typeof row?.payload !== 'string') throw new Problem(403, 'Start sign-in again.');
+  const expected = challenge.parse(JSON.parse(row.payload));
+  const { owner, ...profile } = await exchange(new URL(request.url).searchParams, expected);
+  const response = await issue(request, owner, profile, `${origin()}/console`);
+  response.headers.append('Set-Cookie', cookie(pending));
+  return response;
+}
+
+export async function verifyTarget(identity: Identity, target: Target): Promise<void> {
+  const denied = new Problem(403, 'Select an authorized public repository, branch and active workflow.');
+  const allowed = identity.access.some(
+    (item) =>
+      item.repositoryId === target.repositoryId &&
+      item.repository === target.repository &&
+      access.safeParse(item).success,
+  );
+  if (!allowed || !branch.safeParse(target.branch).success || !id.safeParse(target.workflowId).success) {
+    throw denied;
+  }
+  if (synthetic()) {
+    if (
+      identity.owner !== `synthetic:${identity.user}` ||
+      !['alice', 'bob'].includes(identity.user) ||
+      target.repository !== fixture.repository ||
+      target.repositoryId !== fixture.repositoryId ||
+      target.branch !== fixture.branch ||
+      target.workflowId !== 123 ||
+      target.project !== 'acme_widgets' ||
+      target.organization !== 'acme'
+    )
+      throw denied;
+    return;
+  }
+  if (loginMode() !== 'github' || !/^github:[1-9]\d*$/.test(identity.owner)) throw denied;
+  const path = `/repos/${target.repository}`;
+  const signal = AbortSignal.timeout(10_000);
+  const repo = publicRepo.safeParse(await get(path, signal));
+  if (
+    !repo.success ||
+    repo.data.id !== target.repositoryId ||
+    repo.data.full_name !== target.repository
+  ) {
+    throw denied;
+  }
+  const ref = await get(`${path}/branches/${encodeURIComponent(target.branch)}`, signal);
+  if (!z.object({ name: z.literal(target.branch) }).safeParse(ref).success) throw denied;
+  const workflow = await get(`${path}/actions/workflows/${target.workflowId}`, signal);
+  if (
+    !z.object({ id: z.literal(target.workflowId), state: z.literal('active') }).safeParse(workflow)
+      .success
+  ) {
+    throw denied;
+  }
+}

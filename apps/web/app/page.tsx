@@ -8,15 +8,15 @@ import {
   FileText,
   LayoutDashboard,
   Menu,
-  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
   Settings2,
   ShieldCheck,
-  Sun,
   TriangleAlert,
 } from 'lucide-react';
+import Link from 'next/link';
+import { Theme } from './console/Theme';
 import { catalog } from '../lib/catalog';
 import { collected, source, stale, stamp, type Finding, type Report } from '../lib/evidence';
 import { Overview, Shifts, type ViewProps } from './overview';
@@ -102,40 +102,6 @@ function Freshness({ report: r }: { report: Report }) {
     </span>
   );
 }
-function Theme() {
-  const [light, set] = useState(false);
-  useEffect(() => {
-    try {
-      if (localStorage.getItem('dawnproof.theme') === 'light')
-        queueMicrotask(() => {
-          document.documentElement.dataset.theme = 'light';
-          set(true);
-        });
-    } catch {
-      /* Storage is optional. */
-    }
-  }, []);
-  function toggle() {
-    const theme = light ? 'dark' : 'light';
-    document.documentElement.dataset.theme = theme;
-    set(!light);
-    try {
-      localStorage.setItem('dawnproof.theme', theme);
-    } catch {
-      /* Session only. */
-    }
-  }
-  return (
-    <button
-      className="icon"
-      title="Switch theme"
-      aria-label={`Switch to ${light ? 'dark' : 'light'} theme`}
-      onClick={toggle}
-    >
-      {light ? <Moon size={19} /> : <Sun size={19} />}
-    </button>
-  );
-}
 export default function Home() {
   const key = useSyncExternalStore(
     subscribe,
@@ -215,6 +181,9 @@ export default function Home() {
               <a className="desktop" href="#/docs">
                 Documentation
               </a>
+              <Link className="desktop" href="/console" prefetch={false}>
+                Sign in
+              </Link>
             </>
           ) : (
             <button
@@ -331,6 +300,11 @@ export default function Home() {
             />
           )}
           <Navigation page={page} query={query} close={close} />
+          {modal === 'Navigation' && (
+            <Link className="btn" href="/console" prefetch={false}>
+              Connect your repository
+            </Link>
+          )}
         </Dialog>
       )}
       {item && <Detail item={item} report={report} close={close} />}

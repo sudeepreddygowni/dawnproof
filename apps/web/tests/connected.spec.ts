@@ -1,0 +1,193 @@
+import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import type { Snapshot } from '../lib/control';
+
+const origin = 'http://127.0.0.1:3123';
+const view = async (page: Page): Promise<Snapshot> =>
+  (await page.request.get(`${origin}/api/control`)).json();
+async function confirm(page: Page, name: string) {
+  await page.getByRole('button', { name, exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+}
+async function check(page: Page, name: string) {
+  await page.evaluate(() => document.fonts.ready);
+  expect
+    .soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name)
+    .toBeLessThanOrEqual(0);
+  const result = await new AxeBuilder({ page }).analyze();
+  expect
+    .soft(
+      result.violations.map((v) => [v.id, v.nodes.slice(0, 3).map((n) => n.target)]),
+      name,
+    )
+    .toEqual([]);
+  if (process.env.DAWNPROOF_STAGE8_CAPTURE === '1')
+    await page.screenshot({ path: `../../runs/stage-08/screenshots/${name}.png`, fullPage: true });
+}
+
+test('private synthetic workspace → paired CLI → native Omega → persistent evidence and tenant rejection', async ({
+  page,
+}) => {
+  test.skip(
+    process.env.DAWNPROOF_CONNECTED_QA !== '1',
+    'Requires root build and isolated loopback test server',
+  );
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.name));
+  await page.goto(`${origin}/console`);
+  await expect(page).toHaveURL(`${origin}/login`);
+  await page.getByRole('button', { name: 'Sign in as Alice' }).click();
+  await expect(page.getByText('Synthetic workspace', { exact: true })).toBeVisible({ timeout: 15000 });
+  const { workspace } = await view(page);
+  await page.getByRole('link', { name: 'Connections', exact: true }).click();
+  await confirm(page, 'Connect repository');
+  await expect(page.getByText('acme/widgets · main', { exact: true })).toBeVisible();
+  await page.getByLabel('Runner name').fill('Lab');
+  await confirm(page, 'Generate pairing code');
+  const code = await page.locator('code.pairingCode').innerText();
+  await page.getByRole('button', { name: 'Dismiss code' }).click();
+  const child = spawn(process.execPath, ['dist/src/runner.js', origin, workspace, 'synthetic'], {
+    cwd: resolve('../..'),
+    stdio: ['pipe', 'ignore', 'inherit'],
+    env: { NODE_ENV: 'test', PATH: process.env.PATH, HOME: process.env.HOME },
+  });
+  child.stdin.end(code);
+  try {
+    await expect
+      .poll(async () => (await view(page)).runners[0].status, { timeout: 20000 })
+      .toBe('online');
+    await page.getByRole('button', { name: 'Refresh workspace' }).click();
+    await expect(page.getByText('online', { exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Night shifts' }).click();
+    await page.getByLabel('Shift name').fill('Test patrol');
+    await confirm(page, 'Start shift');
+    await expect
+      .poll(async () => (await view(page)).shifts[0]?.state, { timeout: 25000 })
+      .toBe('completed');
+    const snapshot = await view(page);
+    const shift = snapshot.shifts[0];
+    expect(shift.report!.omega.checkpoints).toBeGreaterThan(0);
+    expect(shift.report!.activity.completed).toBe(1);
+    expect(shift.report!.activity.attempts).toBe(0);
+    expect(snapshot.incidents).toHaveLength(1);
+    console.log(
+      'Native synthetic metrics',
+      shift.report!.activity,
+      'checkpoints',
+      shift.report!.omega.checkpoints,
+    );
+    await page.reload();
+    await page.getByRole('link', { name: 'Incidents', exact: true }).click();
+    await page.getByText('Incident evidence').click();
+    await expect(page.getByText(/workflow:123:run:/)).toBeVisible();
+    await confirm(page, 'Acknowledge');
+    await expect.poll(async () => (await view(page)).incidents[0].acknowledged).not.toBeNull();
+    expect((await view(page)).incidents[0].final).toBe(snapshot.incidents[0].final);
+    await page.getByRole('link', { name: 'Morning Reports' }).click();
+    await expect(page.getByRole('heading', { name: 'Test patrol' })).toBeVisible();
+    for (const format of ['JSON', 'Markdown']) {
+      const wait = page.waitForEvent('download');
+      await page.getByRole('link', { name: format, exact: true }).click();
+      const body = await readFile(await (await wait).path(), 'utf8');
+      expect(body.includes(code)).toBe(false);
+      expect(body).toContain('Synthetic');
+      expect(body).toContain(shift.id);
+    }
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const section of [
+        'reports',
+        'dashboard',
+        'connections',
+        'shifts',
+        'incidents',
+        'settings',
+        'candidates',
+      ]) {
+        await page.goto(`${origin}/console#/${section}`);
+        await expect(page.locator('main h1')).toHaveText(
+          ({ reports: 'Morning Reports', shifts: 'Night shifts' } as Record<string, string>)[section] ??
+            section[0].toUpperCase() + section.slice(1),
+        );
+        await check(page, `${section}-${width}`);
+      }
+    }
+    // A separate synthetic protocol client loses its lease by explicit owner revocation after ACK.
+    const action = async (data: object) => {
+      const response = await page.request.post(`${origin}/api/control`, { headers: { origin }, data });
+      expect(response.ok()).toBeTruthy();
+      return response.json();
+    };
+    const temporary = await action({ action: 'pair', name: 'Disconnect test' });
+    const send = async (data: object, bearer = '') => {
+      const response = await page.request.post(`${origin}/api/runner`, {
+        headers: { authorization: `Bearer ${bearer}` },
+        data,
+      });
+      expect(response.ok()).toBeTruthy();
+      return response.json();
+    };
+    const paired = await send({ action: 'pair', code: temporary.code, synthetic: true });
+    const heartbeat = {
+      action: 'heartbeat',
+      version: '0.1.0',
+      synthetic: true,
+      active: null,
+      capabilities: {
+        monitoring: true,
+        scheduling: true,
+        github: false,
+        sonar: false,
+        omega: true,
+        tirion: false,
+        repair: false,
+        containment: false,
+      },
+    };
+    await send(heartbeat, paired.credential);
+    const now = Date.now();
+    const { id } = await action({
+      action: 'start',
+      name: 'Interruption',
+      key: crypto.randomUUID(),
+      runner: paired.runner,
+      repositoryId: 42,
+      start: now,
+      end: now + 60000,
+      limits: shift.limits,
+      policy: 'monitor',
+    });
+    const { command } = await send(heartbeat, paired.credential);
+    await send({ action: 'ack', id, lease: command.lease }, paired.credential);
+    await action({ action: 'revoke', runner: paired.runner });
+    await page.goto(`${origin}/console#/shifts`);
+    await page.getByRole('button', { name: 'Refresh workspace' }).click();
+    await expect(page.getByText(/Monitoring was interrupted/)).toBeVisible();
+    expect((await view(page)).shifts.find((s) => s.id === id)?.report).toBeNull();
+    await page.goto(`${origin}/console#/candidates`);
+    await page.route(
+      '**/api/control',
+      (r) => r.fulfill({ status: 503, json: { error: 'Temporary outage' } }),
+      { times: 1 },
+    );
+    await page.getByRole('button', { name: 'Refresh workspace' }).click();
+    await expect(page.locator('main [role=alert]')).toContainText('Temporary outage');
+    await page.getByRole('button', { name: 'Retry' }).click();
+    await expect(page.getByText('No repair candidates')).toBeVisible();
+    await confirm(page, 'Sign out');
+    await page.getByRole('button', { name: 'Sign in as Bob' }).click();
+    await expect(page.getByText('Synthetic workspace', { exact: true })).toBeVisible();
+    const bob = await view(page);
+    expect([bob.shifts, bob.repositories, bob.incidents, bob.runners]).toEqual([[], [], [], []]);
+    for (const format of ['json', 'markdown'])
+      expect(
+        (await page.request.get(`${origin}/api/report/${shift.id}?format=${format}`)).status(),
+      ).toBe(404);
+    expect(errors).toEqual([]);
+  } finally {
+    if (child.exitCode === null) child.kill('SIGTERM');
+  }
+});

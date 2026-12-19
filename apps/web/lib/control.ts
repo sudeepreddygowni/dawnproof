@@ -1,0 +1,128 @@
+// Public DTOs only. No session, pairing, lease or runner secrets in snapshots.
+export type Target = {
+  repository: string;
+  repositoryId: number;
+  branch: string;
+  workflowId: number;
+  project: string;
+  organization: string;
+};
+export type Access = { repository: string; repositoryId: number; installation: number; branch: string };
+export type Limits = { intervalMs: number; incidents: number; apiRequests: number; zone: string };
+export type Runner = {
+  id: string;
+  name: string;
+  version: string | null;
+  lastSeen: number | null;
+  expires: number;
+  status: 'connecting' | 'online' | 'stale' | 'offline' | 'revoked' | 'degraded';
+  capabilities: Record<string, boolean>;
+};
+export type Incident = {
+  id: string;
+  source: 'github' | 'sonar';
+  title: string;
+  severity: string | null;
+  reference: string | null;
+  originalRevision: string;
+  discovered: string;
+  lastSeen: string;
+  final: string;
+  action: string;
+  diagnosis: string | null;
+  prior: boolean;
+  noLongerObserved: boolean;
+  acknowledged: number | null;
+  shift: string;
+  repository: string;
+  branch: string;
+};
+export type Observation = {
+  head: string | null;
+  completed: string | null;
+  ci: { run: number | null; status: string; reason: string | null; sha: string | null } | null;
+  sonar: {
+    analysis: string | null;
+    analyzed: string | null;
+    revision: string | null;
+    status: string;
+    reason: string | null;
+    gate: string | null;
+    metrics: Record<string, number | null>;
+  } | null;
+};
+export type Summary = {
+  incidents?: Pick<Incident, 'id' | 'title' | 'final' | 'action'>[];
+  run: {
+    id: string;
+    started: string;
+    finished: string;
+    status: string;
+    stoppedBy: string;
+    elapsedMs: number;
+  };
+  timing: {
+    observedActiveMs: number | null;
+    samples: number;
+    interruptions: { at: string; reason: string }[];
+  };
+  activity: Record<string, number>;
+  omega: { workflows: string[]; checkpoints: number; resumes: number; recovered: number };
+  observations: Observation[];
+  timeline: { at: string; kind: string; ref: string | null }[];
+};
+export type Shift = {
+  id: string;
+  name: string;
+  runner: string;
+  target: Target;
+  start: number;
+  end: number;
+  limits: Limits;
+  state:
+    | 'queued'
+    | 'leased'
+    | 'running'
+    | 'stopping'
+    | 'cancelled'
+    | 'expired'
+    | 'interrupted'
+    | 'completed'
+    | 'stopped'
+    | 'failed';
+  events: { at: number; kind: string }[];
+  report: Summary | null;
+};
+export type Snapshot = {
+  workspace: string;
+  name: string;
+  user: string;
+  synthetic: boolean;
+  defaults: Limits;
+  access: Access[];
+  repositories: Target[];
+  runners: Runner[];
+  shifts: Shift[];
+  incidents: Incident[];
+  installUrl: string | null;
+  refreshed: number;
+};
+export type Action =
+  | { action: 'settings'; name: string; defaults: Limits }
+  | { action: 'connect'; target: Target }
+  | { action: 'disconnect'; repositoryId: number }
+  | { action: 'pair'; name: string }
+  | { action: 'revoke'; runner: string }
+  | {
+      action: 'start' | 'schedule';
+      repositoryId: number;
+      runner: string;
+      name: string;
+      start: number;
+      end: number;
+      limits: Limits;
+      policy: 'monitor';
+      key: string;
+    }
+  | { action: 'cancel'; shift: string }
+  | { action: 'acknowledge'; incident: string };

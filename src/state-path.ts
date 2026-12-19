@@ -101,16 +101,20 @@ function identity(root: string) {
   return createHash('sha256').update(JSON.stringify(ids)).digest('hex') + '\n';
 }
 
-// Test and simulated repair workspaces never touch a production root. Production
-// requires BOTH an operator-created checkout guard and an exact external pin.
+// Connected monitors and test workspaces never touch a production root. Legacy
+// external state still requires BOTH a checkout guard and an exact pin.
+export const connectedNamespace = (name: string) => /^connected-[a-f0-9]{64}$/.test(name);
+
 export function stateDirectory(namespace = 'fixture'): string {
   const test = /^test-[a-f0-9-]{36}$/.test(namespace);
-  if (!test && !Object.hasOwn(ledgers, namespace)) throw new Error('Invalid state namespace');
-  const configured = test ? undefined : process.env.DAWNPROOF_STATE_ROOT;
+  const connected = connectedNamespace(namespace);
+  const isolated = test || connected;
+  if (!isolated && !Object.hasOwn(ledgers, namespace)) throw new Error('Invalid state namespace');
+  const configured = isolated ? undefined : process.env.DAWNPROOF_STATE_ROOT;
   const local = localRoot(configured === undefined);
   const lock = join(local, guard);
   let root = local;
-  if (!test && (configured !== undefined || lstatSync(lock, { throwIfNoEntry: false }))) {
+  if (!isolated && (configured !== undefined || lstatSync(lock, { throwIfNoEntry: false }))) {
     if (configured === undefined) throw new Error('Missing external state root');
     directory(lock);
     const pin = join(lock, 'pin');
@@ -126,6 +130,13 @@ export function stateDirectory(namespace = 'fixture'): string {
   // create a journal the cold pin records as absent.
   if (root !== local && namespace === 'repair') {
     for (const name of optionalRepair) file(join(path, name));
+  }
+  if (connected) {
+    // Set private creation modes without changing a multi-tenant process's umask.
+    for (const name of ledgers.night) {
+      const ledger = join(path, name);
+      if (!lstatSync(ledger, { throwIfNoEntry: false })) closeSync(openSync(ledger, 'wx', 0o600));
+    }
   }
   checkFiles(path, test);
   return path;

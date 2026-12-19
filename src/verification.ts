@@ -1,3 +1,4 @@
+import type { Target } from './connected.js';
 import { hash } from './fixture.js';
 import { repository, repositoryId } from './github-http.js';
 import { issueLimit, organization, projectKey, receiptTime, validMeasures } from './sonar.js';
@@ -125,24 +126,44 @@ export type Incident = {
 };
 
 export function failedWorkflow(ci: Hosted, head: string): Incident[] {
+  return workflowIncidents(ci, head);
+}
+
+function workflowIncidents(ci: Hosted, head: string, target?: Target): Incident[] {
+  if (target && (ci.branch !== target.branch || ci.workflowId !== target.workflowId || ci.headSha !== ci.sha ||
+      ci.reason !== 'workflow_failed' || ci.sha !== head)) return [];
   if (ci.status !== 'failed' || !revision(ci.sha) || !id(ci.workflowId) || !id(ci.runId) || !id(ci.attempt)) return [];
   const reference = `workflow:${ci.workflowId}:run:${ci.runId}:attempt:${ci.attempt}`;
   const current = ci.sha === head;
-  return [{ key: hash(`${repositoryId}:${reference}:${ci.sha}`), repository, source: 'github', revision: ci.sha,
-    discoveredAt: ci.collectedAt, reference, category: 'workflow_failure', severity: null, scope: [],
-    eligibility: current ? 'diagnosis' : 'stale', state: current ? 'blocked' : 'stale' }];
+  return [{ key: hash(`${target?.repositoryId ?? repositoryId}:${reference}:${ci.sha}`), repository: target?.repository ?? repository,
+    source: 'github', revision: ci.sha, discoveredAt: ci.collectedAt, reference, category: 'workflow_failure', severity: null, scope: [],
+    eligibility: target ? 'human_review' : current ? 'diagnosis' : 'stale', state: target ? 'review' : current ? 'blocked' : 'stale' }];
 }
 
 // Never persist descriptions or general paths. Even an eligible issue is
 // diagnosis-only: no autonomous edit scope has been approved for SonarQube.
 export function qualityIncidents(report: Quality, head: string): Incident[] {
+  if (!qualityProject(report) || report.branch !== 'main') return [];
+  return findings(report, head);
+}
+
+export function monitorIncidents(target: Target, head: string, ci?: Hosted, sonar?: Quality): Incident[] {
+  const result = ci ? workflowIncidents(ci, head, target) : [];
+  if (sonar && sonar.source === 'sonar' && sonar.branch === target.branch && sonar.projectKey === target.project &&
+      sonar.organization === target.organization && sonar.sha === head && sonar.status !== 'stale') {
+    result.push(...findings(sonar, head, target));
+  }
+  return result;
+}
+
+function findings(report: Quality, head: string, target?: Target): Incident[] {
   const sha = report.sha;
-  if (!revision(sha) || !analysisKey(report.analysisId) || !qualityProject(report) || report.branch !== 'main') return [];
+  if (!revision(sha) || !analysisKey(report.analysisId)) return [];
   const seen = new Set<string>();
   const result: Incident[] = [];
   for (const issue of report.issues) {
     if (!analysisKey(issue.key)) continue;
-    const key = hash(`${repositoryId}:sonar:${sha}:${issue.key}`);
+    const key = hash(`${target?.repositoryId ?? repositoryId}:sonar:${sha}:${issue.key}`);
     if (seen.has(key)) continue;
     seen.add(key);
     const rule = /^typescript:S\d{1,6}$/.test(issue.rule) ? issue.rule : 'unsupported';
@@ -154,9 +175,9 @@ export function qualityIncidents(report: Quality, head: string): Incident[] {
     const stale = head !== sha || report.status === 'stale';
     const boundGate = (report.status === 'passed' && report.gate === 'OK') ||
       (report.status === 'failed' && report.gate === 'ERROR');
-    const eligibility = stale ? 'stale' : !narrow ? 'unsupported' :
+    const eligibility = stale ? 'stale' : target ? 'human_review' : !narrow ? 'unsupported' :
       safe && boundGate ? 'diagnosis' : 'human_review';
-    result.push({ key, repository, source: 'sonar', revision: sha, discoveredAt: report.collectedAt,
+    result.push({ key, repository: target?.repository ?? repository, source: 'sonar', revision: sha, discoveredAt: report.collectedAt,
       reference: `analysis:${report.analysisId}:issue:${hash(issue.key)}`, category: rule, severity,
       impact: ['CODE_SMELL', 'BUG', 'VULNERABILITY'].includes(issue.type) ? issue.type : 'unknown',
       location: issue.path && ['src/github.ts', 'src/evidence.ts', 'src/currency.ts', 'src/calculation.ts'].includes(issue.path)

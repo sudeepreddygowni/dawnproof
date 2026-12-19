@@ -19,7 +19,7 @@ export type SonarEvidence = {
 };
 
 type Row = Record<string, unknown>;
-type Endpoint = 'project_analyses/search' | 'qualitygates/project_status' | 'ce/task' | 'measures/component' | 'issues/search';
+type Endpoint = 'components/show' | 'project_analyses/search' | 'qualitygates/project_status' | 'ce/task' | 'measures/component' | 'issues/search';
 type Get = (endpoint: Endpoint, query: Record<string, string>) => Promise<Row>;
 class ReadError extends Error {
   constructor(reason: string, readonly retryAt?: number) { super(reason); }
@@ -92,11 +92,12 @@ function transport(send: typeof fetch, token: string | undefined): Get {
 
 // These endpoints don't always echo the project or branch. Bind them in the request,
 // reject contradictory echoes, and never fall back to a default branch or PR.
-type Scope = { branch: string; analysisId?: string | null; sha?: string | null };
+type Project = { projectKey: string; organization: string };
+type Scope = Project & { branch: string; analysisId?: string | null; sha?: string | null };
 function scope(value: Row, target: Scope) {
-  check((value.project === undefined || value.project === projectKey) &&
-    (value.projectKey === undefined || value.projectKey === projectKey) &&
-    (value.organization === undefined || value.organization === organization) &&
+  check((value.project === undefined || value.project === target.projectKey) &&
+    (value.projectKey === undefined || value.projectKey === target.projectKey) &&
+    (value.organization === undefined || value.organization === target.organization) &&
     (value.branch === undefined || value.branch === target.branch) &&
     value.pullRequest === undefined && value.pullRequestKey === undefined && value.branchType !== 'PULL_REQUEST' &&
     (value.analysisId === undefined || value.analysisId === target.analysisId) &&
@@ -126,18 +127,18 @@ function requireCandidateBranch(branch: string, outer: Row, inner: Row) {
       'candidate_branch_unconfirmed');
   }
 }
-async function latest(get: Get, branch: string) {
-  const data = await get('project_analyses/search', { project: projectKey, branch, p: '1', ps: '1' });
+async function latest(get: Get, targetProject: Project, branch: string) {
+  const data = await get('project_analyses/search', { project: targetProject.projectKey, branch, p: '1', ps: '1' });
   const total = page(data, 1, 1);
   check(Array.isArray(data.analyses) && data.analyses.length === Math.min(1, total));
   if (!total) {
-    scope(data, { branch });
+    scope(data, { ...targetProject, branch });
     return null;
   }
   const scan = row(data.analyses[0]);
   const date = receiptTime(scan.date);
   check(Number.isFinite(date) && date <= Date.now());
-  const target = { branch, analysisId: matches(scan.key, id), analyzedAt: new Date(date).toISOString(),
+  const target = { ...targetProject, branch, analysisId: matches(scan.key, id), analyzedAt: new Date(date).toISOString(),
     sha: scan.revision == null ? null : matches(scan.revision, revision) };
   scope(data, target);
   scope(scan, target);
@@ -150,7 +151,7 @@ async function taskAnalysis(get: Get, branch: string, sha: string, taskId: strin
     if (poll) await delay(250 * poll);
     const data = await get('ce/task', { id: taskId });
     const task = row(data.task);
-    const target = { branch, sha, analysisId: task.analysisId == null ? null : matches(task.analysisId, id) };
+    const target = { projectKey, organization, branch, sha, analysisId: task.analysisId == null ? null : matches(task.analysisId, id) };
     scope(data, target);
     scope(task, target);
     check(task.id === taskId && task.componentKey === projectKey && task.type === 'REPORT', 'identity_mismatch');
@@ -188,11 +189,11 @@ export function validMeasures(metrics: Record<string, number>): boolean {
 }
 
 async function measures(get: Get, scan: Snapshot) {
-  const data = await get('measures/component', { component: projectKey, branch: scan.branch, metricKeys: metricKeys.join(',') });
+  const data = await get('measures/component', { component: scan.projectKey, branch: scan.branch, metricKeys: metricKeys.join(',') });
   const component = row(data.component);
   scope(data, scan);
   scope(component, scan);
-  check(component.key === projectKey && component.qualifier === 'TRK', 'identity_mismatch');
+  check(component.key === scan.projectKey && component.qualifier === 'TRK', 'identity_mismatch');
   check(Array.isArray(component.measures));
   const metrics: Record<string, number> = {};
   for (const entry of component.measures) {
@@ -210,6 +211,7 @@ async function measures(get: Get, scan: Snapshot) {
 function issue(value: unknown, scan: Snapshot): Issue {
   const item = row(value);
   scope(item, scan);
+  const { projectKey, organization } = scan;
   check(item.project === projectKey && item.organization === organization, 'identity_mismatch');
   check(item.status === 'OPEN' || item.status === 'CONFIRMED' || item.status === 'REOPENED');
   check(item.resolution == null && (item.resolved === undefined || item.resolved === false));
@@ -233,7 +235,7 @@ async function unresolved(get: Get, scan: Snapshot) {
   const issues = new Map<string, Issue>();
   let total: number | undefined;
   for (let p = 1; p <= maxPages; p++) {
-    const data = await get('issues/search', { componentKeys: projectKey, organization, branch: scan.branch,
+    const data = await get('issues/search', { componentKeys: scan.projectKey, organization: scan.organization, branch: scan.branch,
       resolved: 'false', p: String(p), ps: String(pageSize) });
     scope(data, scan);
     const count = page(data, p, pageSize);
@@ -255,8 +257,18 @@ async function unresolved(get: Get, scan: Snapshot) {
 // credential is required for the branch snapshot of this public project.
 export async function collectSonar(branch: string, sha: string, send: typeof fetch = fetch,
   taskId?: string): Promise<SonarEvidence> {
-  const token = process.env.SONAR_TOKEN;
-  const evidence: SonarEvidence = { source: 'sonar', projectKey, organization, branch: '', sha: null,
+  return collect({ projectKey, organization }, branch, sha, send, process.env.SONAR_TOKEN, false, taskId);
+}
+
+// An anonymous connected monitor is not a scanner, repair or publication client.
+// Confirm organization identity even when there are no open issues to echo it.
+export function collectPublicSonar(target: { project: string; organization: string; branch: string }, sha: string, send: typeof fetch) {
+  return collect({ projectKey: target.project, organization: target.organization }, target.branch, sha, send, undefined, true);
+}
+
+async function collect(project: Project, branch: string, sha: string, send: typeof fetch,
+  token: string | undefined, connected: boolean, taskId?: string): Promise<SonarEvidence> {
+  const evidence: SonarEvidence = { source: 'sonar', ...project, branch: '', sha: null,
     analysisId: null, analyzedAt: null, gate: null, metrics: {}, issues: [], collectedAt: '',
     status: 'unavailable', reason: 'invalid_target' };
   const finish = (status: SonarEvidence['status'], reason: string): SonarEvidence =>
@@ -268,9 +280,17 @@ export async function collectSonar(branch: string, sha: string, send: typeof fet
       (!token || (!branch.includes(token) && !taskId?.includes(token))), 'invalid_target');
     evidence.branch = branch;
     const get = transport(send, token);
+    if (connected) {
+      const data = await get('components/show', { component: project.projectKey, branch });
+      const component = row(data.component);
+      scope(data, { ...project, branch });
+      scope(component, { ...project, branch });
+      check(component.key === project.projectKey && component.organization === project.organization &&
+        component.qualifier === 'TRK' && (component.visibility === undefined || component.visibility === 'public'), 'identity_mismatch');
+    }
     const expected = taskId ? await taskAnalysis(get, branch, sha, taskId) : undefined;
     if (expected === null) return finish('pending', 'task_pending');
-    const scan = await latest(get, branch);
+    const scan = await latest(get, project, branch);
     if (!scan) return finish('pending', 'no_analysis');
     Object.assign(evidence, scan);
     if (!scan.sha) return finish('unavailable', 'missing_revision');
@@ -281,7 +301,7 @@ export async function collectSonar(branch: string, sha: string, send: typeof fet
     const metrics = await measures(get, scan);
     const issues = await unresolved(get, scan);
     // Measures and issues are branch-scoped, not immutable analysis snapshots.
-    const current = await latest(get, branch);
+    const current = await latest(get, project, branch);
     if (current?.analysisId !== scan.analysisId || current.sha !== sha || current.analyzedAt !== scan.analyzedAt) {
       return finish('stale', 'analysis_changed');
     }

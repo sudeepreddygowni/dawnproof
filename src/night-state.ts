@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { hash } from './fixture.js';
-import { stateDirectory } from './state-path.js';
+import { connectedNamespace, stateDirectory } from './state-path.js';
+import type { Target } from './connected.js';
 import type { Hosted, Incident, Quality, verify } from './verification.js';
 
 export type Mode = 'dry-run' | 'monitor' | 'fixture' | 'live';
@@ -71,6 +72,7 @@ export type Night = {
   config: Window; started: number; finished: number | null; stop: 'window' | 'runtime' | 'shutdown' | 'once' | 'budget' | null;
   nextAt: number; cooldown: number; used: Counters; duplicates: number;
   beats?: Heartbeat[]; carried?: Incident[];
+  monitor?: { target: Target; synthetic: boolean };
   incidents: Incident[]; polls: Poll[]; fixtureNamespace: string;
   events: { at: number; kind: string; ref: string | null }[];
 };
@@ -78,7 +80,7 @@ export type Night = {
 export class NightStore {
   private readonly db: DatabaseSync;
   constructor(readonly namespace: string) {
-    if (namespace !== 'night' && !namespace.startsWith('test-')) throw new Error('Invalid scheduler namespace');
+    if (namespace !== 'night' && !namespace.startsWith('test-') && !connectedNamespace(namespace)) throw new Error('Invalid scheduler namespace');
     this.db = new DatabaseSync(join(stateDirectory(namespace), 'night.sqlite'));
     try {
       this.db.exec(`PRAGMA synchronous=FULL; PRAGMA journal_mode=DELETE; PRAGMA locking_mode=EXCLUSIVE;
@@ -137,15 +139,21 @@ export class NightStore {
     }
     this.save(run, now, 'run.reconciled');
   }
-  start(config: Window, now: number): Night {
+  start(config: Window, now: number, monitor?: Night['monitor']): Night {
     const { start } = validateWindow(config);
+    if (connectedNamespace(this.namespace) !== !!monitor || (monitor && config.mode !== 'monitor')) {
+      throw new Error('Invalid monitor scope');
+    }
     const prior = this.read(config.id);
     if (prior) {
-      if (JSON.stringify(prior.config) !== JSON.stringify(config)) throw new Error('Run policy changed');
+      if (JSON.stringify(prior.config) !== JSON.stringify(config) || JSON.stringify(prior.monitor) !== JSON.stringify(monitor)) {
+        throw new Error('Run policy changed');
+      }
       if (prior.finished === null && (config.mode === 'monitor' || config.mode === 'live')) this.catchUp(prior, now);
       return prior;
     }
-    const run: Night = { config: structuredClone(config), started: now, finished: null, stop: null, nextAt: start,
+    const run: Night = { config: structuredClone(config), ...(monitor && { monitor: structuredClone(monitor) }),
+      started: now, finished: null, stop: null, nextAt: start,
       cooldown: 0, used: { ...zero }, duplicates: 0, incidents: [], polls: [], events: [],
       fixtureNamespace: this.namespace === 'night' ? `test-${randomUUID()}` : this.namespace };
     if (config.mode === 'monitor' || config.mode === 'live') {
@@ -168,8 +176,10 @@ export class NightStore {
     try {
       const unresolved = [...(run.carried ?? []), ...run.incidents];
       const ci = poll.ci;
-      if (ci?.status === 'passed' && ci.seeded === false && ci.sha === poll.head && ci.headSha === poll.head &&
-          ci.workflowId === 457728724 && ci.runId && ci.attempt && ci.workflowPath === '.github/workflows/ci.yml') {
+      const target = run.monitor?.target;
+      if (ci?.status === 'passed' && ci.sha === poll.head && ci.headSha === poll.head && ci.runId && ci.attempt &&
+          (target ? ci.workflowId === target.workflowId && ci.branch === target.branch && ci.reason === 'workflow_passed'
+            : ci.seeded === false && ci.workflowId === 457728724 && ci.workflowPath === '.github/workflows/ci.yml')) {
         for (const item of unresolved) {
           const prefix = `workflow:${ci.workflowId}:run:${ci.runId}:attempt:`;
           if (item.source === 'github' && !item.resolution && item.revision === ci.sha && item.reference.startsWith(prefix) &&

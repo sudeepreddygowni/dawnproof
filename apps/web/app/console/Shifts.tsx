@@ -1,0 +1,212 @@
+import { useState } from 'react';
+import { Empty, Facts } from '../ui';
+import { Budget, LimitsFields, Name, Status, active, limits, text, when, type View } from './shared';
+import { shiftWindow } from './timing';
+
+function NewShift({ data, review }: View) {
+  const [scheduled, schedule] = useState(false);
+  const [error, warn] = useState('');
+  const online = data.runners.filter((r) => r.status === 'online');
+  if (!data.repositories.length || !online.length)
+    return (
+      <p className="notice">
+        To start or schedule monitoring, you need a connected repository and an online runner.{' '}
+        <a href="#/connections">Open connections →</a>
+      </p>
+    );
+  const title = scheduled ? 'Schedule shift' : 'Start shift';
+  return (
+    <form
+      className="box pad stack"
+      onChange={() => warn('')}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const form = new FormData(e.currentTarget);
+        const options = limits(form);
+        if (!options) return warn('Enter a valid IANA time zone, such as America/Chicago.');
+        const minutes = Number(form.get('duration'));
+        const window = shiftWindow(scheduled ? text(form, 'start') : null, options.zone, minutes);
+        if ('error' in window) return warn(window.error);
+        const { start, end } = window;
+        const name = text(form, 'name');
+        const target = data.repositories.find((r) => r.repositoryId === Number(form.get('repository')));
+        const runner = online.find((r) => r.id === form.get('runner'));
+        if (!target || !runner) return warn('Choose an available repository and online runner.');
+        review(
+          {
+            action: scheduled ? 'schedule' : 'start',
+            name,
+            repositoryId: target.repositoryId,
+            runner: runner.id,
+            start,
+            end,
+            limits: options,
+            policy: 'monitor',
+            key: crypto.randomUUID(),
+          },
+          title,
+          <>
+            <p>
+              Authorize read-only monitoring of {target.repository} on {target.branch} by {runner.name}?
+            </p>
+            <Facts
+              rows={[
+                ['Shift', name],
+                ['Workflow', target.workflowId],
+                ['SonarQube', `${target.organization} / ${target.project}`],
+                ['Start', scheduled ? when(start, options.zone) : 'On confirmation'],
+                ['End', scheduled ? when(end, options.zone) : `After ${minutes} minutes`],
+              ]}
+            />
+            <Budget value={options} />
+            <p className="sub">
+              No repair, model calls, publication or merge. Keep the runner online during this window.
+            </p>
+          </>,
+        );
+      }}
+    >
+      <div className="row">
+        <h2>New shift</h2>
+        <span className="tag info">Monitor only</span>
+      </div>
+      <div className="controlFields">
+        <Name label="Shift name" />
+        <label>
+          Repository
+          <select required name="repository">
+            {data.repositories.map((r) => (
+              <option key={r.repositoryId} value={r.repositoryId}>
+                {r.repository} · {r.branch}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Runner
+          <select required name="runner">
+            {online.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name} · {r.id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Duration (minutes)
+          <input name="duration" type="number" min={1} max={360} required defaultValue={60} />
+        </label>
+        <label>
+          Start time
+          <select
+            value={scheduled ? 'schedule' : 'start'}
+            onChange={(e) => schedule(e.target.value === 'schedule')}
+          >
+            <option value="start">Start now</option>
+            <option value="schedule">Schedule for later</option>
+          </select>
+        </label>
+        {scheduled && (
+          <label>
+            Scheduled start
+            <input name="start" type="datetime-local" required />
+          </label>
+        )}
+      </div>
+      <LimitsFields defaults={data.defaults} />
+      <p className="sub">
+        Shifts last up to six hours. Schedule up to seven days ahead in the time zone above. You’ll
+        review the window before confirming.
+      </p>
+      {error && (
+        <p className="bad" role="alert">
+          {error}
+        </p>
+      )}
+      <button className="btn primary">{title}</button>
+    </form>
+  );
+}
+
+export function Shifts({ data, review }: View) {
+  return (
+    <>
+      <NewShift data={data} review={review} />
+      <section className="stack">
+        <h2>Shift history</h2>
+        {!data.shifts.length && <Empty>No shifts yet. A confirmed request will appear here.</Empty>}
+        {data.shifts.map((shift) => {
+          const { id, name, target, runner, state, limits, start, end, events, report } = shift;
+          const queued = state === 'queued';
+          const title = queued ? 'Cancel shift' : 'Stop shift';
+          return (
+            <article className="box pad stack" key={id}>
+              <div className="row">
+                <div>
+                  <h3 className="inline">
+                    {name} <Status value={state} />
+                  </h3>
+                  <p className="sub">
+                    {target.repository} · {target.branch} ·{' '}
+                    {data.runners.find((r) => r.id === runner)?.name ?? runner}
+                  </p>
+                </div>
+                {active(shift) && state !== 'stopping' && (
+                  <button
+                    className="btn"
+                    onClick={() =>
+                      review(
+                        { action: 'cancel', shift: id },
+                        title,
+                        <p>
+                          {queued ? 'Cancel' : 'Request a stop for'} {name} on {target.repository}? A
+                          running shift may continue until the runner receives the request.
+                        </p>,
+                      )
+                    }
+                  >
+                    {title}
+                  </button>
+                )}
+                {report && <a href={`#/reports/${id}`}>Read report →</a>}
+              </div>
+              <div>
+                <p>
+                  {when(start, limits.zone)} → {when(end, limits.zone)}
+                </p>
+                <Budget value={limits} />
+              </div>
+              {state === 'interrupted' && (
+                <p className="notice">
+                  Monitoring was interrupted. Check the runner and its last event before starting
+                  another shift. Missing evidence does not mean checks passed.
+                </p>
+              )}
+              {state === 'stopping' && (
+                <p className="sub">Stop requested. Waiting for the runner to confirm.</p>
+              )}
+              <details>
+                <summary>Shift events · {events.length}</summary>
+                <Facts
+                  rows={[
+                    ['Shift ID', id],
+                    ['Runner ID', runner],
+                    ['Workflow', target.workflowId],
+                    ['SonarQube', `${target.organization} / ${target.project}`],
+                  ]}
+                />
+                {events.map((event, index) => (
+                  <p className="controlEvent" key={index}>
+                    <time>{when(event.at)}</time>
+                    <code>{event.kind}</code>
+                  </p>
+                ))}
+                {!events.length && <p>No events recorded.</p>}
+              </details>
+            </article>
+          );
+        })}
+      </section>
+    </>
+  );
+}

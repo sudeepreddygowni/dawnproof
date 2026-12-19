@@ -40,7 +40,7 @@ export function report(run: Night) {
     return { epoch: safe(p.epoch), started: iso(p.started), completed: iso(p.completed), head: revision(p.head) ? p.head : null,
       ci: ci ? { run: ci.runId, attempt: ci.attempt, workflow: ci.workflowId, sha: revision(ci.sha) ? ci.sha : null,
         collected: date(ci.collectedAt), status: ci.status, reason: safe(ci.reason) } : null,
-      sonar: sonar ? { project: 'sudeepreddygowni_dawnproof', branch: 'main',
+      sonar: sonar ? { project: run.monitor?.target.project ?? 'sudeepreddygowni_dawnproof', branch: run.monitor?.target.branch ?? 'main',
         analysis: analysisKey(sonar.analysisId) ? safe(sonar.analysisId) : null, analyzed: date(sonar.analyzedAt),
         revision: revision(sonar.sha) ? sonar.sha : null, collected: date(sonar.collectedAt),
         gate: safe(sonar.gate), status: sonar.status, reason: safe(sonar.reason), metrics,
@@ -78,7 +78,7 @@ export function report(run: Night) {
       prior, repeated: repeated.get(item.key) ?? 0, noLongerObserved, resolution, priority,
       lastSeenRevision: observed ? latestScan?.sha ?? null : item.revision,
       title: item.category === 'seeded_assertion' ? `Seeded currency assertion (${item.eligibility === 'fixture_only' ? 'fixture' : 'controlled target'})` : item.source === 'sonar'
-        ? `SonarQube ${safe(item.category) ?? 'finding'}` : 'Required workflow failed',
+        ? `SonarQube ${safe(item.category) ?? 'finding'}` : run.monitor ? 'Monitored workflow failed' : 'Required workflow failed',
       reference: safe(item.reference), severity: safe(item.severity), impact: safe(item.impact),
       location: item.location && /^src\/(github|evidence|currency|calculation)\.ts(:\d+)?$/.test(item.location) ? item.location : null,
       scope: item.scope.filter(path => path === 'src/currency.ts'), decision: item.eligibility,
@@ -106,10 +106,12 @@ export function report(run: Night) {
   const status = run.finished === null ? 'incomplete' : run.stop === 'shutdown' || run.stop === 'runtime' ? 'stopped'
     : review ? 'review_required' : 'completed';
   return {
-    schema: config.mode === 'live' ? 'dawnproof.morning.v3' as const : 'dawnproof.morning.v2' as const, repository, timing, heartbeats, revisionChanges: heads,
+    schema: config.mode === 'live' ? 'dawnproof.morning.v3' as const : 'dawnproof.morning.v2' as const,
+    repository: run.monitor?.target.repository ?? repository, timing, heartbeats, revisionChanges: heads,
     run: { id: config.id, mode: config.mode, status, started: iso(run.started), finished: iso(run.finished),
       elapsedMs: run.finished === null || run.finished < run.started ? null : run.finished - run.started, stoppedBy: run.stop,
-      unattended: run.beats ? null : false, continuousMonitoring: !!run.beats, provenance: config.mode === 'fixture' ? 'synthetic_repair_historical_input' :
+      unattended: run.beats ? null : false, continuousMonitoring: !!run.beats, provenance: run.monitor?.synthetic ? 'synthetic_monitoring' :
+        config.mode === 'fixture' ? 'synthetic_repair_historical_input' :
         config.mode === 'dry-run' ? 'offline_dry_run' : config.mode === 'live' ? 'bounded_seed_policy' : 'read_only_monitoring' },
     activity: { scheduled: polls.length, completed: polls.filter(p => p.completed !== null).length,
       failed: failures, missed: count('poll.missed'), interrupted,

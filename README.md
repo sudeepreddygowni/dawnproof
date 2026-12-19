@@ -14,7 +14,9 @@ npm ci --ignore-scripts
 npm run dev
 ```
 
-Open the loopback address printed by Next. No API keys, native engine, database or active worker are required. For an offline production export use `npm run build` **in apps/web**; the static site is `out/`. For the engine commands below, return to the repository root. Root and frontend dependencies have independent lockfiles.
+Open the loopback address printed by Next. The public demo requires no API keys, engine, database or active worker. `npm run build` in `apps/web` now builds a Next server with a prerendered public root and protected routes, not an `out/` export. For engine commands return to the repository root. Root and frontend dependencies have independent lockfiles.
+
+**[Stage 8 Control Center](runs/stage-08/README.md)** · [Setup, architecture and operator guide](runs/stage-08/operations.md). Local synthetic accounts can pair an independent runner and exercise the native Omega monitor, incidents and reports without live access. Hosted persistence, GitHub App sign-in and live connectivity require separate setup and approval. The paused pilot remains out of scope.
 
 ## Engineering history
 

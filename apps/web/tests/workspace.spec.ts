@@ -39,15 +39,25 @@ async function offline(page: Page) {
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
   });
-  const files = new Set(await readdir('out', { recursive: true }));
+  const files = new Set(await readdir('public', { recursive: true }));
+  const assets = new Set(await readdir('.next/static', { recursive: true }));
   await page.context().route('**/*', async (route) => {
     const u = new URL(route.request().url());
     const path = decodeURIComponent(u.pathname.slice(1)) || 'index.html';
-    if (u.origin !== origin || !files.has(path) || route.request().method() !== 'GET') {
+    const asset = path.slice('_next/static/'.length);
+    const file =
+      path === 'index.html'
+        ? '.next/server/app/index.html'
+        : files.has(path)
+          ? resolve('public', path)
+          : path.startsWith('_next/static/') && assets.has(asset)
+            ? resolve('.next/static', asset)
+            : null;
+    if (u.origin !== origin || !file || route.request().method() !== 'GET') {
       errors.push('Unexpected request');
       return route.abort();
     }
-    return route.fulfill({ path: resolve('out', path), headers: policy });
+    return route.fulfill({ path: file, headers: policy });
   });
   await page.goto(origin);
   await page.getByRole('heading', { level: 1 }).waitFor();

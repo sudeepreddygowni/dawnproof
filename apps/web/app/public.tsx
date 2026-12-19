@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { FaultyTerminal } from './terminal/FaultyTerminal';
 import { Editorial, Workflow } from './story';
 import './story.css';
@@ -73,17 +74,26 @@ export function Landing({ report: r }: { report: Report }) {
             an evidence-backed handover for the morning.
           </p>
           <div className="actions">
-            <a href="#/overview" className="btn primary">
-              Open workspace <ArrowRight size={19} />
+            <Link href="/console" prefetch={false} className="btn primary">
+              Connect your repository <ArrowRight size={19} />
+            </Link>
+            <a href="#/overview" className="btn">
+              Open workspace (demo)
             </a>
             <a className="btn" href={repo}>
               View GitHub <ArrowUpRight size={19} />
             </a>
           </div>
-          <p className="sub heroNote">Recorded demo · Live repair is blocked</p>
+          <p className="sub heroNote">
+            <a href="#/overview">Explore demo</a> ·{' '}
+            <Link href="/setup" prefetch={false}>
+              Run Dawnproof locally
+            </Link>{' '}
+            · Live repair is blocked
+          </p>
           <noscript>
-            Interactive evidence requires JavaScript. The project and installation guide are available on
-            GitHub.
+            Interactive evidence requires JavaScript. The project and installation guide are available
+            on GitHub.
           </noscript>
         </div>
       </section>
@@ -184,8 +194,12 @@ export function Landing({ report: r }: { report: Report }) {
         </div>
         <div>
           <p>
-            From a checkout containing Daybreak, use Node 26 and npm 11. The workspace needs no
-            credentials.
+            Use Node 26 and npm 11 to explore the recorded demo without credentials. For a private
+            workspace, follow the{' '}
+            <Link href="/setup" prefetch={false}>
+              runner setup guide
+            </Link>
+            .
           </p>
           <pre>
             cd apps/web{'\n'}npm ci --ignore-scripts{'\n'}npm run dev
@@ -198,7 +212,8 @@ export function Landing({ report: r }: { report: Report }) {
         <details>
           <summary>Is this a live feed?</summary>
           <p>
-            No. Explore reviewed snapshots or open your own saved report locally. No report is uploaded.
+            The demo uses reviewed snapshots. Files opened in the demo stay in this tab. The separate
+            private workspace shows updates from your paired runner.
           </p>
         </details>
         <details>
@@ -234,8 +249,15 @@ export function Documentation() {
         <p className="over">Field guide / Team Nullshift</p>
         <h1>How dawnproof works</h1>
         <p>
-          Follow an engineering issue from first observation to human handover. The web app reads
-          sanitized snapshots. The persistent Node engine owns all work.
+          The demo reads recorded snapshots. In a{' '}
+          <Link href="/console" prefetch={false}>
+            private workspace
+          </Link>
+          , connect a repository and{' '}
+          <Link href="/setup" prefetch={false}>
+            pair a runner
+          </Link>{' '}
+          to schedule monitoring. The persistent Node engine runs the checks, not your browser.
         </p>
         <h2>Run locally</h2>
         <p>
@@ -277,10 +299,9 @@ export function Documentation() {
         ))}
         <h2>Operating boundaries</h2>
         <p>
-          Dry runs are offline. Fixtures simulate repair. Authorized monitoring reads GitHub and
-          SonarQube on main. Continuous monitoring requires a separately approved window and persistent
-          host. Use your own least-privilege accounts for authenticated work. Never place keys in the web
-          project.
+          Dry runs are offline. Fixtures simulate repair. Connected shifts read GitHub Actions and
+          SonarQube for an authorized target and time window. Keep the runner online and use
+          least-privilege accounts. Never enter keys in the dashboard.
         </p>
         <p>
           Tirion was used for development. Autonomous worker isolation and descendant cleanup remain
@@ -298,9 +319,9 @@ export function Documentation() {
         </p>
         <h2>Troubleshooting</h2>
         <p>
-          Missing run? Check the selected ID and mode. A stale receipt needs new approved collection, not
-          a page refresh. On a provider cooldown, wait for the deadline. For a locked ledger, wait for
-          its owner; never remove state to reset a budget.
+          Missing run? Check the selected ID and mode. A stale receipt needs new approved collection,
+          not a page refresh. On a provider cooldown, wait for the deadline. For a locked ledger, wait
+          for its owner; never remove state to reset a budget.
         </p>
         <a className="btn primary" href="#/overview">
           Open demo <ArrowRight size={18} />

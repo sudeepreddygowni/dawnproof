@@ -1,5 +1,6 @@
 import { GitHubError, GitHubHttp, repository, repositoryId } from './github-http.js';
 import { seed } from './seeded.js';
+import type { Target } from './connected.js';
 
 // GitHub assigns the workflow ID independently of its mutable display name.
 const required = { id: 457728724, path: '.github/workflows/ci.yml', name: 'Dawnproof CI', job: 'check' };
@@ -33,22 +34,26 @@ function commit(raw: unknown) {
   check(typeof raw === 'string' && /^[0-9a-f]{40}$/.test(raw));
   return raw;
 }
-function sameRepository(raw: unknown) {
+const pinned = { repository, repositoryId };
+function sameRepository(raw: unknown, expected: typeof pinned) {
   const repo = object(raw);
-  check(repo.id === repositoryId && repo.full_name === repository);
+  check(repo.id === expected.repositoryId && repo.full_name === expected.repository);
 }
 
-function parseRun(raw: unknown, branch: string, workflow: typeof required) {
-  const run = object(raw);
-  sameRepository(run.repository);
-  sameRepository(run.head_repository);
-  check(run.head_branch === branch && run.workflow_id === workflow.id && run.path === workflow.path &&
-    run.name === workflow.name && run.event === (branch === 'main' || workflow === demo ? 'push' : 'pull_request'));
+function runIdentity(run: Record<string, unknown>, expected: typeof pinned, branch: string, workflowId: number, event: string) {
+  sameRepository(run.repository, expected);
+  sameRepository(run.head_repository, expected);
+  check(run.head_branch === branch && run.workflow_id === workflowId && run.event === event);
   const pending = ['requested', 'queued', 'pending', 'waiting', 'in_progress'];
   check(typeof run.status === 'string' && (run.status === 'completed'
     ? typeof run.conclusion === 'string' : pending.includes(run.status) && run.conclusion === null));
   return { runId: id(run.id), attempt: id(run.run_attempt), sha: commit(run.head_sha), runNumber: id(run.run_number),
     status: run.status, conclusion: run.conclusion };
+}
+function parseRun(raw: unknown, branch: string, workflow: typeof required) {
+  const run = object(raw);
+  check(run.path === workflow.path && run.name === workflow.name);
+  return runIdentity(run, pinned, branch, workflow.id, branch === 'main' || workflow === demo ? 'push' : 'pull_request');
 }
 type Run = ReturnType<typeof parseRun>;
 function unchanged(a: Run | undefined, b: Run) {
@@ -85,7 +90,7 @@ async function runs(http: GitHubHttp, branch: string, workflow: typeof required,
   throw new GitHubError('budget');
 }
 
-async function head(http: GitHubHttp, branch: string, sha: string) {
+async function head(http: Pick<GitHubHttp, 'json'>, branch: string, sha?: string) {
   const ref = object(await http.json(`/branches/${branch}`, sha));
   check(ref.name === branch);
   return commit(object(ref.commit).sha);
@@ -123,6 +128,88 @@ async function jobEvidence(http: GitHubHttp, branch: string, run: Run, workflow:
   if (conclusion === 'failure') check(steps.some(step => step.conclusion === 'failure'));
   if (workflow === demo) check(job.id === seed.job && steps[3]?.number === 4 && steps[3].conclusion === 'failure');
   return { id: id(job.id), name: workflow.job, conclusion, steps } satisfies NonNullable<CiEvidence['job']>;
+}
+
+// Connected monitoring observes a configured push workflow. It cannot issue
+// required-check, checkout, seed or candidate attestations for a different repo.
+export async function publicHead(target: Target, send: typeof fetch) {
+  const http = GitHubHttp.publicRepository(target.repository, send);
+  const repo = object(await http.json(''));
+  sameRepository(repo, target);
+  check(repo.private === false && (repo.visibility === undefined || repo.visibility === 'public'));
+  return head(http, target.branch);
+}
+
+async function publicLatest(http: Pick<GitHubHttp, 'json'>, target: Target, sha: string) {
+  // GitHub's newest-first workflow listing is scoped by push and branch, not SHA
+  // or conclusion. A subsequent page of older runs cannot supply a fallback.
+  const path = `/actions/workflows/${id(target.workflowId)}/runs?branch=${target.branch}&event=push&per_page=25&page=1`;
+  const page = object(await http.json(path, sha));
+  const rows = page.workflow_runs;
+  check(Array.isArray(rows) && Number.isSafeInteger(page.total_count) && rows.length === Math.min(25, Number(page.total_count)));
+  const seen = new Set<number>();
+  let latest: Run | undefined;
+  let previous = Infinity;
+  for (const raw of rows) {
+    const run = runIdentity(object(raw), target, target.branch, target.workflowId, 'push');
+    check(!seen.has(run.runId) && run.runNumber < previous);
+    previous = run.runNumber;
+    seen.add(run.runId);
+    latest ??= run;
+  }
+  return latest;
+}
+
+async function publicJobs(http: Pick<GitHubHttp, 'json'>, branch: string, run: Run) {
+  const page = object(await http.json(`/actions/runs/${run.runId}/attempts/${run.attempt}/jobs?per_page=100&page=1`));
+  const jobs = page.jobs;
+  check(Array.isArray(jobs) && jobs.length > 0 && jobs.length <= 100 && jobs.length === page.total_count);
+  const ids = new Set<number>();
+  let failed = false;
+  for (const raw of jobs) {
+    const job = object(raw);
+    const jobId = id(job.id);
+    check(!ids.has(jobId) && job.run_id === run.runId && job.run_attempt === run.attempt && job.head_sha === run.sha &&
+      job.head_branch === branch && job.status === 'completed');
+    ids.add(jobId);
+    if (job.conclusion === 'failure') {
+      check(Array.isArray(job.steps) && job.steps.some(rawStep => {
+        const step = object(rawStep);
+        return step.status === 'completed' && step.conclusion === 'failure' && id(step.number);
+      }));
+      failed = true;
+    } else check(job.conclusion === 'success' || (run.conclusion === 'failure' &&
+      (job.conclusion === 'skipped' || job.conclusion === 'cancelled')));
+  }
+  check(failed === (run.conclusion === 'failure'));
+}
+
+export async function collectPublicCI(target: Target, sha: string, send: typeof fetch): Promise<CiEvidence> {
+  const { branch, workflowId } = target;
+  const finish = (status: CiEvidence['status'], reason: string): CiEvidence => ({
+    source: 'github', branch, workflowId, runId: run?.runId ?? null, attempt: run?.attempt ?? null,
+    sha: run?.sha ?? null, collectedAt: new Date().toISOString(), status, reason,
+  });
+  let run: Run | undefined;
+  try {
+    const http = GitHubHttp.publicRepository(target.repository, send);
+    run = await publicLatest(http, target, commit(sha));
+    if (!run) return finish('unavailable', 'run_missing');
+    if (run.sha !== sha) return finish('stale', 'sha_mismatch');
+    if (run.status !== 'completed') return finish('pending', 'run_pending');
+    if (run.conclusion !== 'failure' && run.conclusion !== 'success') return finish('unavailable', 'run_inconclusive');
+    await publicJobs(http, branch, run);
+    const detail = object(await http.json(`/actions/runs/${run.runId}`));
+    if (!unchanged(runIdentity(detail, target, branch, workflowId, 'push'), run)) return finish('stale', 'run_changed');
+    if (!unchanged(await publicLatest(http, target, sha), run)) return finish('stale', 'superseded');
+    if (await head(http, branch, sha) !== sha) return finish('stale', 'branch_changed');
+    const failure = run.conclusion === 'failure';
+    return { ...finish(failure ? 'failed' : 'passed', failure ? 'workflow_failed' : 'workflow_passed'), headSha: sha };
+  } catch (error) {
+    const evidence = finish('unavailable', error instanceof GitHubError ? error.kind : 'unavailable');
+    if (error instanceof GitHubError && error.retryAt !== undefined) evidence.retryAt = error.retryAt;
+    return evidence;
+  }
 }
 
 export async function collectCI(branch: string, sha: string, send: typeof fetch = fetch, runId?: number): Promise<CiEvidence> {

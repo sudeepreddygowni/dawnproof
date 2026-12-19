@@ -59,50 +59,52 @@ const phase = z.enum([
   'verified',
   'human_review',
 ]);
-const observation = z.object({
-  epoch: ref.nullable(),
-  started: when,
-  completed: when.nullable(),
-  head: sha.nullable(),
-  ci: z
-    .object({
-      run: n.nullable(),
-      attempt: n.nullable(),
-      workflow: n.nullable(),
-      sha: sha.nullable(),
-      collected: when.nullable(),
-      status,
-      reason: ref.nullable(),
-    })
-    .nullable(),
-  sonar: z
-    .object({
-      project: z.literal('sudeepreddygowni_dawnproof'),
-      branch: z.literal('main'),
-      analysis: ref.nullable(),
-      analyzed: when.nullable(),
-      revision: sha.nullable(),
-      collected: when.nullable(),
-      gate: ref.nullable(),
-      status,
-      reason: ref.nullable(),
-      openIssues: n.nullish(),
-      metrics: z
-        .object({
-          coverage: z.number().min(0).max(100).nullish(),
-          ncloc: metric,
-          bugs: metric,
-          vulnerabilities: metric,
-          code_smells: metric,
-          security_hotspots: metric,
-          duplicated_lines_density: metric,
-        })
-        .default({}),
-    })
-    .nullable(),
-  candidate: candidate.nullable(),
-  verification: z.object({ state: phase, phases: z.array(phase).max(30), evaluated: when.nullable() }),
-});
+function observationFor(project: string, branch: string) {
+  return z.object({
+    epoch: ref.nullable(),
+    started: when,
+    completed: when.nullable(),
+    head: sha.nullable(),
+    ci: z
+      .object({
+        run: n.nullable(),
+        attempt: n.nullable(),
+        workflow: n.nullable(),
+        sha: sha.nullable(),
+        collected: when.nullable(),
+        status,
+        reason: ref.nullable(),
+      })
+      .nullable(),
+    sonar: z
+      .object({
+        project: z.literal(project),
+        branch: z.literal(branch),
+        analysis: ref.nullable(),
+        analyzed: when.nullable(),
+        revision: sha.nullable(),
+        collected: when.nullable(),
+        gate: ref.nullable(),
+        status,
+        reason: ref.nullable(),
+        openIssues: n.nullish(),
+        metrics: z
+          .object({
+            coverage: z.number().min(0).max(100).nullish(),
+            ncloc: metric,
+            bugs: metric,
+            vulnerabilities: metric,
+            code_smells: metric,
+            security_hotspots: metric,
+            duplicated_lines_density: metric,
+          })
+          .default({}),
+      })
+      .nullable(),
+    candidate: candidate.nullable(),
+    verification: z.object({ state: phase, phases: z.array(phase).max(30), evaluated: when.nullable() }),
+  });
+}
 const incident = z.object({
   id: digest,
   source: z.enum(['github', 'sonar']),
@@ -127,129 +129,141 @@ const incident = z.object({
   final: z.enum(['blocked', 'review', 'stale', 'local_passed', 'rejected', 'quarantined', 'resolved']),
   action: text,
 });
-export const morning = z
-  .object({
-    schema: z.literal('dawnproof.morning.v2'),
-    repository: z.literal('sudeepreddygowni/dawnproof'),
-    run: z.object({
-      id,
-      mode: z.enum(['monitor', 'fixture', 'dry-run', 'live']),
-      status: z.enum(['incomplete', 'stopped', 'review_required', 'completed']),
-      started: when,
-      finished: when.nullable(),
-      elapsedMs: n.nullable(),
-      stoppedBy: ref.nullable(),
-      continuousMonitoring: z.boolean(),
-      provenance: z.enum([
-        'read_only_monitoring',
-        'synthetic_repair_historical_input',
-        'offline_dry_run',
-      ]),
-    }),
-    timing: z.object({
-      targetMs: n,
-      observedActiveMs: n.nullable(),
-      longestSegmentMs: n.nullable(),
-      samples: n,
-      interruptions: z.array(z.object({ at: when, reason: ref })).max(1500),
-    }),
-    config: z.object({
-      zone: text,
-      start: when,
-      end: when,
-      intervalMs: n,
-      concurrency: z.literal(1),
-      limits: counters,
-      used: counters,
-      nextEligible: when.nullable(),
-    }),
-    activity: z.object({
-      scheduled: n,
-      completed: n,
-      failed: n,
-      missed: n,
-      interrupted: n,
-      apiReservations: n,
-      apiFailures: n,
-      discovered: n,
-      carriedUnresolved: n,
-      repeatedObservations: n,
-      resolved: n,
-      noLongerObserved: n,
-      duplicates: n,
-      diagnoses: n,
-      attempts: n,
-      generated: n,
-      verified: n,
-      decisions: n,
-    }),
-    omega: z.object({
-      workflows: z.array(z.string().regex(/^workflow_run_[0-9a-f-]{36}$/)).max(1500),
-      checkpoints: n,
-      resumes: n,
-      recovered: n,
-      budgetEvents: n,
-    }),
-    tirion: z.object({
-      enabled: z.literal(false),
-      outcome: z.literal('not_launched'),
-      runtimeAttempts: z.literal(0),
-      blocker: text,
-    }),
-    observations: z.array(observation).max(1500),
-    incidents: z.array(incident).max(500),
-    queue: z.array(z.object({ incident: digest, action: text, priority: n })).max(500),
-    timeline: z
-      .array(z.object({ sequence: n, at: when, kind: ref.nullable(), ref: ref.nullable() }))
-      .max(12000),
-    heartbeats: z
-      .array(
-        z.object({
-          at: when,
-          state: z.enum(['waiting', 'polling', 'terminal']),
-          remainingRequests: n,
-          interruption: ref.nullable(),
-        }),
-      )
-      .max(1500),
-  })
-  .refine((r) => {
-    const expected = {
-      monitor: 'read_only_monitoring',
-      live: 'read_only_monitoring',
-      fixture: 'synthetic_repair_historical_input',
-      'dry-run': 'offline_dry_run',
-    };
-    return (
-      r.run.provenance === expected[r.run.mode] &&
-      r.activity.scheduled === r.observations.length &&
-      r.activity.completed === r.observations.filter((x) => x.completed).length &&
-      r.activity.failed <= r.activity.completed &&
-      r.activity.apiReservations === r.config.used.apiRequests &&
-      r.timing.samples === r.heartbeats.length &&
-      new Set(r.incidents.map((i) => i.id)).size === r.incidents.length &&
-      new Set(r.queue.map((q) => q.incident)).size === r.queue.length &&
-      r.activity.decisions === r.incidents.filter((i) => i.final !== 'resolved').length &&
-      r.activity.decisions === r.queue.length &&
-      r.queue.every((q) =>
-        r.incidents.some(
-          (i) =>
-            i.id === q.incident &&
-            i.final !== 'resolved' &&
-            i.priority === q.priority &&
-            i.action === q.action,
-        ),
-      ) &&
-      r.activity.verified === r.observations.filter((p) => p.verification.state === 'verified').length &&
-      r.observations.every(
-        (p) =>
-          (!p.candidate || p.candidate.simulated === (r.run.mode === 'fixture')) &&
-          (p.verification.state !== 'verified' || verifiedReceipt(p)),
-      )
-    );
-  }, 'Inconsistent receipts');
+export function morningFor(
+  { repository, project, branch }: { repository: string; project: string; branch: string },
+  simulatedMonitor = false,
+) {
+  return z
+    .object({
+      schema: z.literal('dawnproof.morning.v2'),
+      repository: z.literal(repository),
+      run: z.object({
+        id,
+        mode: z.enum(['monitor', 'fixture', 'dry-run', 'live']),
+        status: z.enum(['incomplete', 'stopped', 'review_required', 'completed']),
+        started: when,
+        finished: when.nullable(),
+        elapsedMs: n.nullable(),
+        stoppedBy: ref.nullable(),
+        continuousMonitoring: z.boolean(),
+        provenance: z.enum([
+          'read_only_monitoring',
+          'synthetic_monitoring',
+          'synthetic_repair_historical_input',
+          'offline_dry_run',
+        ]),
+      }),
+      timing: z.object({
+        targetMs: n,
+        observedActiveMs: n.nullable(),
+        longestSegmentMs: n.nullable(),
+        samples: n,
+        interruptions: z.array(z.object({ at: when, reason: ref })).max(1500),
+      }),
+      config: z.object({
+        zone: text,
+        start: when,
+        end: when,
+        intervalMs: n,
+        concurrency: z.literal(1),
+        limits: counters,
+        used: counters,
+        nextEligible: when.nullable(),
+      }),
+      activity: z.object({
+        scheduled: n,
+        completed: n,
+        failed: n,
+        missed: n,
+        interrupted: n,
+        apiReservations: n,
+        apiFailures: n,
+        discovered: n,
+        carriedUnresolved: n,
+        repeatedObservations: n,
+        resolved: n,
+        noLongerObserved: n,
+        duplicates: n,
+        diagnoses: n,
+        attempts: n,
+        generated: n,
+        verified: n,
+        decisions: n,
+      }),
+      omega: z.object({
+        workflows: z.array(z.string().regex(/^workflow_run_[0-9a-f-]{36}$/)).max(1500),
+        checkpoints: n,
+        resumes: n,
+        recovered: n,
+        budgetEvents: n,
+      }),
+      tirion: z.object({
+        enabled: z.literal(false),
+        outcome: z.literal('not_launched'),
+        runtimeAttempts: z.literal(0),
+        blocker: text,
+      }),
+      observations: z.array(observationFor(project, branch)).max(1500),
+      incidents: z.array(incident).max(500),
+      queue: z.array(z.object({ incident: digest, action: text, priority: n })).max(500),
+      timeline: z
+        .array(z.object({ sequence: n, at: when, kind: ref.nullable(), ref: ref.nullable() }))
+        .max(12000),
+      heartbeats: z
+        .array(
+          z.object({
+            at: when,
+            state: z.enum(['waiting', 'polling', 'terminal']),
+            remainingRequests: n,
+            interruption: ref.nullable(),
+          }),
+        )
+        .max(1500),
+    })
+    .refine((r) => {
+      const expected = {
+        monitor: simulatedMonitor ? 'synthetic_monitoring' : 'read_only_monitoring',
+        live: 'read_only_monitoring',
+        fixture: 'synthetic_repair_historical_input',
+        'dry-run': 'offline_dry_run',
+      };
+      return (
+        r.run.provenance === expected[r.run.mode] &&
+        r.activity.scheduled === r.observations.length &&
+        r.activity.completed === r.observations.filter((x) => x.completed).length &&
+        r.activity.failed <= r.activity.completed &&
+        r.activity.apiReservations === r.config.used.apiRequests &&
+        r.timing.samples === r.heartbeats.length &&
+        new Set(r.incidents.map((i) => i.id)).size === r.incidents.length &&
+        new Set(r.queue.map((q) => q.incident)).size === r.queue.length &&
+        r.activity.decisions === r.incidents.filter((i) => i.final !== 'resolved').length &&
+        r.activity.decisions === r.queue.length &&
+        r.queue.every((q) =>
+          r.incidents.some(
+            (i) =>
+              i.id === q.incident &&
+              i.final !== 'resolved' &&
+              i.priority === q.priority &&
+              i.action === q.action,
+          ),
+        ) &&
+        r.activity.verified ===
+          r.observations.filter((p) => p.verification.state === 'verified').length &&
+        r.observations.every(
+          (p) =>
+            (!p.candidate || p.candidate.simulated === (r.run.mode === 'fixture')) &&
+            (p.verification.state !== 'verified' || verifiedReceipt(p)),
+        )
+      );
+    }, 'Inconsistent receipts');
+}
+export const morning = morningFor({
+  repository: 'sudeepreddygowni/dawnproof',
+  project: 'sudeepreddygowni_dawnproof',
+  branch: 'main',
+});
 export type Report = z.infer<typeof morning>;
-export type Poll = z.infer<typeof observation>;
+export type Poll = z.infer<ReturnType<typeof observationFor>>;
 export type Finding = z.infer<typeof incident>;
 function verifiedReceipt(p: Poll) {
   const c = p.candidate;

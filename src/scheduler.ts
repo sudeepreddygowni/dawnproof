@@ -81,7 +81,7 @@ export async function schedule(config: Window, options: Options = {}): Promise<N
   }
   if (remote && !options.sources) throw new Error('Missing trusted monitoring sources');
   using store = new NightStore(options.namespace ?? 'night');
-  const run = store.start(config, now());
+  const run = store.start(config, now(), options.sources?.monitor);
   if (run.finished !== null) return run;
   const deadline = Math.min(end, Math.max(start, run.started) + config.maxRuntimeMs);
   const continuous = drive === 'window' && remote;

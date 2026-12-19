@@ -14,9 +14,10 @@ import { buildTask } from './repair/task.js';
 import { seed } from './seeded.js';
 import { stateDirectory } from './state-path.js';
 import type { Night, NightStore, Poll } from './night-state.js';
-import { failedWorkflow, qualityIncidents, revision, verify, type Hosted, type Quality } from './verification.js';
+import { failedWorkflow, monitorIncidents, qualityIncidents, revision, verify, type Hosted, type Quality } from './verification.js';
 
 export type Sources = {
+  monitor?: Night['monitor'];
   head: (send: typeof fetch) => Promise<string | null>;
   ci: (sha: string, send: typeof fetch) => Promise<Hosted>;
   sonar: (sha: string, send: typeof fetch) => Promise<Quality>;
@@ -91,8 +92,8 @@ export async function pollWorkflow(store: NightStore, run: Night, poll: Poll, op
           }
         }
       }
-      const entries = [...(poll.ci ? failedWorkflow(poll.ci, head) : []),
-        ...(poll.sonar ? qualityIncidents(poll.sonar, head) : [])];
+      const entries = run.monitor ? monitorIncidents(run.monitor.target, head, poll.ci, poll.sonar) :
+        [...(poll.ci ? failedWorkflow(poll.ci, head) : []), ...(poll.sonar ? qualityIncidents(poll.sonar, head) : [])];
       if (mode === 'fixture') {
         entries.push(seedIncident(buildTask(replayEvidence(), mode), now()));
       } else if (mode === 'live' && options.grant && !run.used.repairs) {
@@ -110,7 +111,7 @@ export async function pollWorkflow(store: NightStore, run: Night, poll: Poll, op
       await scheduledRepair(store, run, poll, signal, now, send, options.grant);
     },
     async guardian() {
-      if (!poll.verification) poll.verification = verify(null, 'main', now(), poll.ci, poll.sonar);
+      if (!poll.verification) poll.verification = verify(null, run.monitor?.target.branch ?? 'main', now(), poll.ci, poll.sonar);
       save('verification.recorded');
     },
   };

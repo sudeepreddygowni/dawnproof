@@ -5,6 +5,11 @@ export const repositoryId = 1500331709;
 const base = `https://api.github.com/repos/${repository}`;
 const maxLog = 128 * 1024;
 
+export function publicRepositoryName(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?\/[\w.-]{1,100}$/i.test(value) &&
+    !/\/(?:\.|\.\.)$/.test(value);
+}
+
 export class GitHubError extends Error {
   constructor(readonly kind: 'rate_limited' | 'not_found' | 'denied' | 'unavailable' | 'timeout' | 'invalid' | 'budget',
     readonly retryAt?: number) { super(kind); }
@@ -105,6 +110,16 @@ function entityTag(response: Response) {
 
 // A per-pass transport: GET only, no arbitrary origins or automatic redirects.
 export class GitHubHttp {
+  // The ordinary constructor remains pinned, including every credentialed call.
+  // Only an anonymous, JSON-only monitor can choose a different public repo.
+  #publicBase?: string;
+  static publicRepository(name: string, send: typeof fetch): Pick<GitHubHttp, 'json'> {
+    if (!publicRepositoryName(name)) throw new GitHubError('denied');
+    const client = new GitHubHttp(undefined, send);
+    client.#publicBase = `https://api.github.com/repos/${name}`;
+    return { json: client.json.bind(client) };
+  }
+
   private requests = 0;
   private cooldown = 0;
   // Never share validators across passes, credentials or repositories. Only
@@ -144,19 +159,23 @@ export class GitHubHttp {
   }
 
   private async fetchPath(path: string, log: boolean, key?: string) {
-    if (!/^\/(?:actions\/(?:runs|jobs)|branches\/)[\w/?=&.-]*$/.test(path) || path.includes('..') ||
-        log !== /^\/actions\/jobs\/[1-9]\d*\/logs$/.test(path)) {
+    const allowed = this.#publicBase ? path === '' || /^\/branches\/[\w./-]+$/.test(path) ||
+      /^\/actions\/workflows\/[1-9]\d*\/runs\?branch=[\w./-]+&event=push&per_page=25&page=1$/.test(path) ||
+      /^\/actions\/runs\/[1-9]\d*(?:\/attempts\/[1-9]\d*\/jobs\?per_page=100&page=1)?$/.test(path)
+      : /^\/(?:actions\/(?:runs|jobs)|branches\/)[\w/?=&.-]*$/.test(path);
+    if (!allowed || path.includes('..') || log !== /^\/actions\/jobs\/[1-9]\d*\/logs$/.test(path)) {
       throw new GitHubError('denied');
     }
+    const url = (this.#publicBase ?? base) + path;
     const signal = AbortSignal.timeout(this.timeoutMs);
     const cached = key ? this.#validators.get(key) : undefined;
     if (key) this.#validators.delete(key); // Errors must not leave behind a fallback.
     try {
-      let res = await this.request(base + path, false, signal, cached);
+      let res = await this.request(url, false, signal, cached);
       if ([502, 503, 504].includes(res.status)) {
         await res.body?.cancel();
         await delay(200, undefined, { signal });
-        res = await this.request(base + path, false, signal, cached);
+        res = await this.request(url, false, signal, cached);
       }
       if (log && res.status === 302) {
         await res.body?.cancel();
