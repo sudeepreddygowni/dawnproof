@@ -1,0 +1,12 @@
+Stage 7 offline recovery evidence · 19 December 2026 UTC
+32 passing test names beginning SIGKILL in the complete offline test output. Real local process termination, synthetic services and workers. Not a test of provider charges, remote effects, VM loss or live Tirion process-tree cleanup.
+
+4 diagnosis: before diagnosis, during provider call, after provider completion and after persisted diagnosis. Only unstarted work can call again. Uncertain calls are quarantined.
+2 foundation: verification resumes without repeating the repair, and a stopped supervised stand-in is quarantined.
+8 repair lifecycle: created, before-launch, claimed, running, modified, receipt, collected, verification. The created and claimed cases recorded zero starts; running and modified recorded one and were quarantined. The four remaining cases recorded one total start and local-only fixture success.
+2 additional repair substitution tests: after receipt and after verification, replaced bytes cannot earn a recovered pass.
+6 publication: just before ref POST, after mock tree, commit, ref and draft writes before receipts, and during evidence collection. Exact GET reconciliation or quarantine; no repeated effects.
+6 scheduler: after one-shot receipt, 429, scheduled, during GET, after hosted receipt and after discovery. Budgets persist; interrupted GETs can cost an extra request. No duplicate completed poll.
+1 continuous hosted checkpoint and missed-slot recovery; 1 carried-incident reconciliation; 1 terminal report generation; 1 status projection before rename.
+
+Other tests include loss of a live reservation without a new grant (synthetic ledger only), concurrent ownership, clock discontinuity, cancellation, expiry, partial exports, simulated ENOSPC, malformed projections and concurrent readers. No exactly-once guarantee.

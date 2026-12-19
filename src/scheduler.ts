@@ -1,4 +1,5 @@
 import { observe } from './heartbeat.js';
+import { mainSources } from './night-sources.js';
 import { GitHubError, githubRetryAt } from './github-http.js';
 import { planOmegaDurableTaskSchedule } from '@future-agi/omega-core';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -73,12 +74,17 @@ export async function schedule(config: Window, options: Options = {}): Promise<N
   const now = options.now ?? Date.now;
   const drive = options.drive ?? 'tick';
   const remote = config.mode === 'monitor' || config.mode === 'live';
+  // Live grants are not a test seam. No injected clock, transport or alternate ledger.
+  if (options.grant && (config.mode !== 'live' || drive !== 'window' || options.sources !== mainSources ||
+      options.now || options.monotonic || options.pause || options.progress || options.transport || options.namespace)) {
+    throw new Error('Untrusted live driver');
+  }
   if (remote && !options.sources) throw new Error('Missing trusted monitoring sources');
   using store = new NightStore(options.namespace ?? 'night');
   const run = store.start(config, now());
   if (run.finished !== null) return run;
   const deadline = Math.min(end, Math.max(start, run.started) + config.maxRuntimeMs);
-  const continuous = drive === 'window' && config.mode === 'monitor';
+  const continuous = drive === 'window' && remote;
   if (!!run.beats !== continuous && (run.beats || run.polls.length)) throw new Error('Run driver changed');
   using observer = continuous ? observe(store, run, now, options.monotonic ?? (() => performance.now()), deadline) : undefined;
   const cancellation = observer && options.signal ? AbortSignal.any([observer.signal, options.signal])

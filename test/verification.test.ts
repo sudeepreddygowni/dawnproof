@@ -36,6 +36,18 @@ test('guardian requires three independent successes at the correct publication i
   assert.equal(verify(local, 'main', at, { ...ci, status: 'failed' }, sonar).state, 'ci_failed');
 });
 
+test('candidate verification needs explicit branch opt-in and exact checkout, not just a matching PR head', () => {
+  const branch = `dawnproof/candidate-${'a'.repeat(24)}`;
+  const checks = { ...ci, branch, checkoutSha: sha };
+  const gate = { ...sonar, branch };
+  assert.equal(verify(local, branch, at, checks, gate).state, 'human_review');
+  assert.equal(verify(local, branch, at, checks, gate, branch).state, 'verified');
+  assert.equal(verify(local, branch, at, checks, sonar, branch).state, 'remote_stale');
+  for (const receipt of [{ ...ci, branch }, { ...checks, checkoutSha: 'c'.repeat(40) }, { ...checks, seeded: true }]) {
+    assert.equal(verify(local, branch, at, receipt, gate, branch).state, 'remote_unavailable');
+  }
+});
+
 test('guardian consumes the typed collector directly and never verifies a superseded green analysis', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: at });
   const latest = (key: string) => ({ paging: { pageIndex: 1, pageSize: 1, total: 2 },

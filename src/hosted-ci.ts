@@ -14,7 +14,7 @@ export type CiEvidence = {
   source: 'github'; branch: string; sha: string | null; collectedAt: string;
   status: 'passed' | 'failed' | 'pending' | 'stale' | 'unavailable'; reason: string;
   runId: number | null; attempt: number | null; workflowId: number | null; retryAt?: number;
-  workflowPath?: string; runNumber?: number; headSha?: string; seeded?: boolean;
+  workflowPath?: string; runNumber?: number; headSha?: string; seeded?: boolean; checkoutSha?: string;
   job?: { id: number; name: string; conclusion: 'success' | 'failure'; steps: Step[] };
 };
 

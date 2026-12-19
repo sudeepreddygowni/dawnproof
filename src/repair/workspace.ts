@@ -3,19 +3,21 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { hash } from '../fixture.js';
-import { assertion, blobs, source, workflow, type RepairTask } from './task.js';
+import { assertion, blobs, canonicalTask, reviewedSha256, source, type RepairTask } from './task.js';
 
 const env = { PATH: '/usr/bin:/bin', LANG: 'C', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null',
   GIT_NO_REPLACE_OBJECTS: '1', GIT_TERMINAL_PROMPT: '0' };
 const options = { encoding: 'utf8', env, timeout: 10_000, maxBuffer: 16_384, killSignal: 'SIGKILL' } as const;
 const names = Object.keys(blobs) as (keyof typeof blobs)[];
 const directories = ['src', 'test', '.github', '.github/workflows'];
-// Pin the reviewed seed bytes independently of Git's object IDs.
-const reviewedSha256 = {
-  [source]: 'fa2c6f013281139716e0050e701d2ec990d33e1e9b4a3b7de20b0be402304642',
-  [assertion]: 'dc045545a16179b2f437ba61542535322c16547306a15fa6640e0663c30de50d',
-  [workflow]: '9b2b91933697653ceb74ee5a68ea940a94cfd651d89ba54caa9cf44360d84d55',
-} satisfies Record<keyof typeof blobs, string>;
+// Fixed, host-owned regression, never a file or command supplied by the worker.
+const boundaries = `import assert from 'node:assert/strict';
+import { toCents } from './src/currency.ts';
+for (const [dollars, cents] of [[1, 100], [-1, -100], [42, 4200], [-42, -4200],
+  [90071992547409, 9007199254740900], [-90071992547409, -9007199254740900]]) {
+  assert.equal(toCents(dollars), cents);
+}
+console.log('Six currency boundary assertions passed');`;
 
 function trustedFiles(task: RepairTask) {
   return names.map(name => {
@@ -41,7 +43,7 @@ export class Workspace {
     if (!/^[0-9a-f]{64}$/.test(task.attemptId) || realpathSync(base) !== base) throw new Error('Invalid path');
     this.root = join(base, task.attemptId);
     this.work = join(this.root, 'candidate');
-    this.files = trustedFiles(task);
+    this.files = trustedFiles(canonicalTask(task, task.mode));
   }
   create() {
     mkdirSync(this.root, { mode: 0o700 });
@@ -56,13 +58,16 @@ export class Workspace {
     }
   }
   inspect(patched = false) {
-    if (realpathSync(this.root) !== this.root) throw new Error('Escaped attempt');
+    if (realpathSync(this.root) !== this.root || (lstatSync(this.root).mode & 0o7777) !== 0o700) {
+      throw new Error('Escaped or unsafe attempt');
+    }
     let code = '';
     for (const folder of ['original', 'candidate']) {
       const dir = join(this.root, folder);
       for (const sub of ['', ...directories]) {
         const path = join(dir, sub);
-        if (!lstatSync(path).isDirectory()) throw new Error('Not a directory');
+        const directory = lstatSync(path);
+        if (!directory.isDirectory() || (directory.mode & 0o7777) !== 0o700) throw new Error('Unsafe directory');
         const expected = [...directories, ...names].filter(p => dirname(p) === (sub || '.'));
         const entries = readdirSync(path);
         if (entries.length !== expected.length || !expected.every(p => entries.includes(basename(p)))) {
@@ -108,18 +113,31 @@ export class Workspace {
     if (expected !== false && sourceHash !== expected) throw new Error('Candidate changed before verification');
     const root = join(this.root, `verify-${crypto.randomUUID()}`);
     this.materialize(root, code);
-    const run = (compile: boolean) => {
+    const verifyBytes = () => {
+      for (const name of names) {
+        const digest = createHash('sha256').update(readFileSync(join(root, name))).digest('hex');
+        if (digest !== (name === source ? sourceHash : reviewedSha256[name])) throw new Error('Verifier input changed');
+      }
+    };
+    const run = (command: string, args: string[], success: string) => {
+      verifyBytes();
       const start = performance.now();
-      const result = compile ? spawnSync(process.execPath,
-        [resolve('node_modules/typescript/bin/tsc'), '--ignoreConfig', '--strict', '--noEmit', '--target', 'es2024', source], { ...options, cwd: root })
-        : spawnSync(process.execPath, ['--permission', `--allow-fs-read=${root}`, assertion], { ...options, cwd: root });
-      const passed = result.status === 0 && (compile || result.stdout.trim() === 'Three currency assertions passed');
-      const reproduced = !compile && result.status === 1 && result.stderr.includes('ERR_ASSERTION') &&
+      const result = spawnSync(process.execPath, args, { ...options, cwd: root });
+      const durationMs = Math.round(performance.now() - start);
+      verifyBytes();
+      const passed = result.status === 0 && !result.error && result.stdout.trim() === success;
+      const reproduced = command === 'currency-assertions' && result.status === 1 && result.stderr.includes('ERR_ASSERTION') &&
         result.stderr.includes('30 !== 300') && result.stderr.includes('three dollars must be 300 cents');
-      return { command: compile ? 'strict-compile' : 'currency-assertions', exit: result.status,
-        durationMs: Math.round(performance.now() - start), passed, reproduced,
+      return { command, exit: result.status, durationMs, passed, reproduced,
         summary: reproduced ? 'ERR_ASSERTION: three dollars must be 300 cents; 30 !== 300' : passed ? 'passed' : 'failed' };
     };
-    return { sourceHash, testBlob: blobs[assertion], compile: run(true), test: run(false) };
+    const permissions = ['--permission', `--allow-fs-read=${root}`];
+    const compile = run('strict-compile', [resolve('node_modules/typescript/bin/tsc'), '--ignoreConfig', '--strict',
+      '--noEmit', '--target', 'es2024', source], '');
+    const test = run('currency-assertions', [...permissions, assertion], 'Three currency assertions passed');
+    const regression = expected === false ? null : { cases: 6, ...run('currency-boundaries',
+      [...permissions, '--input-type=module', '--eval', boundaries], 'Six currency boundary assertions passed') };
+    if (this.inspect(expected !== false) !== (expected === false ? '' : code)) throw new Error('Candidate changed during verification');
+    return { sourceHash, testBlob: blobs[assertion], testHash: reviewedSha256[assertion], compile, test, regression };
   }
 }

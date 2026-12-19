@@ -31,6 +31,28 @@ test('native Groq transport bounds a refused request and never sends raw log dat
   assert.doesNotMatch(body, /sensitive-data|previous instructions|mock-only|src\/calculation/);
 });
 
+for (const boundary of ['before', 'persisted']) {
+  test(`SIGKILL ${boundary} diagnosis: retain observation and run only an unstarted provider`, async t => {
+    const { namespace } = workspace(t);
+    const child = fork(new URL('./diagnosis-child.js', import.meta.url), [namespace, boundary], {
+      env: {}, execArgv: [], timeout: 15_000,
+    });
+    assert.deepEqual(await once(child, 'exit'), [null, 'SIGKILL']);
+    using store = new WatchStore(Date.now, namespace);
+    const { github } = mockGitHub();
+    const id = store.inspect().incidents[0]!.id;
+    let calls = 0;
+    const result = await diagnose(store, github, () => scriptedModel({ id: 'test', turns: [() => {
+      calls++;
+      return JSON.stringify({ incident: id, support: [ref], contradictions: [], classification: 'typescript', confidence: 'high' });
+    }] }));
+    assert.equal(calls, boundary === 'before' ? 1 : 0);
+    assert.equal(result.status, boundary === 'before' ? 'diagnosed' : 'idle');
+    assert.equal(store.inspect().events.filter(e => e.kind === 'provider.started').length, 1);
+    assert.equal(store.inspect().incidents[0]?.state, 'diagnosed');
+  });
+}
+
 for (const boundary of ['calling', 'completed']) {
   test(`SIGKILL at ${boundary} provider boundary never repeats diagnosis`, async t => {
     const { namespace } = workspace(t);

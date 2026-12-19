@@ -2,6 +2,7 @@ import { hash } from './fixture.js';
 import { continuity, failedPoll } from './heartbeat.js';
 import { repository } from './github-http.js';
 import type { Night } from './night-state.js';
+import { candidateReport, tirionReport } from './repair-report.js';
 import type { Incident, Phase } from './verification.js';
 import { analysisKey, revision } from './verification.js';
 
@@ -14,7 +15,9 @@ const metricNames = ['ncloc', 'coverage', 'lines_to_cover', 'uncovered_lines', '
 function action(item: Incident) {
   if (item.state === 'stale') return 'Refresh the branch head and collect new evidence.';
   if (item.state === 'quarantined') return 'Reconcile the launch claim. Do not relaunch.';
-  if (item.state === 'local_passed') return 'Review the simulated patch only. No publication.';
+  if (item.state === 'local_passed') return item.eligibility === 'fixture_only' ? 'Review the simulated patch only. No publication.'
+    : 'Review the local candidate. Publication requires independent approval; no hosted pass yet.';
+  if (item.eligibility === 'seed_review' && item.state === 'blocked') return 'Check containment, authorization and current seed evidence.';
   if (item.state === 'rejected') return 'Inspect the rejected candidate and unchanged tests.';
   if (item.eligibility === 'diagnosis') return 'Review the evidence before authorizing diagnosis. Repair is disabled.';
   return 'Triage manually. This category or path is outside the autonomous repair policy.';
@@ -30,7 +33,6 @@ export function report(run: Night) {
   const observations = polls.map(p => {
     const { ci, sonar, verification } = p;
     const candidate = verification?.candidate;
-    const patch = p.repair?.patch;
     const metrics = Object.fromEntries(metricNames.map(key => {
       const value = sonar?.metrics[key];
       return [key, typeof value === 'number' && Number.isFinite(value) ? value : null];
@@ -43,9 +45,9 @@ export function report(run: Night) {
         revision: revision(sonar.sha) ? sonar.sha : null, collected: date(sonar.collectedAt),
         gate: safe(sonar.gate), status: sonar.status, reason: safe(sonar.reason), metrics,
         openIssues: ['gate_error', 'gate_ok', 'neutral_gate', 'no_code'].includes(sonar.reason) ? sonar.issues.length : null } : null,
-      candidate: candidate ? { ...candidate, patch: config.mode === 'fixture' && patch && hash(patch) === candidate.digest &&
-        patch.length <= 2048 && !/secret|token|password|authorization|bearer|gh[pousr]_|gsk_|\/Users\/|```/i.test(patch) ? patch : null,
-        supervisor: safe(p.repair?.supervisorId), durationMs: p.repair?.durationMs ?? null,
+      seedCheck: p.seedCheck ? { run: p.seedCheck.runId, attempt: p.seedCheck.attempt, status: p.seedCheck.status,
+        reason: safe(p.seedCheck.reason), collected: date(p.seedCheck.collectedAt) } : null,
+      candidate: candidate ? { ...candidateReport(p, candidate), supervisor: safe(p.repair?.supervisorId),
         outcome: safe(p.repair?.outcome), checkpoints: p.repair?.checkpoints ?? null, resumes: p.repair?.resumed ?? null } : null,
       verification: { state: verification?.state ?? 'not_started' as Phase, phases: verification?.phases ?? [],
         evaluated: date(verification?.verifiedAt) } };
@@ -75,12 +77,13 @@ export function report(run: Night) {
     return { id: item.key, source: item.source, originalRevision: item.revision, discovered: date(item.discoveredAt),
       prior, repeated: repeated.get(item.key) ?? 0, noLongerObserved, resolution, priority,
       lastSeenRevision: observed ? latestScan?.sha ?? null : item.revision,
-      title: item.category === 'seeded_assertion' ? 'Seeded currency assertion (fixture)' : item.source === 'sonar'
+      title: item.category === 'seeded_assertion' ? `Seeded currency assertion (${item.eligibility === 'fixture_only' ? 'fixture' : 'controlled target'})` : item.source === 'sonar'
         ? `SonarQube ${safe(item.category) ?? 'finding'}` : 'Required workflow failed',
       reference: safe(item.reference), severity: safe(item.severity), impact: safe(item.impact),
       location: item.location && /^src\/(github|evidence|currency|calculation)\.ts(:\d+)?$/.test(item.location) ? item.location : null,
       scope: item.scope.filter(path => path === 'src/currency.ts'), decision: item.eligibility,
-      diagnosis: item.eligibility === 'fixture_only' ? 'Historical test classification; replay only' : null,
+      diagnosis: item.eligibility === 'fixture_only' ? 'Historical test classification; replay only' :
+        item.eligibility === 'seed_review' ? 'Reviewed historical test classification; medium confidence, not a new inference' : null,
       epoch: observed ? safe(completeScans.at(-1)?.epoch) : receipt?.epoch ?? null, final: resolution ? 'resolved' : item.state,
       action: resolution ? 'Confirmed by a later successful attempt of the same run and revision.'
         : noLongerObserved ? 'Not seen in the latest complete analysis. Confirm disposition; no repair inferred.' : action(item) };
@@ -95,18 +98,19 @@ export function report(run: Night) {
   const heads = observations.flatMap((p, index) => p.head && index && p.head !== observations[index - 1]?.head
     ? [{ epoch: p.epoch, from: observations[index - 1]?.head, to: p.head }] : []);
   const interrupted = polls.filter(p => p.completed === null).length;
-  const review = interrupted > 0 || (remote && !polls.length) || queue.length > 0 || failures > 0 ||
+  const tirion = tirionReport(config.mode === 'live', polls);
+  const review = tirion.outcome === 'ambiguous' || interrupted > 0 || (remote && !polls.length) || queue.length > 0 || failures > 0 ||
     count('poll.missed') > 0 || timing.interruptions.length > 0 || run.stop === 'budget' || count('repair.blocked') > 0 ||
     count('head.unavailable') > 0 || observations.some(p => (p.ci && p.ci.status !== 'passed') ||
       (p.sonar && p.sonar.status !== 'passed'));
   const status = run.finished === null ? 'incomplete' : run.stop === 'shutdown' || run.stop === 'runtime' ? 'stopped'
     : review ? 'review_required' : 'completed';
   return {
-    schema: 'dawnproof.morning.v2', repository, timing, heartbeats, revisionChanges: heads,
+    schema: config.mode === 'live' ? 'dawnproof.morning.v3' as const : 'dawnproof.morning.v2' as const, repository, timing, heartbeats, revisionChanges: heads,
     run: { id: config.id, mode: config.mode, status, started: iso(run.started), finished: iso(run.finished),
       elapsedMs: run.finished === null || run.finished < run.started ? null : run.finished - run.started, stoppedBy: run.stop,
       unattended: run.beats ? null : false, continuousMonitoring: !!run.beats, provenance: config.mode === 'fixture' ? 'synthetic_repair_historical_input' :
-        config.mode === 'dry-run' ? 'offline_dry_run' : 'read_only_monitoring' },
+        config.mode === 'dry-run' ? 'offline_dry_run' : config.mode === 'live' ? 'bounded_seed_policy' : 'read_only_monitoring' },
     activity: { scheduled: polls.length, completed: polls.filter(p => p.completed !== null).length,
       failed: failures, missed: count('poll.missed'), interrupted,
       apiReservations: run.used.apiRequests, apiFailures: count('api.http_failure') + count('api.network_failure'),
@@ -116,6 +120,8 @@ export function report(run: Night) {
       resolved: incidents.filter(i => i.resolution).length, noLongerObserved: incidents.filter(i => i.noLongerObserved).length,
       duplicates: run.duplicates, diagnoses: run.used.diagnoses,
       repairReservations: run.used.repairs, attempts: polls.filter(p => p.repair?.workerStarted).length,
+      simulatedAttempts: config.mode === 'fixture' ? polls.filter(p => p.repair?.workerStarted).length : 0,
+      genuineAttempts: tirion.runtimeAttempts,
       generated: candidates.filter(c => c.digest).length, verified: observations.filter(p => p.verification.state === 'verified').length,
       rejected: incidents.filter(i => i.final === 'rejected').length, decisions: queue.length },
     config: { zone: config.zone, start: config.start, end: config.end, intervalMs: config.intervalMs,
@@ -124,9 +130,7 @@ export function report(run: Night) {
     omega: { workflows: timeline.filter(e => e.kind === 'omega.workflow').map(e => e.ref),
       checkpoints: count('omega.checkpoint'), resumes: count('omega.resume'), recovered: count('poll.recovered'),
       budgetEvents: timeline.filter(e => e.kind?.startsWith('budget.')).length },
-    tirion: { enabled: false, runtimeAttempts: 0, outcome: 'not_launched', session: null, model: null, provider: null, durationMs: null,
-      modelRequests: null, cost: null, permittedTools: ['read_slice', 'apply_patch'],
-      blocker: 'No attested read isolation or detached-descendant cleanup. Live repair and publication disabled.' },
+    tirion,
     incidents, observations, candidates, timeline, queue,
   };
 }

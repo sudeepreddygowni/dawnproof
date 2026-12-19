@@ -55,10 +55,16 @@ export function validateWindow(w: Window) {
 export type RepairRecord = {
   incident: string; outcome: string; supervisorId: string | null; durationMs: number | null;
   patch: string | null; checkpoints: number; resumed: number; workerStarted: boolean;
+  simulated?: boolean; reproduced?: boolean; regression?: boolean | null; cases?: number | null;
+  worker?: { classification: string; session: string | null; provider: string | null; model: string | null;
+    exit: number | null; started: string | null; ended: string | null; modelSteps: number | null;
+    requests: number | null; inputTokens: number | null; outputTokens: number | null;
+    estimatedUsdMicros: number | null; subscriptionCoveredUsdMicros: number | null };
 };
 export type Poll = {
   epoch: string; started: number; slot?: number; completed: number | null; head?: string | null;
   ci?: Hosted; sonar?: Quality; decision?: boolean; repair?: RepairRecord;
+  seedCheck?: Hosted; reservation?: { authorizationRef: string; deadlineMs: number; attempt: string };
   verification?: ReturnType<typeof verify>; checkpoint?: AgentWorkflowCheckpoint;
 };
 export type Night = {

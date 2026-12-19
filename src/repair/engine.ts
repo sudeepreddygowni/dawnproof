@@ -1,59 +1,116 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
+import type { LiveGrant } from '../boundary.js';
+import { hash } from '../fixture.js';
 import {
   AgentWorkflowRunner, OmegaRuntime, ProviderRegistry, SqliteOmegaDurableTaskJournalStore,
   ToolRegistry, defineWorkflow, inputStep, outputStep, toolStep, workflowGraphFingerprint,
 } from '@future-agi/omega-core';
 import { tool } from '@future-agi/omega-sdk';
 import { Ledger, type Outcome } from './ledger.js';
-import { validateTask, type Evidence, type RepairTask } from './task.js';
-import { firstLight, lookupSession, supervise, type Control, type IsolatedRunner } from './worker.js';
+import { assertion, blobs, reviewedSha256, source, taskDigest, validateTask, type Evidence, type RepairTask } from './task.js';
+import { admitWorker, firstLight, supervise, usageConfirmed, type Control } from './worker.js';
 import { Workspace } from './workspace.js';
 
 export type EngineOptions = {
   namespace: string; task: RepairTask; evidence: Evidence; fresh: () => Promise<boolean>;
   signal?: AbortSignal; scenario?: Control['scenario']; progress?: (stage: string) => void;
-  isolation?: IsolatedRunner; approved?: string;
+  grant?: LiveGrant;
 };
 
 const pass = 'candidate_local_pass_remote_unverified';
-type Receipt = Awaited<ReturnType<typeof supervise>>;
+type Receipt = Awaited<ReturnType<typeof supervise>> & { sourceHash: string | null; taskDigest: string };
+type Claim = { session: string; taskDigest: string; deadlineMs: number | null; authorizationRef: string | null };
+type Checks = ReturnType<Workspace['check']>;
+
+function reproduced(before: Checks | undefined) {
+  return before?.sourceHash === reviewedSha256[source] && before.testHash === reviewedSha256[assertion] &&
+    before.testBlob === blobs[assertion] && before.compile.passed === true && before.compile.exit === 0 &&
+    before.test.reproduced === true && before.test.exit === 1;
+}
+
+function validReceipt(ledger: Ledger, task: RepairTask) {
+  const claim = ledger.last<Claim>('launch.claimed');
+  const receipt = ledger.last<Receipt>('receipt');
+  if (!claim || !receipt || receipt.ok !== true || receipt.classification !== 'success' || receipt.exit !== 0 ||
+      !('provider' in receipt) || receipt.status !== 'candidate' || receipt.uncertainty !== 'local_checks_required' ||
+      !receipt.startedAt || !receipt.endedAt || !(Date.parse(receipt.endedAt) >= Date.parse(receipt.startedAt)) ||
+      receipt.permissionDenied !== false || !receipt.sourceHash || claim.taskDigest !== taskDigest(task) ||
+      claim.session !== task.attemptId.slice(0, 32) || receipt.taskDigest !== claim.taskDigest ||
+      !receipt.supervisorId || receipt.supervisorId !== ledger.last<{ id: string }>('worker.started')?.id ||
+      receipt.simulated !== (task.mode === 'fixture')) return false;
+  if (task.mode === 'fixture') return receipt.session === claim.session && receipt.modelSteps === 0 && receipt.usage === null;
+  const { usage } = receipt;
+  return !!claim.authorizationRef && /^[a-f0-9]{64}$/.test(claim.authorizationRef) &&
+    !!claim.deadlineMs && Number.isSafeInteger(claim.deadlineMs) && Date.parse(receipt.endedAt) < claim.deadlineMs &&
+    receipt.provider === 'openai_codex' && receipt.effectiveModel === 'gpt-6.3-astra' &&
+    usage?.sessionId === receipt.session && usageConfirmed(usage, receipt.modelSteps);
+}
+
+function candidateMatches(ledger: Ledger, task: RepairTask, workspace: Workspace, restore = false) {
+  const checks = ledger.last<Checks>('after');
+  const patch = ledger.last<ReturnType<Workspace['patch']>>('patch');
+  const before = ledger.last<Checks>('before');
+  if (!validReceipt(ledger, task) || !reproduced(before) || !patch || checks?.compile.passed !== true ||
+      checks.compile.exit !== 0 || checks.test.passed !== true || checks.test.exit !== 0 ||
+      checks.regression?.passed !== true || checks.regression.exit !== 0 || checks.regression.cases !== 6 ||
+      checks.testBlob !== blobs[assertion] || checks.testHash !== reviewedSha256[assertion] ||
+      ledger.last<Receipt>('receipt')?.sourceHash !== patch.sourceHash || checks.sourceHash !== patch.sourceHash) return false;
+  try {
+    // Reconciliation is read-only: trust the recorded terminal diff only if
+    // its digest and the current source and protected bytes still match.
+    return restore ? hash(patch.diff) === patch.digest && hash(workspace.inspect(true)) === patch.sourceHash
+      : isDeepStrictEqual(workspace.patch(), patch);
+  } catch { return false; }
+}
+
+// Reconciliation by either scheduler or CLI preserves the historical terminal
+// event without presenting altered bytes as a currently verified candidate.
+export function reconcileRepair(ledger: Ledger) {
+  const recovered = ledger.reconcile();
+  const { task } = ledger;
+  if (recovered?.outcome === pass && task.version === 2 &&
+      !candidateMatches(ledger, task, new Workspace(ledger.root, task), true)) {
+    return { ...recovered, outcome: 'policy_rejected' };
+  }
+  return recovered;
+}
 
 export async function runRepair(options: EngineOptions) {
   const { namespace, evidence, fresh, progress } = options;
   const task = validateTask(options.task, evidence, namespace === 'repair' ? 'live' : 'fixture');
   using ledger = new Ledger(namespace, task);
-  if (task.mode === 'live' && options.isolation && ledger.last('launch.claimed') &&
-      !ledger.last('receipt') && !ledger.last('terminal')) {
-    const work = new Workspace(ledger.root, task).work;
-    try {
-      const usage = await lookupSession(options.isolation, work, task.attemptId.slice(0, 32));
-      ledger.add('session.lookup', { usage });
-    } finally { await options.isolation.sandbox.dispose(); }
-  }
-  const recovered = ledger.reconcile();
+  // Ambiguous writers are quarantined without even starting a session lookup.
+  const recovered = reconcileRepair(ledger);
   if (recovered) return recovered;
-  if (task.mode === 'live' && (!options.isolation || options.approved !== task.attemptId)) {
+  if (ledger.last('receipt') && !validReceipt(ledger, task)) return ledger.finish('quarantined');
+  await using admitted = task.mode === 'live' ? admitWorker(task, options.grant) : null;
+  const previous = ledger.last<Claim>('launch.claimed');
+  if (task.mode === 'live' && (!admitted || options.scenario !== undefined ||
+      (previous && (previous.authorizationRef !== admitted.authorizationRef || previous.deadlineMs !== admitted.deadlineMs)))) {
     ledger.add('blocked.isolation_or_approval');
     return { ...ledger.report(), outcome: 'blocked' };
   }
   const workspace = new Workspace(ledger.root, task);
   const controller = new AbortController();
   const signal = AbortSignal.any([controller.signal, ...(options.signal ? [options.signal] : [])]);
-  const cancelled = () => signal.aborted || existsSync(join(ledger.root, `cancel-${task.attemptId}`));
+  const cancelled = () => signal.aborted || (admitted !== null && Date.now() >= admitted.deadlineMs) ||
+    existsSync(join(ledger.root, `cancel-${task.attemptId}`));
   const journal = await SqliteOmegaDurableTaskJournalStore.open(join(ledger.root, 'tools.sqlite'));
   const tools = new ToolRegistry();
   let failure: Outcome = 'blocked';
   const stop = (reason: Outcome): never => { failure = reason; throw new Error(reason); };
   const eligible = async () => {
     if (cancelled()) stop('blocked');
-    if (!await fresh()) stop('stale');
+    if (await fresh() !== true) stop('stale');
+    if (cancelled()) stop('blocked');
   };
   const steps: Record<string, () => Promise<void>> = {
     async policy() {
       await eligible();
       validateTask(task, evidence, task.mode);
-      ledger.add('policy.accepted', { sha: task.sha, diagnosisId: task.diagnosisId });
+      ledger.add('policy.accepted', { sha: task.sha, diagnosisId: task.diagnosisId, taskDigest: taskDigest(task) });
     },
     async prepare() {
       if (!ledger.last('prepared')) {
@@ -68,24 +125,30 @@ export async function runRepair(options: EngineOptions) {
     async reproduce() {
       const before = workspace.check(false);
       ledger.add('before', before);
-      if (!before.compile.passed || !before.test.reproduced) stop('reproduction_failed');
+      if (!reproduced(before)) stop('reproduction_failed');
     },
     async worker() {
-      if (ledger.last<Receipt>('receipt')?.ok) return;
-      await eligible();
-      workspace.inspect();
-      if (ledger.last('launch.claimed')) stop('quarantined');
+      if (validReceipt(ledger, task)) return;
+      if (ledger.last('launch.claimed') || ledger.last('receipt')) stop('quarantined');
       progress?.('before-launch');
-      if (cancelled()) stop('blocked');
-      ledger.add('launch.claimed', { session: task.attemptId.slice(0, 32), approval: options.approved ?? 'fixture',
-        ...(task.mode === 'live' ? { executionLimits: firstLight } : {}) });
+      await eligible();
+      validateTask(task, evidence, task.mode);
+      workspace.inspect();
+      if (!reproduced(ledger.last<Checks>('before'))) stop('reproduction_failed');
+      ledger.add('launch.claimed', { session: task.attemptId.slice(0, 32), taskDigest: taskDigest(task),
+        authorizationRef: admitted?.authorizationRef ?? null, deadlineMs: admitted?.deadlineMs ?? null,
+        executionLimits: firstLight });
       failure = 'quarantined';
       progress?.('claimed');
-      const receipt = await supervise(task, workspace.work, {
-        signal, started: id => ledger.add('worker.started', { id }),
-        ...(progress ? { progress } : {}), ...(options.scenario ? { scenario: options.scenario } : {}),
-      }, options.isolation);
-      ledger.add('receipt', receipt);
+      if (cancelled()) stop('blocked');
+      workspace.inspect();
+      const control: Control = { signal, started: id => ledger.add('worker.started', { id }),
+        ...(progress ? { progress } : {}), ...(options.scenario ? { scenario: options.scenario } : {}) };
+      const receipt = admitted ? await admitted.run(workspace.work, control) : await supervise(task, workspace.work, control);
+      // Capture the candidate bytes with the receipt before a crash can expose
+      // a gap where a later substitution could be credited to this worker.
+      const sourceHash = receipt.ok ? hash(workspace.inspect(true)) : null;
+      ledger.add('receipt', { ...receipt, taskDigest: taskDigest(task), sourceHash });
       progress?.('receipt');
       if (!receipt.ok) stop('repair_failed');
       failure = 'blocked';
@@ -93,7 +156,9 @@ export async function runRepair(options: EngineOptions) {
     async collect() {
       await eligible();
       failure = 'policy_rejected';
-      ledger.add('patch', workspace.patch());
+      const patch = workspace.patch();
+      if (!validReceipt(ledger, task) || patch.sourceHash !== ledger.last<Receipt>('receipt')?.sourceHash) stop('policy_rejected');
+      ledger.add('patch', patch);
       progress?.('collected');
       failure = 'blocked';
     },
@@ -104,7 +169,8 @@ export async function runRepair(options: EngineOptions) {
       if (!patch) return stop('policy_rejected');
       const after = workspace.check(patch.sourceHash);
       ledger.add('after', after);
-      if (!after.test.passed || !after.compile.passed) stop('verification_failed');
+      if (!after.test.passed || !after.compile.passed || !after.regression?.passed) stop('verification_failed');
+      progress?.('verified');
       failure = 'blocked';
     },
   };
@@ -119,7 +185,7 @@ export async function runRepair(options: EngineOptions) {
         } }));
       return toolStep(name, name, { arguments: {} });
     });
-    const { workflow } = defineWorkflow({ id: 'repair-v1', name: 'Repair Engineer',
+    const { workflow } = defineWorkflow({ id: 'repair-v2', name: 'Repair Engineer',
       steps: [inputStep(), ...graph, outputStep('final', { inputFrom: 'nodes.verify.content' })] });
     const runtime = new OmegaRuntime({ tools, providers: new ProviderRegistry(), autoTracing: false });
     const runner = new AgentWorkflowRunner({ runtime, agents: [], durability: 'sync',
@@ -136,17 +202,10 @@ export async function runRepair(options: EngineOptions) {
       if (cancelled()) ledger.add('cancelled');
       if (result.status !== 'succeeded' || result.output !== 'verify') return ledger.finish(failure);
     }
-    if (!await fresh()) return ledger.finish('stale');
-    const checks = ledger.last<ReturnType<Workspace['check']>>('after');
-    const patch = ledger.last<ReturnType<Workspace['patch']>>('patch');
-    const before = ledger.last<typeof checks>('before');
-    let final;
-    try { final = workspace.patch(); } catch { return ledger.finish('policy_rejected'); }
-    if (cancelled() || !ledger.last<Receipt>('receipt')?.ok || !checks?.compile.passed || !checks.test.passed ||
-        !before?.compile.passed || !before.test.reproduced || before.testBlob !== checks.testBlob ||
-        final.digest !== patch?.digest || checks.sourceHash !== patch.sourceHash || final.sourceHash !== patch.sourceHash) {
-      return ledger.finish('policy_rejected');
-    }
+    if (cancelled()) return ledger.finish('blocked');
+    if (await fresh() !== true) return ledger.finish('stale');
+    if (!candidateMatches(ledger, task, workspace)) return ledger.finish('policy_rejected');
+    if (cancelled()) return ledger.finish('blocked');
     return ledger.finish(pass);
   } finally { clearInterval(timer); journal.close(); }
 }

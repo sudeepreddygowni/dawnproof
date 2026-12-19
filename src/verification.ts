@@ -9,7 +9,7 @@ type Observation = {
 };
 export type Hosted = Observation & {
   source: 'github'; runId: number | null; workflowId: number | null; attempt: number | null;
-  seeded?: boolean; headSha?: string; workflowPath?: string;
+  seeded?: boolean; headSha?: string; workflowPath?: string; checkoutSha?: string;
 };
 export type Finding = { key: string; rule: string; path: string | null; severity: string; type: string; line?: number };
 export type Quality = Observation & {
@@ -62,7 +62,8 @@ function qualityPhase(check: Quality, collectedAt: number): Phase {
 
 // Inputs are independent receipts from the verifier and trusted collectors, never
 // worker output. Only the publication boundary may bind a local digest to a SHA.
-export function verify(local: Local | null, branch: string, at: number, ci?: Hosted, sonar?: Quality) {
+export function verify(local: Local | null, branch: string, at: number, ci?: Hosted, sonar?: Quality, candidateBranch?: string) {
+  if (!Number.isSafeInteger(at) || !Number.isFinite(new Date(at).getTime())) throw new Error('Invalid verification clock');
   const phases: Phase[] = ['not_started'];
   function finish(state: Phase) {
     if (phases.at(-1) !== state) phases.push(state);
@@ -76,7 +77,9 @@ export function verify(local: Local | null, branch: string, at: number, ci?: Hos
       !digest(local.digest) || !digest(local.sourceHash) || !revision(local.testBlob) ||
       local.compiled !== true || local.originalPassed !== true || local.protectedPathsIntact !== true) return finish('local_failed');
   phases.push('local_passed');
-  if (local.simulated !== false || !local.candidateRevision || branch !== 'main') return finish('human_review');
+  const candidate = candidateBranch !== undefined;
+  const supported = candidate ? branch === candidateBranch && /^dawnproof\/candidate-[0-9a-f]{24}$/.test(branch) : branch === 'main';
+  if (local.simulated !== false || !local.candidateRevision || !supported) return finish('human_review');
   if (!revision(local.candidateRevision) || local.sourceRevision === local.candidateRevision) return finish('remote_stale');
   for (const source of ['github', 'sonar'] as const) {
     const check = source === 'github' ? ci : sonar;
@@ -97,6 +100,11 @@ export function verify(local: Local | null, branch: string, at: number, ci?: Hos
     }
     if (check.status === 'pending') return finish(pending);
     if (!check.sha || ![check.runId, check.attempt, check.workflowId].every(id)) return finish('remote_unavailable');
+    // The PR head alone is not evidence of which revision the runner actually checked out.
+    if (candidate && (check.checkoutSha !== local.candidateRevision || check.headSha !== local.candidateRevision ||
+        check.seeded !== false || check.workflowId !== 457728724 || check.workflowPath !== '.github/workflows/ci.yml')) {
+      return finish('remote_unavailable');
+    }
     if (check.status === 'failed') return finish('ci_failed');
     if (check.status !== 'passed' || check.seeded !== false || check.headSha !== local.candidateRevision ||
         check.workflowId !== 457728724 || check.workflowPath !== '.github/workflows/ci.yml') {
@@ -112,7 +120,7 @@ export type Incident = {
   reference: string; category: string; severity: string | null; scope: string[];
   location?: string | null; impact?: string;
   resolution?: { reference: string; at: string };
-  eligibility: 'diagnosis' | 'human_review' | 'unsupported' | 'stale' | 'fixture_only';
+  eligibility: 'diagnosis' | 'human_review' | 'unsupported' | 'stale' | 'fixture_only' | 'seed_review';
   state: 'blocked' | 'review' | 'stale' | 'local_passed' | 'rejected' | 'quarantined';
 };
 

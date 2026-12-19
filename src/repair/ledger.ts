@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { AgentWorkflowCheckpoint } from '@future-agi/omega-core';
 import { hash } from '../fixture.js';
 import { stateDirectory } from '../state-path.js';
-import { attemptIdentity, type RepairTask } from './task.js';
+import { attemptIdentity, canonicalTask, taskDigest, type RepairTask } from './task.js';
 
 export type Outcome = 'candidate_local_pass_remote_unverified' | 'reproduction_failed' | 'repair_failed' |
   'policy_rejected' | 'verification_failed' | 'stale' | 'needs_human' | 'quarantined' | 'blocked';
@@ -31,15 +31,17 @@ export class Ledger {
         COMMIT;`);
       const original = this.last<RepairTask>('task');
       if (original) {
-        if (original.version !== 1 || original.mode !== mode || original.incident !== incident ||
+        if (original.mode !== mode || original.incident !== incident ||
             original.attemptId !== attemptId || (typeof request !== 'string' && !isDeepStrictEqual(original, request))) {
           throw new Error('Conflicting attempt');
         }
-        this.task = original;
+        // v1 is inspection/reconciliation only. Never upgrade in place or
+        // replace an old launch claim to give the same incident a second try.
+        this.task = original.version === 1 && typeof request === 'string' ? original : canonicalTask(original, mode);
       } else {
         if (typeof request === 'string' || this.db.prepare('SELECT 1 FROM events').get()) throw new Error('Missing contract');
-        this.add('task', request);
-        this.task = request;
+        this.task = canonicalTask(request, mode);
+        this.add('task', this.task);
       }
     } catch (error) { this.db.close(); throw error; }
   }
@@ -58,14 +60,14 @@ export class Ledger {
     return JSON.parse(row.data);
   }
   save(cp: AgentWorkflowCheckpoint, run: string) {
-    if (cp.phase !== 'failed') this.add('checkpoint', { version: 'repair-1/omega-1.4.0', run, cp });
+    if (cp.phase !== 'failed') this.add('checkpoint', { version: 'repair-2/omega-1.4.0', task: taskDigest(this.task), run, cp });
   }
   restore(fingerprint: string, path: string[]) {
-    const stored = this.last<{ version: string; cp: AgentWorkflowCheckpoint }>('checkpoint');
+    const stored = this.last<{ version: string; task: string; cp: AgentWorkflowCheckpoint }>('checkpoint');
     if (!stored) return undefined;
     const { cp } = stored;
     const end = cp.superstep + 1;
-    if (stored.version !== 'repair-1/omega-1.4.0' || cp.graphFingerprint !== fingerprint ||
+    if (stored.version !== 'repair-2/omega-1.4.0' || stored.task !== taskDigest(this.task) || cp.graphFingerprint !== fingerprint ||
         cp.state.input !== this.task.attemptId || !Number.isInteger(end) || end < 1 || end > path.length ||
         !isDeepStrictEqual(cp.completedNodeIds, path.slice(0, end)) ||
         !isDeepStrictEqual(cp.nextNodeIds, path.slice(end, end + 1)) ||
@@ -76,10 +78,14 @@ export class Ledger {
     return cp;
   }
   reconcile() {
-    if (this.last('terminal')) return this.report();
+    const report = this.report();
+    if (this.last('terminal')) return report;
     const receipt = this.last<{ ok: boolean }>('receipt');
-    if (this.last('launch.claimed') && !receipt) return this.finish('quarantined');
     if (receipt && receipt.ok !== true) return this.finish('repair_failed');
+    const lifecycle = ['launch.claimed', 'worker.started', 'receipt'];
+    const observed = report.events.flatMap(e => lifecycle.includes(e.kind) ? [e.kind] : []);
+    if (observed.length && !isDeepStrictEqual(observed, lifecycle)) return this.finish('quarantined');
+    if (!observed.length && (this.last('patch') || this.last('after'))) return this.finish('quarantined');
     return undefined; // A successful receipt still requires independent checks.
   }
   finish(outcome: Outcome) {
@@ -87,8 +93,10 @@ export class Ledger {
     return this.report();
   }
   report() {
-    const events = this.db.prepare('SELECT seq,at,kind,data FROM events ORDER BY seq').all().map(row => {
-      const data = JSON.parse(String(row.data));
+    const events = this.db.prepare('SELECT seq,at,kind,data,digest FROM events ORDER BY seq').all().map((row, index) => {
+      if (row.seq !== index + 1 || typeof row.kind !== 'string' || typeof row.data !== 'string' ||
+          row.digest !== hash(`${row.kind}:${row.data}`)) throw new Error('Corrupt repair event');
+      const data = JSON.parse(row.data);
       const detail = row.kind === 'checkpoint' ? { id: data.cp.id, run: data.run, next: data.cp.nextNodeIds } : data;
       return { seq: row.seq, at: row.at, kind: row.kind, detail };
     });

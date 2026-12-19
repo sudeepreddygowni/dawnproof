@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { readDiagnosis, type Diagnosis } from '../diagnosis.js';
+import { validateDiagnosis, type Diagnosis } from '../diagnosis.js';
 import type { Failure } from '../evidence.js';
 import { hash } from '../fixture.js';
 import { repository, repositoryId } from '../github-http.js';
@@ -14,6 +14,13 @@ export const blobs = {
   [assertion]: '98179a3663bc2871147bc824d5da29e5ee54b550',
   [workflow]: '28ffc725a24f623b799105567ea664f7868e75a1',
 };
+// Reviewed pins are independent of Git object IDs and the replay files.
+export const reviewedSha256 = Object.freeze({
+  [source]: 'fa2c6f013281139716e0050e701d2ec990d33e1e9b4a3b7de20b0be402304642',
+  [assertion]: 'dc045545a16179b2f437ba61542535322c16547306a15fa6640e0663c30de50d',
+  [workflow]: '9b2b91933697653ceb74ee5a68ea940a94cfd651d89ba54caa9cf44360d84d55',
+} satisfies Record<keyof typeof blobs, string>);
+export const limits = Object.freeze({ maxRequests: 6, timeoutMs: 180_000, promptSeconds: 165 });
 export type Evidence = { failure: Failure; diagnosis: Diagnosis };
 export type Mode = 'fixture' | 'live';
 export type RepairTask = ReturnType<typeof buildTask>;
@@ -23,30 +30,40 @@ export function attemptIdentity(mode: Mode) {
   return { incident, attemptId: hash(`${mode}:${incident}:1`) };
 }
 
-// Reconstruct from the approved incident rather than accepting caller-selected
-// paths, executables, budgets or model text. This policy only supports one seed.
-export function buildTask({ failure, diagnosis }: Evidence, mode: Mode) {
-  if (!['fixture', 'live'].includes(mode) || failure.repoId !== repositoryId || !failure.failed ||
-      failure.runId !== seed.runId || failure.sha !== seed.sha || failure.attempt !== seed.attempt ||
-      failure.workflow !== seed.workflow || failure.branch !== hash(seed.branch) || failure.number !== 1 ||
-      failure.jobs.length !== 1 || failure.jobs[0]?.id !== seed.job || !isDeepStrictEqual(failure.jobs[0].steps, [4])) {
-    throw new Error('Unauthorized incident');
-  }
-  const validated = readDiagnosis(failure, JSON.stringify(diagnosis));
-  if (validated.status !== 'diagnosed' || validated.classification !== 'test' ||
-      !isDeepStrictEqual(validated, diagnosis) || !validated.support.every(ref =>
-        [`job:${seed.job}:line:170:0`, `job:${seed.job}:line:179:1`].includes(ref))) {
-    throw new Error('Unsupported diagnosis');
-  }
+// Reconstruct the whole reviewed historical observation, including absent
+// paths, codes and truncation. Never use a caller's log or summary as a prompt.
+function historicalEvidence(mode: Mode, confidence: unknown): Evidence {
+  const failure: Failure = {
+    repoId: repositoryId, runId: seed.runId, attempt: seed.attempt, sha: seed.sha, branch: hash(seed.branch),
+    workflow: seed.workflow, number: 1, failed: true, truncated: false,
+    jobs: [{ id: seed.job, steps: [4], log: { truncated: false, redactedLines: 15,
+      observations: [170, 179].map(line => ({ line, signal: 'test', code: null, path: null })) } }],
+  };
+  const diagnosis = validateDiagnosis(failure, JSON.stringify({
+    incident: incidentKey(failure), classification: 'test', contradictions: [],
+    support: [`job:${seed.job}:line:170:0`, `job:${seed.job}:line:179:1`],
+    // Only the offline recovery fixture exercises the alternate confidence.
+    confidence: mode === 'fixture' && confidence === 'high' ? 'high' : 'medium',
+  }));
+  return { failure, diagnosis };
+}
+
+export function buildTask(evidence: Evidence, mode: Mode) {
+  if (mode !== 'fixture' && mode !== 'live') throw new Error('Unauthorized mode');
+  const expected = historicalEvidence(mode, evidence?.diagnosis?.confidence);
+  if (!isDeepStrictEqual(evidence, expected)) throw new Error('Unauthorized incident or diagnosis');
+  const { diagnosis, failure } = expected;
   const { incident, attemptId } = attemptIdentity(mode);
   return {
-    version: 1, mode, seeded: true, repository, repositoryId, incident, ...seed,
-    diagnosisId: hash(JSON.stringify(validated)), evidence: validated.support, hypothesis: validated.hypothesis,
-    attemptId, allowed: [source],
+    version: 2, mode, seeded: true, repository, repositoryId, incident, ...seed,
+    failureId: hash(JSON.stringify(failure)), sourceSnapshot: reviewedSha256,
+    diagnosisId: hash(JSON.stringify(diagnosis)), evidence: diagnosis.support, hypothesis: diagnosis.hypothesis,
+    confidence: diagnosis.confidence, uncertainty: diagnosis.uncertainty,
+    attemptId, repairAttempt: 1, maxAttempts: 1, allowed: [source],
     protected: ['.github/', '.git/', '.omega/', 'AGENTS.md', 'test/', '.env*', 'package*.json',
       '*lock*', 'tsconfig*', 'sonar*', 'auth*', 'security*', 'all other files'],
-    maxFiles: 1, maxLines: 2, timeoutMs: 300_000, maxRequests: 12, publication: 'never',
-    reproduce: 'currency-assertions', verify: ['strict-compile', 'currency-assertions'],
+    maxFiles: 1, maxLines: 2, ...limits, publication: 'never',
+    reproduce: 'currency-assertions', verify: ['strict-compile', 'currency-assertions', 'currency-boundaries'],
     output: 'tirion-result-json-v1',
   };
 }
@@ -55,4 +72,13 @@ export function validateTask(input: unknown, evidence: Evidence, mode: Mode): Re
   const expected = buildTask(evidence, mode);
   if (!isDeepStrictEqual(input, expected)) throw new Error('Invalid repair contract');
   return expected;
+}
+
+// Restore and low-level launch must not need to trust a mutable WatchStore.
+export function canonicalTask(input: RepairTask, mode: Mode): RepairTask {
+  return validateTask(input, historicalEvidence(mode, input?.confidence), mode);
+}
+
+export function taskDigest(task: RepairTask): string {
+  return hash(JSON.stringify(canonicalTask(task, task.mode)));
 }

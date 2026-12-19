@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { publishStatus } from './status.js';
+import { stateDirectory } from './state-path.js';
 import type { Night, NightStore, Poll } from './night-state.js';
 
 export type Heartbeat = {
@@ -59,7 +61,7 @@ export function observe(store: NightStore, run: Night, now: () => number, monoto
     const last = run.polls.at(-1);
     const completed = run.polls.filter(p => p.completed !== null);
     const next = Math.max(run.nextAt, run.cooldown);
-    const blockers = ['live_repair_disabled'];
+    const blockers = run.config.mode === 'live' && run.used.repairs ? [] : ['live_repair_disabled'];
     if (run.cooldown > at) blockers.push('rate_limit');
     if (last?.sonar?.gate === 'ERROR') blockers.push('quality_gate');
     if (run.stop === 'budget') blockers.push('budget_exhausted');
@@ -72,6 +74,10 @@ export function observe(store: NightStore, run: Night, now: () => number, monoto
       next: run.finished === null && next < deadline ? next : null,
       remainingRequests: run.config.limits.apiRequests - run.used.apiRequests });
     store.save(run, at, interruption ? `heartbeat.${interruption}` : 'heartbeat', instance);
+    // A projection failure must never roll back a heartbeat or cause another effect.
+    // Readers reject stale data. Only this owner writes, after the synchronous commit.
+    try { publishStatus(stateDirectory(store.namespace), run, at); }
+    catch { /* Disposable view: retry on the next real observation only. */ }
     if (expired() || interruption === 'clock_change' || (prior && at < prior.at)) controller.abort();
   }
   pulse();

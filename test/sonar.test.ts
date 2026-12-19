@@ -121,6 +121,27 @@ test('Sonar rejects stale or ambiguous revisions, task confusion and supersessio
   assert.equal((await collect(analyses(), gate('OK'), { component: { ...component, key: 'other' } })).reason, 'identity_mismatch');
 });
 
+test('candidate branches require explicit scope on both scans and any successful compute task', async () => {
+  const branch = `dawnproof/candidate-${'1'.repeat(24)}`;
+  const scoped = analyses({ ...scan, branch });
+  const replies = [scoped, gate('OK'), { component }, page([]), scoped];
+  const { send, calls } = mock(...replies);
+  const result = await collectSonar(branch, sha, send);
+  assert.equal(result.status, 'passed');
+  assert.equal(result.branch, branch);
+  assert.equal(calls[1]?.url.searchParams.get('analysisId'), scan.key);
+  assert.ok(calls.filter((_, i) => i !== 1).every(c => c.url.searchParams.get('branch') === branch));
+  for (const index of [0, 4]) {
+    for (const replacement of [analyses(), analyses({ ...scan, branch: 'main' }), analyses({ ...scan, branch, pullRequest: '1' })]) {
+      const rejected = await collectSonar(branch, sha, mock(...replies.with(index, replacement)).send);
+      assert.equal(rejected.status, 'unavailable');
+      assert.equal(rejected.gate, null);
+    }
+  }
+  const unscoped = await collectSonar(branch, sha, mock(task('SUCCESS'), ...replies).send, 'task-1');
+  assert.equal(unscoped.reason, 'candidate_branch_unconfirmed');
+});
+
 test('Sonar checks conflicting identity echoes throughout an otherwise complete green snapshot', async () => {
   const identity = { projectKey: project, organization, branch: 'main', analysisId: scan.key, revision: sha };
   const payloads = [analyses(), gate('OK'), { component }, page([finding]), analyses()];

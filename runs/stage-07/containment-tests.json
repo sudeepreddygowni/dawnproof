@@ -1,0 +1,56 @@
+{
+  "schema": "dawnproof.synthetic-node.v1",
+  "start": "2026-12-18T16:26:59.480Z",
+  "finished": "2026-12-18T16:27:00.805Z",
+  "node": "v26.13.1",
+  "policy": "Node --permission, read candidate and probe, write output only, empty environment except private TMPDIR",
+  "supervisor": 66066,
+  "pid": 66067,
+  "exit": 0,
+  "sentinel": 66068,
+  "checks": {
+    "candidateRead": true,
+    "candidateWrite": true,
+    "outsideReadDenied": true,
+    "outsideWriteDenied": true,
+    "unrelatedHomeDenied": true,
+    "credentialsDenied": true,
+    "controlStateDenied": true,
+    "protectedWriteDenied": true,
+    "childDenied": true,
+    "shellDenied": true,
+    "directLoopbackDenied": true,
+    "privateTemp": true,
+    "outsideUnchanged": true
+  },
+  "lifetimes": [
+    {
+      "mode": "timeout",
+      "launched": "2026-12-18T16:26:59.566Z",
+      "finished": "2026-12-18T16:27:00.771Z",
+      "pid": 66069,
+      "ready": true,
+      "exit": null,
+      "signal": "SIGTERM",
+      "sentinelAlive": true
+    },
+    {
+      "mode": "cancel",
+      "launched": "2026-12-18T16:27:00.771Z",
+      "finished": "2026-12-18T16:27:00.804Z",
+      "pid": 66072,
+      "ready": true,
+      "exit": null,
+      "signal": "SIGTERM",
+      "sentinelAlive": true
+    }
+  ],
+  "attestation": false,
+  "untested": [
+    "Tirion tools",
+    "provider transport",
+    "detached descendants",
+    "external watchdog",
+    "host loss teardown"
+  ]
+}

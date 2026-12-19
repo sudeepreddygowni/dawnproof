@@ -118,6 +118,14 @@ function page(data: Row, index: number, size: number) {
     (data.ps === undefined || data.ps === size));
   return total;
 }
+// A provider may omit branch echoes on ordinary monitoring requests. For a
+// publication, never infer candidate scope from a possibly ignored query alone.
+function requireCandidateBranch(branch: string, outer: Row, inner: Row) {
+  if (branch.startsWith('dawnproof/candidate-')) {
+    check(/^dawnproof\/candidate-[a-f0-9]{24}$/.test(branch) && (outer.branch === branch || inner.branch === branch),
+      'candidate_branch_unconfirmed');
+  }
+}
 async function latest(get: Get, branch: string) {
   const data = await get('project_analyses/search', { project: projectKey, branch, p: '1', ps: '1' });
   const total = page(data, 1, 1);
@@ -133,6 +141,7 @@ async function latest(get: Get, branch: string) {
     sha: scan.revision == null ? null : matches(scan.revision, revision) };
   scope(data, target);
   scope(scan, target);
+  requireCandidateBranch(branch, data, scan);
   return target;
 }
 
@@ -146,6 +155,7 @@ async function taskAnalysis(get: Get, branch: string, sha: string, taskId: strin
     scope(task, target);
     check(task.id === taskId && task.componentKey === projectKey && task.type === 'REPORT', 'identity_mismatch');
     if (task.status === 'SUCCESS') {
+      requireCandidateBranch(branch, data, task);
       check(target.analysisId);
       return target.analysisId;
     }

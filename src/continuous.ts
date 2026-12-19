@@ -2,6 +2,8 @@ import { lstatSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { stateDirectory } from './state-path.js';
+import { hash } from './fixture.js';
+import type { ReportAvailability } from './control-contract.js';
 import { NightStore, validateWindow, type Window } from './night-state.js';
 import { mainSources } from './night-sources.js';
 import { schedule, type Options } from './scheduler.js';
@@ -41,7 +43,7 @@ export function monitoringWindow(args: string[], now: number, previous?: Window)
 
 // Private atomic files. A crash during projection is recoverable by repeating
 // the identical command: a terminal ledger is rendered without another poll.
-export function exportNight(data: Morning, namespace: string) {
+export function exportNight(data: Morning, namespace: string): ReportAvailability {
   if (!/^[a-z][a-z0-9-]{0,47}$/.test(data.run.id)) throw new Error('Invalid output identity');
   if (!data.run.finished || !data.run.stoppedBy || !data.run.continuousMonitoring || data.heartbeats.at(-1)?.state !== 'terminal') {
     throw new Error('Only a terminal continuous run can be exported');
@@ -49,19 +51,24 @@ export function exportNight(data: Morning, namespace: string) {
   const dir = join(stateDirectory(namespace), `report-${data.run.id}`);
   mkdirSync(dir, { mode: 0o700, recursive: true });
   const stat = lstatSync(dir);
-  if (!stat.isDirectory() || (stat.mode & 0o077) !== 0) throw new Error('Unsafe report directory');
+  if (!stat.isDirectory() || stat.uid !== process.getuid?.() || (stat.mode & 0o7777) !== 0o700) throw new Error('Unsafe report directory');
   const { timeline, heartbeats, ...dashboard } = data;
   const files = {
     'morning-report.json': JSON.stringify(data, null, 2), 'morning-report.md': markdown(data).trimEnd(),
     'dashboard.json': JSON.stringify(dashboard, null, 2), 'timeline.json': JSON.stringify(timeline, null, 2),
     'operations.jsonl': heartbeats.map(beat => JSON.stringify(beat)).join('\n'),
   };
-  for (const [name, body] of Object.entries(files)) {
+  const artifacts = { ...files };
+  for (const name of Object.keys(files) as (keyof typeof files)[]) {
     const temp = join(dir, `.${randomUUID()}`);
-    writeFileSync(temp, body + '\n', { flag: 'wx', mode: 0o600 });
-    try { renameSync(temp, join(dir, name)); }
-    catch (error) { rmSync(temp, { force: true }); throw error; }
+    const bytes = files[name] + '\n';
+    try {
+      writeFileSync(temp, bytes, { flag: 'wx', mode: 0o600, flush: true });
+      renameSync(temp, join(dir, name));
+      artifacts[name] = hash(bytes);
+    } catch (error) { rmSync(temp, { force: true }); throw error; }
   }
+  return { state: 'ready', shiftId: data.run.id, schema: data.schema, artifacts };
 }
 
 export async function continuous(args: string[], options: Options = {}) {

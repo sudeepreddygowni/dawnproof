@@ -10,8 +10,10 @@ const { github } = mockGitHub();
 await discover(store, github);
 const id = store.inspect().incidents[0]?.id;
 const kill = () => { process.kill(process.pid, 'SIGKILL'); };
+if (process.argv[3] === 'before') kill();
 await diagnose(store, github, () => scriptedModel({ id: 'test', turns: [() => {
   if (process.argv[3] === 'calling') kill();
   return JSON.stringify({ incident: id, support: ['job:77:line:1:0'], contradictions: [],
     classification: 'typescript', confidence: 'high' });
-}] }), kill);
+}] }), () => { if (process.argv[3] === 'completed') kill(); });
+if (process.argv[3] === 'persisted') kill();

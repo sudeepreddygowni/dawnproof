@@ -7,7 +7,7 @@ import { stateDirectory } from '../state-path.js';
 import { Ledger } from './ledger.js';
 import { Workspace } from './workspace.js';
 import { attemptIdentity, buildTask, type Evidence } from './task.js';
-import { runRepair } from './engine.js';
+import { reconcileRepair, runRepair } from './engine.js';
 import { firstLight } from './worker.js';
 
 export function replayEvidence(): Evidence {
@@ -35,7 +35,7 @@ export function controlAttempt(command: string, id: string | undefined, namespac
   }
   using ledger = new Ledger(namespace, id);
   if (command === 'inspect') return ledger.report();
-  if (command === 'reconcile') return ledger.reconcile() ?? ledger.report();
+  if (command === 'reconcile') return reconcileRepair(ledger) ?? ledger.report();
   throw new Error('Unknown control');
 }
 
@@ -55,7 +55,7 @@ async function main() {
   if (command === 'live' && approval === task.attemptId) {
     // No audited whole-process boundary has been provisioned on this host.
     // A command-line boolean cannot assert isolation on behalf of the operator.
-    return runRepair({ namespace: 'repair', evidence, task, fresh, approved: approval });
+    return runRepair({ namespace: 'repair', evidence, task, fresh });
   }
   using ledger = new Ledger('repair', task);
   if (ledger.last('terminal')) return ledger.report();

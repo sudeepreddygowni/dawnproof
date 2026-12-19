@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { markdown } from './markdown.js';
 import { continuous } from './continuous.js';
+export { runAutonomous } from './boundary.js';
 import { NightStore, sixHours, type Mode, type Window } from './night-state.js';
 import { mainSources } from './night-sources.js';
 import { report } from './reporter.js';
@@ -64,7 +65,7 @@ if (import.meta.main) {
   try {
     const data = await main();
     if (process.argv[2] === 'continuous') {
-      console.log(JSON.stringify({ run: data.run, activity: data.activity, directory: `.omega/dawnproof/night/report-${data.run.id}` }));
+      console.log(JSON.stringify({ run: data.run, activity: data.activity, directory: `${process.env.DAWNPROOF_STATE_ROOT ? '<private-root>' : '.omega/dawnproof'}/night/report-${data.run.id}` }));
     } else console.log(process.argv[4] === 'markdown' ? markdown(data).trimEnd() : JSON.stringify(data, null, 2));
   } catch {
     console.error('Night stopped. Check arguments, ownership and persisted run state before retrying.');

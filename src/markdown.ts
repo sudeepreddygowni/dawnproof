@@ -68,12 +68,16 @@ export function markdown(data: Morning) {
     lines.push(`### ${candidate.simulated ? 'Simulated' : 'Live'} candidate · ${text(candidate.outcome)}`, '',
       `Attempt ${code(candidate.candidateId)} · supervisor ${code(candidate.supervisor)} · ${text(candidate.durationMs)} ms`, '',
       `Patch ${code(candidate.digest)} · source ${code(candidate.sourceHash)} · test blob ${code(candidate.testBlob)}`, '',
-      `Compiled: ${candidate.compiled} · original assertions: ${candidate.originalPassed} · protected paths: ${candidate.protectedPathsIntact}.`, '');
+      `Files: ${candidate.files.join(', ') || 'none'} · publication: ${candidate.publication}.`, '',
+      `Original failure reproduced: ${text(candidate.reproduced)} · compiled: ${candidate.compiled} · original assertions: ${candidate.originalPassed} · protected paths: ${candidate.protectedPathsIntact}.`, '',
+      `Boundary regressions: ${text(candidate.regression)} · cases: ${text(candidate.cases)}.`, '');
     if (candidate.patch) lines.push('```diff', candidate.patch.trimEnd(), '```', '');
   }
   lines.push('## Execution and recovery', '',
     `Omega: ${omega.workflows.length} poll workflows, ${omega.checkpoints} checkpoints, ${omega.resumes} resumes, ${omega.recovered} recovered polls.`, '',
-    `Tirion: **${tirion.outcome}** · live disabled · ${tirion.runtimeAttempts} genuine attempts · permitted tools: ${tirion.permittedTools.map(code).join(', ')} · session, provider, model and usage unavailable.`, '',
+    `Tirion: **${tirion.outcome}** · ${tirion.runtimeAttempts} genuine attempts · ${activity.simulatedAttempts} simulated attempts · tools: ${tirion.permittedTools.map(code).join(', ')}.`, '',
+    `Session ${code(tirion.session)} · provider ${code(tirion.provider)} · model ${code(tirion.model)} · exit ${text(tirion.exit)}.`, '',
+    `Requests: ${text(tirion.modelRequests)} · tokens in/out: ${text(tirion.inputTokens)} / ${text(tirion.outputTokens)} · estimated USD micros: ${text(tirion.cost)}.`, '',
     '| Budget | Reserved / limit |', '| --- | ---: |');
   for (const key of Object.keys(config.limits) as (keyof typeof config.limits)[]) {
     lines.push(`| ${key} | ${config.used[key]} / ${config.limits[key]} |`);

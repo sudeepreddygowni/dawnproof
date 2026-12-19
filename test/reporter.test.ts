@@ -69,6 +69,13 @@ test('fixture invokes the existing supervised graph once; original test receipt 
   assert.equal(data.activity.attempts, 1);
   assert.equal(data.activity.generated, 1);
   assert.equal(data.activity.verified, 0);
+  assert.equal(data.activity.simulatedAttempts, 1);
+  assert.equal(data.activity.genuineAttempts, 0);
+  assert.equal(data.candidates[0]?.reproduced, true);
+  assert.equal(data.candidates[0]?.regression, true);
+  assert.equal(data.candidates[0]?.cases, 6);
+  assert.deepEqual(data.candidates[0]?.files, ['src/currency.ts']);
+  assert.equal(data.candidates[0]?.publication, 'prohibited');
   assert.equal(data.candidates[0]?.originalPassed, true);
   assert.equal(data.candidates[0]?.protectedPathsIntact, true);
   assert.match(markdown(data), /```diff/);

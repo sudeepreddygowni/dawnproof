@@ -1,0 +1,14 @@
+Stage 7 · local validation, 19 December 2026 UTC · Node 26.13.1 / npm 11.20.0
+Base 5067df7d1ebb673ea3a305a2fecd9409adb03bd3 + uncommitted Stage 7 changes. Not hosted validation.
+
+npm run build && npm test --offline
+Exit 0 for both. Strict TypeScript. 187 tests passed; 0 failed, cancelled, skipped or todo. Runner: 24502.613792 ms. Pre-edit baseline: 142. No real model, publication or infrastructure needed.
+First Light publication review: after the 187-test baseline, four more regressions cover private bootstrap authority, seed throttling and post-intent approval expiry/cancellation. Direct npm run build && npm test --offline passed all 191, no skips or failures, 27691.368875 ms. The above 187-test result is historical.
+32 passing tests named SIGKILL (21 previously): see recovery-tests.txt. The six-hour scheduler exercise used synthetic time, 24 decisions and 216 checkpoints with zero API/model usage. Not a shift.
+
+apps/web: npm run typecheck, npm run lint, npm test --offline (7/7), npm run build (Next 16.5.3 static export): all exit 0. No frontend changes. Baseline brand verification: 19 assets.
+DAWNPROOF_RECORD=0 npm run qa: first run could not launch Chrome inside the shell sandbox; SIGABRT and cleanup kill EPERM, not a pass. Only browser QA retried outside that sandbox with approved execution access: 11/11 passed in 1.1 minutes, 9 pages × 6 viewports (1440×900, 1280×800, 1024×768, 768×1024, 390×844, 320×568). Local static site only, not Vercel. This browser test is unrelated to repair permissions.
+
+npm audit --audit-level=moderate --fetch-retries=0 --fetch-timeout=12000 in root and apps/web: 0 reported vulnerabilities each, exit 0. npm ls --depth=0 confirmed pinned Omega core + SDK 1.4.0. No installs, upgrades or exclusions. git diff --check passed.
+
+The separate synthetic Node control receipt is containment-tests.json, NOT an acceptance receipt for a Tirion process. No genuine worker, real branch/PR effect, candidate workflow, candidate Sonar scan, migration, six-hour run, commit, push or deployment was tested.
