@@ -1,7 +1,9 @@
 // Operator-only, first deployment to the existing empty database. Never imported by Next.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { userInfo } from 'node:os';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import postgres from 'postgres';
 
@@ -58,7 +60,14 @@ export async function bootstrap(tx) {
   return result;
 }
 function neon(args) {
-  return execFileSync('neon', [...args, '--no-analytics', '--profile', 'DEFAULT'], {
+  // Use the installed CLI and current interpreter, not PATH or the env-node shebang.
+  const { homedir, uid } = userInfo();
+  const cli = realpathSync(join(homedir, '.local/bin/neon'));
+  requireMatch(cli === join(homedir, '.local/lib/node_modules/neon/dist/cli.js'));
+  const file = statSync(cli);
+  requireMatch(file.isFile() && file.uid === uid && !(file.mode & 0o022));
+  return execFileSync(process.execPath, [cli, ...args, '--no-analytics', '--profile', 'DEFAULT'], {
+    env: { HOME: homedir, PATH: '/usr/bin:/bin' },
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     timeout: 30000,
