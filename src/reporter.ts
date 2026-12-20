@@ -19,6 +19,7 @@ function action(item: Incident) {
     : 'Review the local candidate. Publication requires independent approval; no hosted pass yet.';
   if (item.eligibility === 'seed_review' && item.state === 'blocked') return 'Check containment, authorization and current seed evidence.';
   if (item.state === 'rejected') return 'Inspect the rejected candidate and unchanged tests.';
+  if (item.category === 'workflow_failure') return 'Inspect the failed job and attempt at this revision. Rule out infrastructure, permissions and flaky tests before isolated reproduction. No repair authorized.';
   if (item.eligibility === 'diagnosis') return 'Review the evidence before authorizing diagnosis. Repair is disabled.';
   return 'Triage manually. This category or path is outside the autonomous repair policy.';
 }
@@ -33,6 +34,9 @@ export function report(run: Night) {
   const observations = polls.map(p => {
     const { ci, sonar, verification } = p;
     const candidate = verification?.candidate;
+    // Night runs never publish. A saved phase cannot substitute for a separate
+    // publication receipt, even if the monitored branch happens to be green.
+    const unsupported = verification?.state === 'verified' || verification?.phases?.includes('verified');
     const metrics = Object.fromEntries(metricNames.map(key => {
       const value = sonar?.metrics[key];
       return [key, typeof value === 'number' && Number.isFinite(value) ? value : null];
@@ -49,8 +53,9 @@ export function report(run: Night) {
         reason: safe(p.seedCheck.reason), collected: date(p.seedCheck.collectedAt) } : null,
       candidate: candidate ? { ...candidateReport(p, candidate), supervisor: safe(p.repair?.supervisorId),
         outcome: safe(p.repair?.outcome), checkpoints: p.repair?.checkpoints ?? null, resumes: p.repair?.resumed ?? null } : null,
-      verification: { state: verification?.state ?? 'not_started' as Phase, phases: verification?.phases ?? [],
-        evaluated: date(verification?.verifiedAt) } };
+      verification: unsupported ? { state: 'remote_unavailable' as Phase, phases: ['remote_unavailable'] as Phase[], evaluated: null }
+        : { state: verification?.state ?? 'not_started' as Phase, phases: verification?.phases ?? [],
+          evaluated: date(verification?.verifiedAt) } };
   });
   const carried = run.carried ?? [];
   const completeScans = polls.filter(p => p.decision && p.sonar && p.sonar.sha === p.head &&
@@ -102,7 +107,7 @@ export function report(run: Night) {
   const review = tirion.outcome === 'ambiguous' || interrupted > 0 || (remote && !polls.length) || queue.length > 0 || failures > 0 ||
     count('poll.missed') > 0 || timing.interruptions.length > 0 || run.stop === 'budget' || count('repair.blocked') > 0 ||
     count('head.unavailable') > 0 || observations.some(p => (p.ci && p.ci.status !== 'passed') ||
-      (p.sonar && p.sonar.status !== 'passed'));
+      p.verification.state === 'remote_unavailable' || (p.sonar && p.sonar.status !== 'passed'));
   const status = run.finished === null ? 'incomplete' : run.stop === 'shutdown' || run.stop === 'runtime' ? 'stopped'
     : review ? 'review_required' : 'completed';
   return {

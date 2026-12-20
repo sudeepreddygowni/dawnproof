@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import * as oauth from 'oauth4webapi';
 import { z } from 'zod';
 import type { Access, Discovery, Target } from './control.ts';
-import { origin, synthetic, transaction } from './database.ts';
+import { origin, runtimeConfigured, synthetic, transaction } from './database.ts';
 import { Problem } from './errors.ts';
 import { synchronizeAccess } from './store.ts';
 
@@ -68,7 +68,7 @@ function config() {
     !slug ||
     !/^[a-z0-9][a-z0-9-]{0,99}$/.test(slug) ||
     !id.safeParse(appId).success ||
-    !/^postgres(ql)?:\/\//.test(process.env.DATABASE_URL ?? '')
+    !runtimeConfigured()
   ) {
     throw new Problem(503, 'GitHub sign-in is not configured.');
   }
@@ -330,7 +330,10 @@ export async function startGitHub(request: Request, refresh = false) {
   return issue(
     request,
     'oauth',
-    { ...challenge, refresh: { owner: identity.owner, session: identity.sessionDigest } },
+    {
+      ...challenge,
+      refresh: { owner: identity.owner, session: identity.sessionDigest },
+    },
     url.href,
   );
 }
@@ -339,7 +342,10 @@ const challenge = z.object({
   state: z.string().min(32),
   verifier: z.string().min(43),
   refresh: z
-    .object({ owner: z.string().regex(/^github:[1-9]\d*$/), session: z.string().length(64) })
+    .object({
+      owner: z.string().regex(/^github:[1-9]\d*$/),
+      session: z.string().length(64),
+    })
     .optional(),
 });
 
@@ -426,7 +432,11 @@ export async function discover(
   if (!grant || !access.safeParse(grant).success || !branch.safeParse(ref).success) throw denied;
   if (synthetic()) {
     if (grant.repository !== fixture.repository || ref !== fixture.branch) throw denied;
-    return { revision: 'a'.repeat(40), workflows: [{ id: 123, name: 'Synthetic CI' }], runs: [] };
+    return {
+      revision: 'a'.repeat(40),
+      workflows: [{ id: 123, name: 'Synthetic CI' }],
+      runs: [],
+    };
   }
   if (loginMode() !== 'github' || !/^github:[1-9]\d*$/.test(identity.owner)) throw denied;
   const signal = AbortSignal.timeout(10000);

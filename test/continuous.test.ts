@@ -245,6 +245,48 @@ test('SIGKILL after hosted receipt: resume one Omega epoch, skip the occupied sl
   await checkExports(time.namespace, preflight, data);
 });
 
+test('six-hour recovery rehearsal: real SIGKILL, simulated clock and providers, no live execution', async t => {
+  const time = clock(workspace(t).namespace);
+  const args = [window.id, window.start, window.end, '15'];
+  const child = fork(new URL('./night-child.js', import.meta.url), [time.namespace, 'hosted.saved', 'six-hour-recovery'],
+    { env: {}, execArgv: [], timeout: 20_000 });
+  assert.deepEqual(await once(child, 'exit'), [null, 'SIGKILL']);
+  const before = renderSaved(window.id, time.namespace);
+  assert.equal(before.run.status, 'incomplete');
+  assert.equal(before.activity.apiReservations, 1);
+  assert.equal(before.activity.interrupted, 1);
+  assert.throws(() => exportNight(before, time.namespace), /terminal continuous run/);
+
+  // Restart after the next slot. Never backfill it, re-collect the saved CI
+  // receipt, extend the deadline or count the outage as active time.
+  time.advance(16 * minute, 0);
+  const data = await continuous(args, time);
+  const { id, mode, maxRuntimeMs, ...policy } = window;
+  assert.equal(data.run.id, id);
+  assert.equal(data.run.mode, mode);
+  assert.equal(data.run.status, 'review_required');
+  assert.deepEqual(data.config, { ...policy, runtimeLimitMs: maxRuntimeMs, nextEligible: null,
+    used: { incidents: 2, apiRequests: 46, diagnoses: 0, repairs: 0, modelRequests: 0 } });
+  assert.equal(data.run.stoppedBy, 'window');
+  assert.equal(data.run.elapsedMs, 360 * minute);
+  assert.equal(data.timing.observedActiveMs, 344 * minute);
+  assert.equal(data.timing.interruptions[0]?.reason, 'restart');
+  assert.equal(data.omega.recovered, 1);
+  assert.equal(data.omega.resumes, 1);
+  assert.equal(data.observations[0]?.epoch, before.observations[0]?.epoch);
+  assert.equal(data.observations[1]?.started, new Date(start + 30 * minute).toISOString());
+  assert.equal(data.activity.missed, 1);
+  assert.equal(data.activity.completed, 23);
+  assert.equal(data.timeline.filter(e => e.kind === 'github.collected').length, 23);
+  assert.equal(data.activity.apiReservations, 46);
+  assert.equal(data.activity.attempts, 0);
+  assert.equal(data.tirion.runtimeAttempts, 0);
+  await checkExports(time.namespace, args, data);
+  console.log(JSON.stringify({ synthetic: true, clock: 'simulated', signal: 'SIGKILL',
+    completed: data.activity.completed, missed: data.activity.missed, checkpoints: data.omega.checkpoints,
+    resumes: data.omega.resumes, recovered: data.omega.recovered, verifiedExports: 5 }));
+});
+
 test('terminal exports preserve unresolved decisions across an outage and a mid-poll cancellation', async t => {
   const time = clock(workspace(t).namespace);
   const initial = await continuous(fiveMinutes('initial'), time);

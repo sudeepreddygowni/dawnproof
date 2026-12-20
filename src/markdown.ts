@@ -36,6 +36,7 @@ export function markdown(data: Morning) {
     `| Repeated observations / duplicate work suppressed | ${activity.repeatedObservations} / ${activity.duplicates} |`,
     `| Resolved with evidence / no longer observed | ${activity.resolved} / ${activity.noLongerObserved} |`,
     `| New diagnoses / repair attempts | ${activity.diagnoses} / ${activity.attempts} |`,
+    `| Repair reservations / genuine starts / simulated starts | ${activity.repairReservations} / ${activity.genuineAttempts} / ${activity.simulatedAttempts} |`,
     `| Candidates generated / fully verified | ${activity.generated} / ${activity.verified} |`,
     `| Rejected / pending decisions | ${activity.rejected} / ${activity.decisions} |`, '',
     '## Independent verification', '',
@@ -46,6 +47,9 @@ export function markdown(data: Morning) {
     lines.push(`| ${row.started} | ${ci ? `${ci.status} · ${text(ci.run)} / ${text(ci.attempt)} · ${text(ci.reason)}` : 'unavailable'} | ${sonar ? `${sonar.status} · ${text(sonar.gate)} · ${text(sonar.reason)}` : 'unavailable'} | ${row.verification.state} |`);
   }
   if (!latest) lines.push('', 'No poll receipts.');
+  if (data.observations.some(row => row.verification.state === 'remote_unavailable')) {
+    lines.push('', 'Hosted verification unavailable. Reconcile the candidate with a separate publication receipt, checkout and analysis before accepting it.');
+  }
   if (latest?.ci) lines.push('', `Workflow ${code(latest.ci.workflow)} · ${code(latest.ci.sha)} · observed ${text(latest.ci.collected)}.`);
   const quality = latest?.sonar;
   if (quality) {
@@ -58,7 +62,7 @@ export function markdown(data: Morning) {
   if (!data.incidents.length) lines.push('No new incident records.', '');
   for (const item of data.incidents) {
     lines.push(`### ${item.title}`, '', `${code(item.id)} · ${text(item.discovered)} · ${item.source}`,
-      '', `Original: ${code(item.originalRevision)} · Last observed: ${code(item.lastSeenRevision)} · Evidence: ${code(item.reference)}`,
+      '', `Original: ${code(item.originalRevision)} · Last observed: ${code(item.lastSeenRevision)} · Poll: ${code(item.epoch)} · Evidence: ${code(item.reference)}`,
       '', `Impact: ${text(item.impact)} · Severity: ${text(item.severity)} · Location: ${code(item.location)}`,
       '', `Diagnosis: ${text(item.diagnosis)} · Policy: ${item.decision} · Authorized scope: ${item.scope.join(', ') || 'none'}.`,
       '', `Repeated ${item.repeated} times. Final: **${item.final}**. ${item.action}`,
@@ -70,7 +74,8 @@ export function markdown(data: Morning) {
       `Patch ${code(candidate.digest)} · source ${code(candidate.sourceHash)} · test blob ${code(candidate.testBlob)}`, '',
       `Files: ${candidate.files.join(', ') || 'none'} · publication: ${candidate.publication}.`, '',
       `Original failure reproduced: ${text(candidate.reproduced)} · compiled: ${candidate.compiled} · original assertions: ${candidate.originalPassed} · protected paths: ${candidate.protectedPathsIntact}.`, '',
-      `Boundary regressions: ${text(candidate.regression)} · cases: ${text(candidate.cases)}.`, '');
+      `Boundary regressions: ${text(candidate.regression)} · cases: ${text(candidate.cases)}.`, '',
+      `Repair checkpoints: ${text(candidate.checkpoints)} · resumes: ${text(candidate.resumes)}.`, '');
     if (candidate.patch) lines.push('```diff', candidate.patch.trimEnd(), '```', '');
   }
   lines.push('## Execution and recovery', '',

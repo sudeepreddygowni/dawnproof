@@ -57,7 +57,7 @@ function qualityPhase(check: Quality, collectedAt: number): Phase {
   const analyzedAt = receiptTime(check.analyzedAt);
   if (!Number.isFinite(analyzedAt) || analyzedAt > collectedAt) return 'remote_stale';
   if (check.status === 'failed' && check.gate === 'ERROR') return 'sonar_failed';
-  if (check.status === 'passed' && check.gate === 'OK' && id(check.metrics.ncloc)) return 'sonar_passed';
+  if (check.status === 'passed' && check.reason === 'gate_ok' && check.gate === 'OK' && id(check.metrics.ncloc)) return 'sonar_passed';
   return 'remote_unavailable';
 }
 
@@ -107,7 +107,8 @@ export function verify(local: Local | null, branch: string, at: number, ci?: Hos
       return finish('remote_unavailable');
     }
     if (check.status === 'failed') return finish('ci_failed');
-    if (check.status !== 'passed' || check.seeded !== false || check.headSha !== local.candidateRevision ||
+    if (check.status !== 'passed' || check.reason !== 'required_checks_passed' || check.seeded !== false ||
+        check.headSha !== local.candidateRevision || (check.checkoutSha !== undefined && check.checkoutSha !== check.sha) ||
         check.workflowId !== 457728724 || check.workflowPath !== '.github/workflows/ci.yml') {
       return finish('remote_unavailable');
     }

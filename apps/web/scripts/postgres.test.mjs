@@ -185,6 +185,28 @@ test('disposable PostgreSQL 18: migrations, runtime grants, rollback and workspa
     ),
     [1, 2, 3],
   );
+  // Exercise drift on the existing pooled session, not just at initial login.
+  // These changes are restricted to the disposable loopback cluster above.
+  for (const [drift, restore] of [
+    ['ALTER ROLE dawnproof_app INHERIT', 'ALTER ROLE dawnproof_app NOINHERIT'],
+    ['ALTER ROLE dawnproof_app NOLOGIN', 'ALTER ROLE dawnproof_app LOGIN'],
+    [
+      'GRANT CREATE ON SCHEMA public TO dawnproof_app',
+      'REVOKE CREATE ON SCHEMA public FROM dawnproof_app',
+    ],
+    [
+      'GRANT SELECT ON candidate_reviews TO dawnproof_app',
+      'REVOKE SELECT ON candidate_reviews FROM dawnproof_app',
+    ],
+    ['GRANT UPDATE ON reports TO dawnproof_app', 'REVOKE UPDATE ON reports FROM dawnproof_app'],
+  ]) {
+    await sql.unsafe(drift);
+    await assert.rejects(
+      transaction(async () => assert.fail('Privileged session reached application code')),
+      /Unsupported control schema or runtime role/,
+    );
+    await sql.unsafe(restore);
+  }
   const indexes = await sql`SELECT indexname FROM pg_indexes WHERE schemaname='public'`;
   for (const name of [
     'commands_history',

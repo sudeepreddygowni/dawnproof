@@ -200,10 +200,11 @@ export class WatchStore {
     this.atomic(() => {
       for (const current of result.latest) {
         this.db.prepare(`UPDATE failures SET state='superseded' WHERE state IN ('pending','finishing','diagnosed','needs_human')
-          AND json_extract(body,'$.workflow')=? AND json_extract(body,'$.branch')=?
+          AND json_extract(body,'$.repoId')=? AND json_extract(body,'$.workflow')=? AND json_extract(body,'$.branch')=?
           AND (json_extract(body,'$.number') < ? OR (json_extract(body,'$.number')=? AND
             (json_extract(body,'$.attempt') < ? OR json_extract(body,'$.sha') != ? OR ?=0)))`)
-          .run(current.workflow, current.branch, current.number, current.number, current.attempt, current.sha, Number(current.failed));
+          .run(current.repoId, current.workflow, current.branch, current.number, current.number,
+            current.attempt, current.sha, Number(current.failed));
       }
       for (const { run, state } of result.skipped) {
         const raw = JSON.stringify({ ...run, jobs: [], truncated: true });

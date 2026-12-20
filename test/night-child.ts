@@ -15,8 +15,9 @@ if (driver === 'reconcile') {
   using ledger = new NightStore(namespace);
   ledger.start({ ...window, id: 'older' }, start + window.intervalMs);
   progress('reconciled');
-} else if (driver === 'continuous') {
-  await continuous(['preflight-2026-12-18'], { ...options, async pause() { throw new Error('Missed crash boundary'); } });
+} else if (driver === 'continuous' || driver === 'six-hour-recovery') {
+  const args = driver === 'continuous' ? ['preflight-2026-12-18'] : [window.id, window.start, window.end, '15'];
+  await continuous(args, { ...options, async pause() { throw new Error('Missed crash boundary'); } });
 } else {
   await schedule(window, { ...options, drive: 'once' });
   renderSaved(window.id, namespace, progress);

@@ -61,6 +61,19 @@ test('fixed snapshots produce stable typed data and Markdown; issue text, paths 
   assert.equal(data.tirion.session, null);
 });
 
+test('a restored phase alone cannot supply a publication or verified candidate', async t => {
+  const { namespace } = workspace(t);
+  const run = await schedule(window, { namespace, drive: 'once', now: () => start, sources: observations(), transport });
+  const receipt = run.polls[0]!.verification!;
+  receipt.state = 'verified';
+  receipt.phases.push('verified');
+  const data = report(run);
+  assert.equal(data.activity.verified, 0);
+  assert.equal(data.observations[0]?.verification.state, 'remote_unavailable');
+  assert.equal(data.run.status, 'review_required');
+  assert.match(markdown(data), /separate publication receipt/);
+});
+
 test('fixture invokes the existing supervised graph once; original test receipt is not hosted or live evidence', async t => {
   const { namespace } = workspace(t);
   const config = { ...sixHours, mode: 'fixture' as const, limits: { ...sixHours.limits, repairs: 1 } };

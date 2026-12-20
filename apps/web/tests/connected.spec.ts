@@ -10,7 +10,15 @@ const view = async (page: Page): Promise<Snapshot> =>
   (await page.request.get(`${origin}/api/control`)).json();
 async function confirm(page: Page, name: string) {
   await page.getByRole('button', { name, exact: true }).click();
+  const endpoint = name === 'Sign out' ? '/api/logout' : '/api/control';
+  const submitted = page.waitForResponse(
+    (res) => res.url() === origin + endpoint && res.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  expect((await submitted).ok()).toBe(true);
+  // The next review is intentionally ignored while a previous save is in flight.
+  if (name !== 'Sign out')
+    await expect(page.getByRole('button', { name: 'Refresh workspace' })).toBeEnabled();
 }
 async function check(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
@@ -60,6 +68,12 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
   await confirm(page, 'Connect repository');
   await expect(page.getByRole('button', { name: 'Disconnect' })).toHaveAttribute('type', 'button');
   await expect(page.getByText('acme/widgets · main', { exact: true })).toBeVisible();
+  // Check the cold dev route rejects a missing pairing code before starting the
+  // CLI's single-use exchange. Never retry pairing or extend its timeout.
+  const invalid = await page.request.post(`${origin}/api/runner`, {
+    data: { action: 'pair', synthetic: true },
+  });
+  expect(invalid.status()).toBe(400);
   await page.getByLabel('Runner name').fill('Lab');
   await confirm(page, 'Generate pairing code');
   const code = await page.locator('code.pairingCode').innerText();
@@ -225,15 +239,23 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
     await expect
       .poll(async () => (await view(page)).runners.every((r) => r.status === 'revoked'))
       .toBe(true);
+    // A direct API read can beat the console's post-revocation refresh. Wait for
+    // both badges and keep the outage active across any background polling.
+    await expect(page.getByText('revoked', { exact: true })).toHaveCount(2);
     await page.goto(`${origin}/console#/candidates`);
-    await page.route(
-      '**/api/control',
-      (r) => r.fulfill({ status: 503, json: { error: 'Temporary outage' } }),
-      { times: 1 },
+    const candidates = page.getByRole('heading', { name: 'No repair candidates' });
+    await expect(candidates).toBeVisible();
+    const control = `${origin}/api/control`;
+    await page.route(control, (r) =>
+      r.fulfill({ status: 503, json: { error: 'Temporary outage' } }),
     );
     await page.getByRole('button', { name: 'Refresh workspace' }).click();
     await expect(page.locator('main [role=alert]')).toContainText('Temporary outage');
+    await expect(candidates).toHaveCount(0);
+    await page.unroute(control);
+    const recovery = page.waitForResponse(control);
     await page.getByRole('button', { name: 'Retry' }).click();
+    expect((await recovery).status()).toBe(200);
     await expect(page.getByText('No repair candidates')).toBeVisible();
     await confirm(page, 'Sign out');
     await page.getByRole('button', { name: 'Sign in as Bob' }).click();
