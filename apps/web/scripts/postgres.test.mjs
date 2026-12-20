@@ -372,6 +372,7 @@ async function controlChecks(t, sql) {
   const limits = { zone: 'UTC', apiRequests: 90, intervalMs: 60000, incidents: 10 };
   const action = {
     action: 'start',
+    target,
     key: randomUUID(),
     runner,
     name: 'Test',

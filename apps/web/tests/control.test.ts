@@ -84,6 +84,7 @@ async function online(t: TestContext) {
   const start = Date.now();
   const action = {
     action: 'start',
+    target,
     start,
     end: start + 600000,
     runner,
@@ -129,6 +130,24 @@ test('tenant ownership, provider identity, Sonar project and origin are server-e
   ])
     assert.equal((await send(alice, { ...action, ...patch })).status, 400);
   assert.equal((await get(alice)).shifts.length, 0);
+});
+
+test('a shift cannot silently switch the reviewed repository, workflow, branch or quality project', async (t) => {
+  const { alice, action, ping } = await online(t);
+  assert.equal((await send(alice, { ...action, target: undefined })).status, 400);
+  for (const drift of [
+    { repositoryId: 7 },
+    { repository: 'acme/other' },
+    { workflowId: 321 },
+    { branch: 'changed' },
+    { project: 'other' },
+  ]) {
+    const response = await send(alice, { ...action, target: { ...target, ...drift } });
+    assert.equal(response.status, 409);
+  }
+  assert.equal((await get(alice)).shifts.length, 0);
+  assert.equal((await (await ping(pulse)).json()).command, null);
+  assert.equal((await send(alice, action)).status, 200);
 });
 
 test('pairing is single use, hash only, expiring; revoked bearer cannot report or acquire work', async (t) => {

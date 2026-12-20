@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Snapshot } from '../lib/control';
@@ -33,12 +34,16 @@ async function check(page: Page, name: string) {
     )
     .toEqual([]);
   if (process.env.DAWNPROOF_STAGE8_CAPTURE === '1')
-    await page.screenshot({ path: `../../runs/stage-08/screenshots/${name}.png`, fullPage: true });
+    await page.screenshot({
+      path: `../../runs/stage-08/screenshots/${name}.png`,
+      fullPage: true,
+    });
 }
 
 test('private synthetic workspace → paired CLI → native Omega → persistent evidence and tenant rejection', async ({
-  page,
+  page: initialPage,
 }) => {
+  let page = initialPage;
   test.skip(
     process.env.DAWNPROOF_CONNECTED_QA !== '1',
     'Requires root build and isolated loopback test server',
@@ -58,6 +63,7 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
   for (const name of ['Connect repository', 'Generate pairing code'])
     await expect(page.getByRole('button', { name })).toHaveAttribute('type', 'submit');
   await page.getByRole('button', { name: 'Find workflows & recent runs' }).click();
+  await expect(page.getByLabel('Available branches')).toHaveValue('main');
   await page.getByRole('button', { name: 'Synthetic CI · 123' }).click();
   await expect(page.getByLabel('Workflow ID')).toHaveValue('123');
   await confirm(page, 'Connect repository');
@@ -78,15 +84,29 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
   await confirm(page, 'Generate pairing code');
   const code = await page.locator('code.pairingCode').innerText();
   await page.getByRole('button', { name: 'Dismiss code' }).click();
-  const child = spawn(process.execPath, ['dist/src/runner.js', origin, workspace, 'synthetic'], {
-    cwd: resolve('../..'),
-    stdio: ['pipe', 'ignore', 'inherit'],
-    env: { NODE_ENV: 'test', PATH: process.env.PATH, HOME: process.env.HOME },
-  });
-  child.stdin.end(code);
+  function launch(pairingCode: string, ...options: string[]) {
+    const processHandle = spawn(
+      process.execPath,
+      ['dist/src/runner.js', origin, workspace, 'synthetic', ...options],
+      {
+        cwd: resolve('../..'),
+        stdio: ['pipe', 'ignore', 'inherit'],
+        env: {
+          NODE_ENV: 'test',
+          PATH: process.env.PATH,
+          HOME: process.env.HOME,
+        },
+      },
+    );
+    processHandle.stdin.end(pairingCode);
+    return processHandle;
+  }
+  let child = launch(code);
   try {
     await expect
-      .poll(async () => (await view(page)).runners[0].status, { timeout: 20000 })
+      .poll(async () => (await view(page)).runners[0].status, {
+        timeout: 20000,
+      })
       .toBe('online');
     await page.getByRole('button', { name: 'Refresh workspace' }).click();
     await expect(page.getByText('online', { exact: true })).toBeVisible();
@@ -118,9 +138,19 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
     );
     await page.getByLabel('Shift name').fill('Test patrol');
     await confirm(page, 'Start shift');
+    // The browser is not the scheduler. Leave no workspace tab open while the CLI polls.
+    const context = page.context();
+    await page.close();
     await expect
-      .poll(async () => (await view(page)).shifts[0]?.state, { timeout: 25000 })
+      .poll(
+        async () =>
+          (await (await context.request.get(`${origin}/api/control`)).json()).shifts[0]?.state,
+        { timeout: 25000 },
+      )
       .toBe('completed');
+    page = await context.newPage();
+    page.on('pageerror', (e) => errors.push(e.name));
+    await page.goto(`${origin}/console`);
     const snapshot = await view(page);
     const shift = snapshot.shifts[0];
     expect(shift.report!.omega.checkpoints).toBeGreaterThan(0);
@@ -149,6 +179,8 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
       expect(body.includes(code)).toBe(false);
       expect(body).toContain('Synthetic');
       expect(body).toContain(shift.id);
+      await expect(page).toHaveURL(`${origin}/console#/reports`);
+      await expect(page.getByRole('heading', { name: 'Test patrol' })).toBeVisible();
     }
     for (const width of [1440, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
@@ -188,7 +220,11 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
       expect(response.ok()).toBeTruthy();
       return response.json();
     };
-    const paired = await send({ action: 'pair', code: temporary.code, synthetic: true });
+    const paired = await send({
+      action: 'pair',
+      code: temporary.code,
+      synthetic: true,
+    });
     const heartbeat = {
       action: 'heartbeat',
       version: '0.1.0',
@@ -210,6 +246,7 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
     const { id } = await action({
       action: 'start',
       name: 'Interruption',
+      target: shift.target,
       key: crypto.randomUUID(),
       runner: paired.runner,
       repositoryId: 42,
@@ -232,9 +269,26 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
     await expect(page.getByText(/Monitoring was interrupted/)).toBeVisible();
     expect((await view(page)).shifts.find((s) => s.id === id)?.report).toBeNull();
     await page.goto(`${origin}/console#/connections`);
+    const exit = once(child, 'exit', { signal: AbortSignal.timeout(15000) });
+    child.kill('SIGTERM');
+    expect(await exit).toEqual([0, null]);
     await confirm(page, 'Rotate credential');
     await expect(page.locator('code.pairingCode')).toBeVisible();
+    const rotated = await page.locator('code.pairingCode').innerText();
     await page.getByRole('button', { name: 'Dismiss code' }).click();
+    child = launch(rotated, '--restart-idle', shift.runner);
+    await expect
+      .poll(async () => (await view(page)).runners.find((r) => r.id === shift.runner)?.status, {
+        timeout: 20000,
+      })
+      .toBe('degraded');
+    const restarted = await view(page);
+    expect(restarted.runners.find((r) => r.id === shift.runner)?.capabilities).toMatchObject({
+      monitoring: false,
+      scheduling: false,
+      repair: false,
+    });
+    expect(restarted.shifts.filter((s) => s.report).map((s) => s.id)).toEqual([shift.id]);
     await confirm(page, 'Revoke runner');
     await expect
       .poll(async () => (await view(page)).runners.every((r) => r.status === 'revoked'))
@@ -243,7 +297,9 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
     // both badges and keep the outage active across any background polling.
     await expect(page.getByText('revoked', { exact: true })).toHaveCount(2);
     await page.goto(`${origin}/console#/candidates`);
-    const candidates = page.getByRole('heading', { name: 'No repair candidates' });
+    const candidates = page.getByRole('heading', {
+      name: 'No repair candidates',
+    });
     await expect(candidates).toBeVisible();
     const control = `${origin}/api/control`;
     await page.route(control, (r) =>
@@ -257,6 +313,13 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
     await page.getByRole('button', { name: 'Retry' }).click();
     expect((await recovery).status()).toBe(200);
     await expect(page.getByText('No repair candidates')).toBeVisible();
+    await confirm(page, 'Sign out');
+    await page.getByRole('button', { name: 'Sign in as Alice' }).click();
+    await expect(page.getByText('Synthetic workspace', { exact: true })).toBeVisible();
+    const returning = await view(page);
+    expect(returning.workspace).toBe(workspace);
+    expect(returning.shifts.find((s) => s.id === shift.id)?.report).toEqual(shift.report);
+    expect(returning.incidents[0].acknowledged).not.toBeNull();
     await confirm(page, 'Sign out');
     await page.getByRole('button', { name: 'Sign in as Bob' }).click();
     await expect(page.getByText('Synthetic workspace', { exact: true })).toBeVisible();

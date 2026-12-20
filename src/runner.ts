@@ -4,7 +4,8 @@ import { monitorNamespace, runConnected, type Target } from './connected.js';
 import { validateWindow, type Window } from './night-state.js';
 
 export type Policy = { origin: string; workspace: string; target: Target; synthetic: boolean };
-type Session = { runner: string; workspace: string; credential: string };
+type Grant = ReturnType<typeof localWindow>;
+type Session = { runner: string; credential: string; grant: Grant; idleOnly: boolean };
 type Claim = { id: string; lease: string };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const token = /^[\w-]{43}$/;
@@ -41,11 +42,14 @@ function checkPolicy(policy: Policy) {
 function localWindow() {
   if (process.env.DAWNPROOF_ALLOW_MONITORING !== '1') return null;
   const value: unknown = JSON.parse(process.env.DAWNPROOF_WINDOW ?? 'null');
-  fields(value, 'start end apiRequests');
-  const { start, end, apiRequests } = value;
+  // Existing three-field grants are bounded by the initial pilot ceiling, not the
+  // server's maximum. A different incident budget must be explicit on this host.
+  fields(value, value && typeof value === 'object' && Object.hasOwn(value, 'incidents')
+    ? 'start end apiRequests incidents' : 'start end apiRequests');
+  const { start, end, apiRequests, incidents = 10 } = value;
   requirePolicy(integer(start, 1, Number.MAX_SAFE_INTEGER) && integer(end, start + 1, start + 21_600_000) &&
-    integer(apiRequests, 1, 360));
-  return { start, end, apiRequests };
+    integer(apiRequests, 1, 360) && integer(incidents, 1, 50));
+  return { start, end, apiRequests, incidents };
 }
 export function authorizeCommand(raw: unknown, policy: Policy, runner: string, now = Date.now()) {
   checkPolicy(policy);
@@ -60,7 +64,8 @@ export function authorizeCommand(raw: unknown, policy: Policy, runner: string, n
     integer(incidents, 1, 50) && integer(apiRequests, 1, 360));
   if (!policy.synthetic) {
     const allowed = localWindow();
-    requirePolicy(allowed && start >= allowed.start && end <= allowed.end && apiRequests <= allowed.apiRequests);
+    requirePolicy(allowed && start >= allowed.start && end <= allowed.end &&
+      apiRequests <= allowed.apiRequests && incidents <= allowed.incidents);
   }
   const config: Window = { id, mode: 'monitor', start: time(start, zone), end: time(end, zone), zone, intervalMs,
     concurrency: 1, maxRuntimeMs: end - start, limits: { incidents, apiRequests, repairs: 0, diagnoses: 0, modelRequests: 0 } };
@@ -69,27 +74,33 @@ export function authorizeCommand(raw: unknown, policy: Policy, runner: string, n
 }
 
 class RetryableDelivery extends Error {}
+class ReportRejected extends Error {}
 // Only heartbeats and digest-bound finish receipts are safe to resend. Never repeat ACK or pairing.
-async function deliver(policy: Policy, body: { action: 'heartbeat' | 'finish' } & Record<string, unknown>, session: Session) {
+async function deliver(policy: Policy, body: { action: 'heartbeat' | 'finish' } & Record<string, unknown>,
+  session: Session, signal?: AbortSignal) {
   for (let attempt = 0; ; attempt++) {
-    try { return await post(policy, body, session); }
+    signal?.throwIfAborted();
+    try { return await post(policy, body, session, signal); }
     catch (error) {
+      signal?.throwIfAborted();
       if (!(error instanceof RetryableDelivery || error instanceof TypeError ||
         (error instanceof DOMException && error.name === 'TimeoutError'))) throw error;
       if (attempt >= 2) throw new RetryableDelivery('Control connection lost');
-      await pause(1000 * (attempt + 1));
+      await pause(1000 * (attempt + 1), null, { signal });
     }
   }
 }
 
 // No cookie jar, redirects, provider credentials or server-selected endpoints.
-async function post(policy: Policy, body: object, session?: Session): Promise<Record<string, unknown>> {
+async function post(policy: Policy, body: object, session?: Session, signal?: AbortSignal): Promise<Record<string, unknown>> {
+  const timeout = AbortSignal.timeout(10_000);
   const response = await fetch(`${policy.origin}/api/runner`, { method: 'POST', redirect: 'error',
     headers: { 'Content-Type': 'application/json', ...(session && { Authorization: `Bearer ${session.credential}` }) },
-    body: JSON.stringify(body), signal: AbortSignal.timeout(10_000) });
+    body: JSON.stringify(body), signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
   if (!response.ok || !response.body) {
     await response.body?.cancel();
     if ([502, 503, 504].includes(response.status)) throw new RetryableDelivery('Service unavailable');
+    if (response.status === 422) throw new ReportRejected('Report rejected');
     throw new Error('Runner request refused');
   }
   const reader = response.body.getReader();
@@ -107,19 +118,32 @@ async function post(policy: Policy, body: object, session?: Session): Promise<Re
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
-function heartbeat(policy: Policy, session: Session, active: (Claim & {stage: string}) | null,
-  connectivity?: Readonly<{ github: boolean; sonar: boolean; finished?: boolean }>) {
-  const window = policy.synthetic ? null : localWindow();
-  const ready = !connectivity?.finished && (policy.synthetic || Boolean(window && Date.now() < window.end));
-  return deliver(policy, { action: 'heartbeat', version: '0.1.0', synthetic: policy.synthetic, active,
+function checkSession(policy: Policy, session: Session) {
+  // A new or changed grant needs a fresh process, not an upgrade of a paired heartbeat.
+  if (!policy.synthetic) {
+    requirePolicy(process.env.DAWNPROOF_ALLOW_PAIRING === '1' && isDeepStrictEqual(localWindow(), session.grant));
+  }
+}
+async function heartbeat(policy: Policy, session: Session, active: (Claim & {stage: string}) | null,
+  connectivity?: Readonly<{ github: boolean; sonar: boolean; finished?: boolean }>, signal?: AbortSignal) {
+  checkSession(policy, session);
+  const ready = !session.idleOnly && !connectivity?.finished &&
+    (policy.synthetic || Boolean(session.grant && Date.now() < session.grant.end));
+  const reply = await deliver(policy, { action: 'heartbeat', version: '0.1.0', synthetic: policy.synthetic, active,
     capabilities: { monitoring: ready, scheduling: ready, github: connectivity?.github ?? false,
       sonar: connectivity?.sonar ?? false, omega: true,
-      tirion: false, containment: false, repair: false } }, session);
+      tirion: false, containment: false, repair: false } }, session, signal);
+  fields(reply, active ? 'stop' : 'command');
+  if (!active && !ready) requirePolicy(reply.command === null);
+  return reply;
 }
 async function work(policy: Policy, session: Session, command: unknown, signal: AbortSignal) {
   let authorized;
-  try { authorized = authorizeCommand(command, policy, session.runner); }
-  catch (error) {
+  try {
+    checkSession(policy, session);
+    requirePolicy(!session.idleOnly);
+    authorized = authorizeCommand(command, policy, session.runner);
+  } catch (error) {
     const { id, lease } = command as Partial<Claim>;
     if (typeof id === 'string' && /^s-[a-f0-9]{32}$/.test(id) && typeof lease === 'string' && token.test(lease)) {
       await post(policy, { action: 'fail', id, lease, reason: 'policy_denied' }, session);
@@ -128,7 +152,9 @@ async function work(policy: Policy, session: Session, command: unknown, signal: 
   }
   const { claim, config } = authorized;
   // Never retry an uncertain ACK. Only a committed ACK may start Omega.
+  signal.throwIfAborted();
   const ack = await post(policy, { action: 'ack', ...claim }, session);
+  fields(ack, 'ok');
   requirePolicy(ack.ok === true);
   const cancel = new AbortController();
   const done = new AbortController();
@@ -138,7 +164,7 @@ async function work(policy: Policy, session: Session, command: unknown, signal: 
       await pause(10_000, null, {signal: done.signal}).catch(() => undefined);
       if (done.signal.aborted) return;
       try {
-        const reply = await heartbeat(policy, session, { ...claim, stage });
+        const reply = await heartbeat(policy, session, { ...claim, stage }, undefined, signal);
         if (reply.stop === false) continue;
         if (reply.stop !== true) disconnected = true;
       } catch { disconnected = true; }
@@ -146,42 +172,69 @@ async function work(policy: Policy, session: Session, command: unknown, signal: 
       return;
     }
   })();
-  let reason = 'engine_interrupted';
+  let report;
   try {
-    const report = await runConnected(policy.workspace, policy.target, config, { synthetic: policy.synthetic,
+    signal.throwIfAborted();
+    checkSession(policy, session);
+    report = await runConnected(policy.workspace, policy.target, config, { synthetic: policy.synthetic,
       signal: AbortSignal.any([signal, cancel.signal]), progress: value => {
         // Omega node and checkpoint names are private; the protocol only accepts fixed stage labels.
         stage = value === 'scheduled' || value === 'poll.completed' ? value : 'collecting';
       } });
     done.abort();
     await pulse;
+    signal.throwIfAborted();
     if (disconnected) throw new Error('Lost control connection');
-    reason = 'report_rejected';
+  } catch (error) {
+    done.abort();
+    await pulse;
+    await post(policy, { action: 'fail', ...claim, reason: 'engine_interrupted' }, session).catch(() => undefined);
+    throw error;
+  }
+  // Do not send a competing failure on an ambiguous receipt, including a malformed 2xx body.
+  try {
     const receipt = await deliver(policy, { action: 'finish', ...claim, report }, session);
+    fields(receipt, 'ok');
     requirePolicy(receipt.ok === true);
     return report;
   } catch (error) {
-    // Unknown finish outcome: do not overwrite it. The service either committed or expires the lease.
-    if (!(error instanceof RetryableDelivery)) {
-      await post(policy, { action: 'fail', ...claim, reason }, session).catch(() => undefined);
+    if (error instanceof ReportRejected) {
+      await post(policy, { action: 'fail', ...claim, reason: 'report_rejected' }, session).catch(() => undefined);
     }
     throw error;
-  } finally { done.abort(); await pulse; }
+  }
 }
 
-export async function serve(local: Policy, code: string, signal: AbortSignal, once = false) {
+// Rotation invalidates the old bearer and is refused by the service while work is pending.
+// A restart uses only a fresh one-use code, never a saved credential, claim or approval.
+export async function serve(local: Policy, code: string, signal: AbortSignal, mode: boolean | { restartIdle: string } = false) {
   const policy = structuredClone(local);
   checkPolicy(policy);
-  if (!policy.synthetic) localWindow();
-  requirePolicy(token.test(code));
+  const grant = policy.synthetic ? null : localWindow();
+  requirePolicy(!grant || Date.now() < grant.end);
+  let expected: string | undefined;
+  if (typeof mode !== 'boolean') {
+    fields(mode, 'restartIdle');
+    expected = mode.restartIdle;
+    requirePolicy(typeof expected === 'string' && uuid.test(expected) && !grant);
+  }
+  requirePolicy(typeof code === 'string' && token.test(code));
+  if (signal.aborted) return undefined;
   const paired = await post(policy, { action: 'pair', code, synthetic: policy.synthetic });
+  fields(paired, 'workspace runner credential');
   const { workspace, runner, credential } = paired;
   requirePolicy(workspace === policy.workspace && typeof runner === 'string' && uuid.test(runner) &&
-    typeof credential === 'string' && token.test(credential));
-  const session = { runner, workspace, credential };
-  while (!signal.aborted) {
-    const { command } = await heartbeat(policy, session, null);
+    (expected === undefined || runner === expected) && typeof credential === 'string' && token.test(credential));
+  const session = { runner, credential, grant, idleOnly: expected !== undefined };
+  while (!signal.aborted && (!grant || Date.now() < grant.end)) {
+    let reply;
+    try { reply = await heartbeat(policy, session, null, undefined, signal); }
+    catch (error) {
+      if (signal.aborted) break;
+      throw error;
+    }
     if (signal.aborted) break;
+    const { command } = reply;
     if (command !== null) {
       const report = await work(policy, session, command, signal);
       if (!policy.synthetic) {
@@ -191,7 +244,7 @@ export async function serve(local: Policy, code: string, signal: AbortSignal, on
           sonar: Boolean(last?.sonar && last.sonar.status !== 'unavailable') }).catch(() => undefined);
         return report;
       }
-      if (once) return report;
+      if (mode === true) return report;
     }
     await pause(10_000, null, { signal }).catch(() => undefined);
   }
@@ -203,8 +256,10 @@ if (import.meta.main) {
     const stop = new AbortController();
     process.once('SIGINT', () => stop.abort());
     process.once('SIGTERM', () => stop.abort());
-    const [, , origin, workspace, selection] = process.argv;
-    requirePolicy(origin && workspace && selection && process.argv.length === 5 && !process.stdin.isTTY);
+    const [, , origin, workspace, selection, option, runner] = process.argv;
+    requirePolicy(origin && workspace && selection && !process.stdin.isTTY);
+    requirePolicy(process.argv.length === 5 ||
+      (process.argv.length === 7 && option === '--restart-idle' && runner && uuid.test(runner)));
     const synthetic = selection === 'synthetic';
     const target: Target = synthetic ? fixture : JSON.parse(selection);
     let input = '';
@@ -212,9 +267,12 @@ if (import.meta.main) {
       input += part;
       requirePolicy(input.length <= 45);
     }
-    await serve({ origin, workspace, target, synthetic }, input.trim(), stop.signal);
+    requirePolicy(/^[\w-]{43}(?:\r?\n)?$/.test(input));
+    await serve({ origin, workspace, target, synthetic }, input.trimEnd(), stop.signal,
+      runner ? { restartIdle: runner } : false);
   } catch {
-    console.error('Runner stopped. Check the local policy, pairing, connection and shift events.');
+    console.error('Runner stopped. Check policy and shift events. Do not retry a code or resume a lease. ' +
+      'After reconciling pending work, rotate the idle runner credential and use --restart-idle RUNNER_ID.');
     process.exitCode = 1;
   }
 }

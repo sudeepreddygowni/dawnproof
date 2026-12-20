@@ -5,6 +5,7 @@ import type { Access, Discovery, Target } from './control.ts';
 import { origin, runtimeConfigured, synthetic, transaction } from './database.ts';
 import { Problem } from './errors.ts';
 import { synchronizeAccess } from './store.ts';
+import { target as targetPolicy } from './policy.ts';
 
 export type Identity = {
   owner: string;
@@ -79,6 +80,36 @@ function config() {
     callback: `${origin()}/api/auth/callback`,
     installUrl: `https://github.com/apps/${slug}/installations/new`,
   };
+}
+
+// Operator-only categories. Never return a driver message, OAuth parameters,
+// connection string, request headers or a provider-controlled error code.
+export function signInFailure(error: unknown) {
+  if (!runtimeConfigured()) return 'storage_configuration';
+  if (loginMode() !== 'github') return 'github_or_origin_configuration';
+  if (error instanceof Error && error.message === 'Unsupported control schema or runtime role')
+    return 'storage_policy';
+  const code = error instanceof Error && 'code' in error ? error.code : null;
+  switch (code) {
+    case '28P01':
+    case '28000':
+      return 'storage_authentication';
+    case '42501':
+      return 'storage_privileges';
+    case '42P01':
+    case '3D000':
+      return 'storage_schema';
+    case 'CONNECTION_CLOSED':
+    case 'CONNECT_TIMEOUT':
+    case 'ECONNREFUSED':
+    case 'ECONNRESET':
+    case 'ENOTFOUND':
+    case 'ETIMEDOUT':
+    case 'EAI_AGAIN':
+      return 'storage_connectivity';
+    default:
+      return 'challenge_unavailable';
+  }
 }
 
 export function loginMode() {
@@ -434,6 +465,7 @@ export async function discover(
     if (grant.repository !== fixture.repository || ref !== fixture.branch) throw denied;
     return {
       revision: 'a'.repeat(40),
+      branches: [fixture.branch],
       workflows: [{ id: 123, name: 'Synthetic CI' }],
       runs: [],
     };
@@ -471,8 +503,18 @@ export async function discover(
         .max(5),
     })
     .parse(await get(`${path}/actions/runs?branch=${encodeURIComponent(ref)}&per_page=5`, signal));
+  // A single bounded page is a convenience, not an authorization grant.
+  // Preserve the verified branch even when it falls outside the first page.
+  const listed = z
+    .array(z.object({ name: z.string() }))
+    .max(50)
+    .parse(await get(`${path}/branches?per_page=50`, signal));
+  const branches = [...new Set([ref, ...listed.map((item) => item.name)])].filter(
+    (name) => branch.safeParse(name).success && targetPolicy.shape.branch.safeParse(name).success,
+  );
   return {
     revision: head.commit.sha,
+    branches,
     workflows: workflows.workflows
       .filter((w) => w.state === 'active')
       .map(({ id, name }) => ({ id, name })),

@@ -15,6 +15,7 @@ export type Access = {
 };
 export type Discovery = {
   revision: string;
+  branches: string[];
   workflows: { id: number; name: string }[];
   runs: {
     id: number;
@@ -139,6 +140,7 @@ export type Action =
   | { action: 'rotate' | 'revoke'; runner: string }
   | {
       action: 'start' | 'schedule';
+      target: Target;
       repositoryId: number;
       runner: string;
       name: string;

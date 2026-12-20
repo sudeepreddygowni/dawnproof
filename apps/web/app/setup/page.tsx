@@ -10,17 +10,18 @@ export default function Setup() {
       <p className="over">Operator guide / Monitoring only</p>
       <h1>Run Dawnproof locally</h1>
       <p>
-        Use a trusted checkout, Node 26 and npm on a private development machine. This walkthrough
-        runs real Omega workflows with simulated GitHub and SonarQube responses. It cannot repair
-        code, publish changes or access a live repository.
+        Use a trusted, unsynced checkout, Node 26 and npm on a private development machine. This
+        walkthrough runs real Omega workflows with simulated GitHub and SonarQube responses. It
+        cannot repair code, publish changes or access a live repository.
       </p>
       <h2>1. Build the runner</h2>
       <p>
-        In a clean checkout with the locked dependencies installed, run these commands from the
-        root. The web application has a separate lockfile.
+        From a clean checkout, use Node 26.13.1 and npm 11.20.0. Run the first two commands at the
+        root. The remaining commands install and start the separate local test application.
       </p>
       <pre>
-        npm run build{'\n'}cd apps/web{'\n'}npm run synthetic
+        npm ci --ignore-scripts{'\n'}npm run build{'\n'}cd apps/web{'\n'}npm ci --ignore-scripts
+        {'\n'}npm run synthetic
       </pre>
       <p>
         Open the loopback address printed by Next on port 3123. Do not expose this test server or
@@ -36,11 +37,14 @@ export default function Setup() {
       <h2>3. Pair on this machine</h2>
       <p>
         In another Bash terminal at the repository root, replace WORKSPACE_ID below. Paste the code
-        at the hidden prompt, not on the command line. Leave the process running.
+        at the hidden prompt, not on the command line. Leave the process running. You can close the
+        browser, but the Mac must stay awake and connected with the terminal open.
       </p>
-      <pre>{`read -rs -p 'Pairing code: ' code
-printf '%s' "$code" | node dist/src/runner.js http://127.0.0.1:3123 WORKSPACE_ID synthetic
-unset code`}</pre>
+      <pre>{`(
+  set +ax; unset code
+  read -rs -p 'Pairing code: ' code || exit 1
+  builtin printf '%s' "$code" | node dist/src/runner.js http://127.0.0.1:3123 WORKSPACE_ID synthetic
+)`}</pre>
       <h2>4. Monitor and review</h2>
       <p>
         Refresh Connections. When the runner is online, open Night shifts and confirm a bounded
@@ -52,6 +56,29 @@ unset code`}</pre>
         Cancel queued work or request a graceful stop before revoking the runner. An expired lease
         after execution starts means interrupted, not success. Review evidence before scheduling a
         new window.
+      </p>
+      <h2>5. Restart an idle runner</h2>
+      <p>
+        Stop the old process with Ctrl+C. Leave the local test server running. In Night shifts,
+        cancel queued work and wait for any lease or stop request to settle. If a connection was
+        lost during a shift, review the final events first. Never replay an acknowledgement, take
+        over a lease or erase the local ledger.
+      </p>
+      <p>
+        In Connections, check the Runner ID, then choose Rotate credential on that same runner. This
+        invalidates the old credential immediately. If rotation is blocked, resolve pending work
+        first. Replace both IDs below and enter the new code within five minutes.
+      </p>
+      <pre>{`(
+  set +ax; unset code
+  read -rs -p 'Rotated pairing code: ' code || exit 1
+  builtin printf '%s' "$code" | node dist/src/runner.js http://127.0.0.1:3123 WORKSPACE_ID synthetic --restart-idle RUNNER_ID
+)`}</pre>
+      <p>
+        Refresh Connections. Check the same ID, a new heartbeat, and monitoring and scheduling both
+        set to no. This check cannot start a shift. To run another simulation, stop it, rotate again
+        and use step 3. If pairing is uncertain, do not retry the code. Check the runner in
+        Connections and rotate again, or revoke it if the identity is wrong.
       </p>
       <p>
         Production requires a separately approved GitHub App, database, trusted HTTPS origin and
@@ -69,16 +96,34 @@ unset code`}</pre>
         origin below. Enter the pairing code only at the hidden prompt. No GitHub token or database
         access is needed on the runner.
       </p>
-      <pre>{`unset DAWNPROOF_ALLOW_MONITORING DAWNPROOF_WINDOW
-read -r -p 'Workspace ID: ' workspace
-read -r -p 'Reviewed target JSON: ' target
-read -rs -p 'Pairing code: ' code
-printf '%s' "$code" | DAWNPROOF_ALLOW_PAIRING=1 node dist/src/runner.js https://dawnproof.vercel.app "$workspace" "$target"
-unset code`}</pre>
+      <pre>{`(
+  set +ax; unset code
+  unset DAWNPROOF_ALLOW_MONITORING DAWNPROOF_WINDOW
+  read -r -p 'Workspace ID: ' workspace || exit 1
+  read -r -p 'Reviewed target JSON: ' target || exit 1
+  read -rs -p 'Pairing code: ' code || exit 1
+  builtin printf '%s' "$code" | DAWNPROOF_ALLOW_PAIRING=1 node dist/src/runner.js https://dawnproof.vercel.app "$workspace" "$target"
+)`}</pre>
       <p>
-        A pairing-only runner reports a heartbeat with monitoring disabled. Rotate its credential
-        before an approved execution. Never paste a shell command from a repository or provider
-        response.
+        For an approved idle restart, follow the rotation checks in step 5 and append{' '}
+        <code>--restart-idle RUNNER_ID</code> to the hosted Node command, using the existing ID.
+        Verify the same trusted origin, workspace and target locally each time. Credentials stay in
+        memory. Never save them in a file, synced folder, shell history or service configuration.
+      </p>
+      <p>
+        A pairing-only heartbeat shows as degraded: the runner is connected but cannot claim work. A
+        live pilot requires separate approval, credential rotation and a new process. Never paste a
+        shell command from a repository or provider response.
+      </p>
+      <p>
+        For the first approved pilot only, both the service and runner need pairing and monitoring
+        enabled. In a fresh Bash subshell, set <code>DAWNPROOF_ALLOW_MONITORING=1</code> and export
+        it along with <code>DAWNPROOF_WINDOW</code> instead of the unset step above. The window is
+        JSON with integer fields <code>start</code> and <code>end</code> (approved UTC epoch
+        milliseconds exactly 300000 apart), <code>apiRequests</code> (15) and <code>incidents</code>{' '}
+        (10, also the default). Use one runner and schedule the matching five-minute window in UTC
+        with a five-minute poll interval and the same limits. A live runner exits after one shift.
+        Check the final event and report before requesting any further run.
       </p>
       <Link href="/#/overview" prefetch={false}>
         Explore demo →

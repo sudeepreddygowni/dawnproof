@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { duration, human } from '../../lib/evidence';
-import type { Observation, Snapshot } from '../../lib/control';
+import type { Observation, Shift, Snapshot, Summary } from '../../lib/control';
 import { Empty, Facts, Hash, Metrics, Tag } from '../ui';
 import { Status, when, type View } from './shared';
 
@@ -10,12 +10,23 @@ export function Incidents({ data, review }: View) {
   const [scope, choose] = useState('all');
   const facets = ['repository', 'source', 'severity', 'final'] as const;
   const [filters, setFilters] = useState<Record<string, string>>({});
-  const matches = data.incidents.filter((item) => {
+  const preview = scope === 'preview';
+  const items = preview ? data.reviewPreview : data.incidents;
+  function options(key: (typeof facets)[number]) {
+    const values = new Set(items.map((item) => item[key] ?? 'Unspecified'));
+    // A refresh can remove the last matching item; keep the active filter visible.
+    if (filters[key]) values.add(filters[key]);
+    return [...values];
+  }
+  const matches = items.filter((item) => {
     if (!facets.every((key) => !filters[key] || filters[key] === (item[key] ?? 'Unspecified')))
       return false;
     const text = [
+      item.id,
       item.repository,
       item.branch,
+      item.action,
+      item.severity,
       item.title,
       item.source,
       item.reference,
@@ -24,8 +35,8 @@ export function Incidents({ data, review }: View) {
       item.shift,
     ].join(' ');
     return (
-      text.toLowerCase().includes(search.toLowerCase()) &&
-      (scope === 'all' || (scope === 'pending' ? !item.acknowledged : !!item.acknowledged))
+      text.toLowerCase().includes(search.trim().toLowerCase()) &&
+      (preview || scope === 'all' || (scope === 'pending') === (item.acknowledged === null))
     );
   });
   return (
@@ -39,7 +50,7 @@ export function Incidents({ data, review }: View) {
               onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}
             >
               <option value="">All</option>
-              {[...new Set(data.incidents.map((i) => i[key] ?? 'Unspecified'))].map((v) => (
+              {options(key).map((v) => (
                 <option key={v}>{v}</option>
               ))}
             </select>
@@ -52,13 +63,29 @@ export function Incidents({ data, review }: View) {
           value={search}
           onChange={(e) => filter(e.target.value)}
         />
-        <select aria-label="Acknowledgement" value={scope} onChange={(e) => choose(e.target.value)}>
+        <select
+          aria-label="Acknowledgement"
+          value={scope}
+          onChange={(e) => {
+            choose(e.target.value);
+            if (preview || e.target.value === 'preview') {
+              setFilters({});
+              filter('');
+            }
+          }}
+        >
           <option value="all">All incidents</option>
           <option value="pending">Needs review</option>
           <option value="seen">Acknowledged</option>
+          {data.incidentPages > 1 && <option value="preview">Dashboard review queue</option>}
         </select>
       </div>
-      {data.incidentPages > 1 && (
+      {preview && (
+        <p className="sub">
+          Up to four unacknowledged incidents across all pages · {data.pendingIncidents} pending
+        </p>
+      )}
+      {!preview && data.incidentPages > 1 && (
         <nav className="row" aria-label="Incident pages">
           {data.incidentPage > 1 && (
             <a href={`/console?incidentPage=${data.incidentPage - 1}#/incidents`}>← Previous</a>
@@ -73,9 +100,11 @@ export function Incidents({ data, review }: View) {
       )}
       {!matches.length && (
         <Empty>
-          {data.incidents.length
+          {items.length
             ? 'No matching incidents.'
-            : 'No incidents reported yet. Missing checks are not evidence of a pass.'}
+            : preview
+              ? 'No unacknowledged incidents.'
+              : 'No incidents reported yet. Missing checks are not evidence of a pass.'}
         </Empty>
       )}
       {matches.map((item) => (
@@ -113,10 +142,11 @@ export function Incidents({ data, review }: View) {
             />
           </details>
           <div className="row">
-            {item.acknowledged ? (
+            {item.acknowledged !== null ? (
               <p className="sub">Acknowledged {when(item.acknowledged)}</p>
             ) : (
               <button
+                type="button"
                 className="btn"
                 onClick={() =>
                   review(
@@ -168,14 +198,21 @@ function Collection({ item, number }: { item: Observation; number: number }) {
   );
 }
 
+// Commands arrive in creation order, not the order scheduled runs finished.
+export function reportedShifts(data: Snapshot) {
+  return data.shifts
+    .filter((s): s is Shift & { report: Summary } => s.report !== null)
+    .sort((a, b) => Date.parse(b.report.run.finished) - Date.parse(a.report.run.finished));
+}
+
 export function Reports({ data, selected }: { data: Snapshot; selected?: string }) {
   const [repository, pick] = useState('');
   const [day, date] = useState('');
-  const all = data.shifts.filter((s) => s.report);
+  const all = reportedShifts(data);
   const available = all.filter(
     (s) =>
       (!repository || s.target.repository === repository) &&
-      (!day || s.report?.run.started.startsWith(day)),
+      (!day || new Date(s.report.run.started).toISOString().startsWith(day)),
   );
   const filters = all.length > 0 && (
     <div className="controlFields noPrint">
@@ -232,11 +269,13 @@ export function Reports({ data, selected }: { data: Snapshot; selected?: string 
   const incidents = shift.report.incidents ?? [];
   const previous = all.find(
     (s) =>
-      s.end <= shift.start &&
+      s.id !== shift.id &&
+      Date.parse(s.report.run.finished) <= Date.parse(run.started) &&
       s.target.repositoryId === shift.target.repositoryId &&
       s.target.workflowId === shift.target.workflowId &&
       s.target.branch === shift.target.branch &&
       s.target.project === shift.target.project &&
+      s.target.organization === shift.target.organization &&
       s.limits.intervalMs === shift.limits.intervalMs,
   );
   return (
@@ -253,7 +292,7 @@ export function Reports({ data, selected }: { data: Snapshot; selected?: string 
           >
             {available.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name} · {when(s.start)} · {s.target.repository}
+                {s.name} · {when(s.report.run.started)} · {s.target.repository}
               </option>
             ))}
           </select>
@@ -294,6 +333,11 @@ export function Reports({ data, selected }: { data: Snapshot; selected?: string 
         <Facts
           rows={[
             ['Run', run.id],
+            ['Runner ID', shift.runner],
+            ['Workflow', shift.target.workflowId],
+            ['Poll interval', `${shift.limits.intervalMs / 60000} min`],
+            ['API requests reserved', `${activity.apiReservations} / ${shift.limits.apiRequests}`],
+            ['Incident limit', shift.limits.incidents],
             ['Started', when(run.started)],
             ['Finished', when(run.finished)],
             ['Longest observed segment', duration(timing.longestSegmentMs ?? null)],
@@ -301,14 +345,18 @@ export function Reports({ data, selected }: { data: Snapshot; selected?: string 
             ['Stopped by', human(run.stoppedBy)],
           ]}
         />
-        {previous?.report && (
+        <p className="sub">
+          Monitor only · No repair or candidate verification. Checkpoints record execution progress,
+          not a passing check.
+        </p>
+        {previous && (
           <section>
             <h3>Previous matching shift · {previous.name}</h3>
             <p>Same target and interval. Counts are observed totals, not rates.</p>
             <Facts
               rows={['completed', 'failed', 'missed', 'discovered', 'duplicates'].map((key) => [
                 key,
-                `${previous.report!.activity[key]} → ${activity[key]}`,
+                `${previous.report.activity[key]} → ${activity[key]}`,
               ])}
             />
           </section>
@@ -328,7 +376,10 @@ export function Reports({ data, selected }: { data: Snapshot; selected?: string 
             <h3>Incident review</h3>
             <a href="#/incidents">All incidents →</a>
           </div>
-          {!incidents.length && <p className="sub">No incidents currently linked to this shift.</p>}
+          {!incidents.length && <p className="sub">No incidents listed in this report.</p>}
+          {incidents.length === 50 && (
+            <p className="sub">Showing the first 50 incidents. Download JSON for the full list.</p>
+          )}
           {incidents.map((item) => (
             <div className="receipt" key={item.id}>
               <strong>{item.title}</strong> · {human(item.final)}
@@ -343,7 +394,11 @@ export function Reports({ data, selected }: { data: Snapshot; selected?: string 
             for earlier entries. An earlier pass does not verify a later head.
           </p>
           {observations.map((item, index) => (
-            <Collection key={index} number={index + 1} item={item} />
+            <Collection
+              key={index}
+              number={activity.scheduled - observations.length + index + 1}
+              item={item}
+            />
           ))}
           {!observations.length && <Empty>No observations in this report.</Empty>}
         </section>

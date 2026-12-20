@@ -2,17 +2,20 @@ import { ArrowRight, GitPullRequest } from 'lucide-react';
 import type { Snapshot } from '../../lib/control';
 import { Empty, Metrics, Tag } from '../ui';
 import { Status, active, when } from './shared';
+import { reportedShifts } from './Evidence';
+import { capacityNotice } from './Shifts';
 
 export function Dashboard({ data }: { data: Snapshot }) {
   const online = data.runners.filter((runner) => runner.status === 'online');
   const ongoing = data.shifts.filter(active);
   const pending = data.reviewPreview;
-  const last = data.shifts.find((shift) => shift.report);
+  const [last] = reportedShifts(data);
+  const notice = capacityNotice(data);
   const collection = last?.report?.observations.at(-1);
   const eligible = data.repositories.some((r) =>
     data.access.some((a) => a.repositoryId === r.repositoryId && a.repository === r.repository),
   );
-  const ready = eligible && online.length > 0 && data.monitoringEnabled;
+  const ready = eligible && online.length > 0 && data.monitoringEnabled && !notice;
   return (
     <>
       <Metrics
@@ -28,26 +31,35 @@ export function Dashboard({ data }: { data: Snapshot }) {
       />
       <section className="box pad row">
         <div>
-          <p className="over">{ready ? 'Shift setup' : 'Getting started'}</p>
+          <p className="over">{ready || notice ? 'Shift setup' : 'Getting started'}</p>
           <h2>
-            {!data.repositories.length
-              ? 'Connect your first repository'
-              : !eligible
-                ? 'Refresh GitHub access'
-                : !data.monitoringEnabled
-                  ? 'Monitoring is disabled'
-                  : !online.length
-                    ? 'Bring a runner online'
-                    : 'Plan your next shift'}
+            {notice
+              ? 'Shift capacity reached'
+              : !data.repositories.length
+                ? 'Connect your first repository'
+                : !eligible
+                  ? 'Refresh GitHub access'
+                  : !data.monitoringEnabled
+                    ? 'Monitoring is disabled'
+                    : !online.length
+                      ? 'Bring a runner online'
+                      : 'Plan your next shift'}
           </h2>
           <p className="sub">
-            {ready
-              ? 'Choose a runner, monitoring window and request limits.'
-              : 'Connect GitHub Actions and pair a trusted runner. Monitoring requires operator approval. SonarQube is optional.'}
+            {notice ??
+              (ready
+                ? 'Choose a runner, monitoring window and request limits.'
+                : 'Connect GitHub Actions and pair a trusted runner. Monitoring requires operator approval. SonarQube is optional.')}
           </p>
         </div>
-        <a className="btn primary" href={ready ? '#/shifts' : '#/connections'}>
-          {ready ? 'New shift' : data.repositories.length ? 'Manage runners' : 'Connect repository'}{' '}
+        <a className="btn primary" href={ready || notice ? '#/shifts' : '#/connections'}>
+          {notice
+            ? 'View shifts'
+            : ready
+              ? 'New shift'
+              : data.repositories.length
+                ? 'Manage connections'
+                : 'Connect repository'}{' '}
           <ArrowRight size={18} />
         </a>
       </section>
@@ -65,7 +77,10 @@ export function Dashboard({ data }: { data: Snapshot }) {
                 <p className="sub">
                   {shift.target.repository} · {shift.target.branch}
                 </p>
-                <p className="sub">Starts {when(shift.start, shift.limits.zone)}</p>
+                <p className="sub">
+                  Runner · {data.runners.find((r) => r.id === shift.runner)?.name ?? shift.runner}
+                </p>
+                <p className="sub">Window start · {when(shift.start, shift.limits.zone)}</p>
                 <p className="sub">Ends {when(shift.end, shift.limits.zone)}</p>
                 <p className="sub">Last event · {shift.events.at(-1)?.kind ?? 'None recorded'}</p>
               </div>
@@ -102,6 +117,7 @@ export function Dashboard({ data }: { data: Snapshot }) {
                   {last.target.repository} · {last.target.branch} · {when(last.report.run.finished)}
                 </p>
               </div>
+              <p className="sub">Last reported poll · {when(collection?.completed ?? null)}</p>
               <p className="sub">Last observed revision · {collection?.head ?? 'Unavailable'}</p>
               <div className="row">
                 GitHub Actions <Tag value={collection?.ci?.status} />
@@ -111,8 +127,13 @@ export function Dashboard({ data }: { data: Snapshot }) {
               </div>
               <p className="sub">
                 {last.report.timing.interruptionCount ?? last.report.timing.interruptions.length}{' '}
-                interruptions · Last reported poll, not a current head check.
+                interruptions · Not a current head check.
               </p>
+              <p className="sub">
+                Omega · {last.report.omega.checkpoints} checkpoints · {last.report.omega.resumes}{' '}
+                resumes · {last.report.omega.recovered} recovered
+              </p>
+              <a href={`#/reports/${last.id}`}>Read report →</a>
             </div>
           ) : (
             <Empty>No runner reports received.</Empty>
@@ -128,7 +149,7 @@ export function Dashboard({ data }: { data: Snapshot }) {
             <div key={item.id} className="pad">
               <h3>{item.title}</h3>
               <p className="sub">
-                {item.repository} · {item.action}
+                {item.repository} · {item.branch} · {item.action}
               </p>
             </div>
           ))}
