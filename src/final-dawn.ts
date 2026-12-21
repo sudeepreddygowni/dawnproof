@@ -6,6 +6,16 @@ import { finalizePatrol } from './patrol-evidence.js';
 import { matchesSlackPin, testSlack } from './slack.js';
 import { installationBase, openPatrol } from './state-path.js';
 
+// Fail before claiming a window: a wrong pin must not surface only at dawn.
+export function checkSlackRun(id: string) {
+  const keys = ['DAWNPROOF_SLACK_APPROVED_RUN_ID', 'DAWNPROOF_SLACK_DESTINATION_SHA256', 'DAWNPROOF_SLACK_WEBHOOK_URL'];
+  const set = keys.filter(key => process.env[key] !== undefined).length;
+  if (set && (set !== keys.length || process.env.DAWNPROOF_SLACK_APPROVED_RUN_ID !== id || !matchesSlackPin())) {
+    throw new Error('Slack configuration does not match this run');
+  }
+  return set > 0;
+}
+
 export function patrolWindow(args: string[], now: number) {
   const policy = monitoringWindow(args, now);
   if (!/^final-dawn-\d{8}(?:-[a-z0-9]{1,12})?$/.test(policy.id) || args.length !== 4 ||
@@ -41,6 +51,7 @@ export async function finalDawn(revision: string, [op, ...args]: string[]) {
   }
   if (process.env.SONAR_TOKEN !== undefined) throw new Error('Only anonymous monitoring is admitted');
   const config = op === 'run' ? patrolWindow(args, Date.now()) : undefined;
+  if (config) checkSlackRun(config.id);
   const dir = await openPatrol(revision, op === 'init' ? initializePatrol : undefined);
   using owner = new DatabaseSync(join(dir, '..', 'owner.sqlite'), { timeout: 0 });
   if (!config) {

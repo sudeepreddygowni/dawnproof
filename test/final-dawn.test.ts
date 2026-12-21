@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { continuous } from '../src/continuous.js';
-import { claimPatrol, patrolWindow } from '../src/final-dawn.js';
+import { checkSlackRun, claimPatrol, patrolWindow } from '../src/final-dawn.js';
 import { hash } from '../src/fixture.js';
 import { initializePatrol, NightStore } from '../src/night-state.js';
 import { finalizePatrol } from '../src/patrol-evidence.js';
@@ -33,6 +33,23 @@ test('patrol cannot fall back to checkout or overtake an existing ledger', async
   await assert.rejects(initializePatrol(dir), /EEXIST/);
   for (const invalid of [['first-night-2026-12-18'], ['other', ...args.slice(1)], [...args.slice(0,3), '5'],
     [...args.slice(0,2), '2026-12-21T05:00:00+05:30', '15']]) assert.throws(() => patrolWindow(invalid, start));
+});
+
+test('final notification config must be complete, pinned and bound to the exact run before any claim', () => {
+  const keys = ['DAWNPROOF_SLACK_APPROVED_RUN_ID', 'DAWNPROOF_SLACK_DESTINATION_SHA256', 'DAWNPROOF_SLACK_WEBHOOK_URL'];
+  const url = ['https://hooks.slack.com/services', 'T00000000', 'B00000000', 'X'.repeat(24)].join('/');
+  const id = args[0]!;
+  try {
+    assert.equal(checkSlackRun(id), false);
+    process.env.DAWNPROOF_SLACK_WEBHOOK_URL = url;
+    assert.throws(() => checkSlackRun(id), /Slack/);
+    Object.assign(process.env, { DAWNPROOF_SLACK_DESTINATION_SHA256: hash(url), DAWNPROOF_SLACK_APPROVED_RUN_ID: 'final-dawn-slack-test' });
+    assert.throws(() => checkSlackRun(id), /Slack/);
+    process.env.DAWNPROOF_SLACK_APPROVED_RUN_ID = id;
+    assert.equal(checkSlackRun(id), true);
+    process.env.DAWNPROOF_SLACK_DESTINATION_SHA256 = hash('other');
+    assert.throws(() => checkSlackRun(id), /Slack/);
+  } finally { for (const key of keys) delete process.env[key]; }
 });
 
 test('exclusive claim survives SIGKILL and admits only the identical window on restart', async t => {
