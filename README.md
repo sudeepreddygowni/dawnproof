@@ -4,7 +4,7 @@
 
 A failing job, a red quality gate and yesterday’s unresolved issue can look like three new problems. Dawnproof checks which commit each observation describes, carries forward decisions without repeating work, and tells the next engineer what to inspect first. It distinguishes a failed check from missing evidence, and a local patch from a verified fix.
 
-**What you can reproduce:** a native Omega workflow, a real process kill and resume on synthetic input, deterministic report generation, and a local connected dashboard. **Not yet demonstrated:** an unattended six-hour shift, a genuine autonomous Tirion repair, a Slack post, or a complete production sign-in. There is no qualifying run log or final video yet. See [Daybreak acceptance](runs/operation-daybreak/acceptance.md) and [recording plan](runs/operation-daybreak/submission-preparation.md).
+**What you can reproduce:** a native Omega workflow, a real process kill and resume on synthetic input, deterministic report generation, and a local connected dashboard. **Not yet demonstrated:** an unattended six-hour shift, a genuine autonomous Tirion repair, a Slack post, or a complete production sign-in. There is no qualifying run log or final video yet. See [Final Dawn handoff](runs/operation-final-dawn/handoff.md) and [recording plan and submission answers](runs/operation-daybreak/submission-preparation.md).
 
 ## Try the recovery test first
 
@@ -14,7 +14,7 @@ Use a fresh local, non-synced checkout with Node 26 and npm 11.20.0, outside any
 npm ci --ignore-scripts --no-audit --no-fund
 npm run build
 node --test --test-name-pattern='committed Watchtower' dist/test/continuous.test.js
-node --test dist/test/slack.test.js
+node --test dist/test/slack.test.js dist/test/final-dawn.test.js dist/test/briefing-html.test.js
 node test/agent-quality.mjs
 npm test --offline
 ```
@@ -37,7 +37,9 @@ The [Omega graph](runs/operation-daybreak/omega-integration.md) uses native work
 
 The [shift runbook](runs/operation-daybreak/overnight-readiness.md) documents budgets and the blocked launch. Do not run persistent commands against a synced or unreconciled ledger. The CLI writes private Markdown, JSON, dashboard, timeline and heartbeat files. [Optional Slack delivery](runs/operation-daybreak/slack-integration.md) requires run-specific consent and a pinned destination; it posts only after validation, and never retries an ambiguous send. No secrets belong in the browser, source or chat.
 
-**AI disclosure:** Tirion was the primary development tool, including isolated subagent work. The Daybreak coding session used an OpenAI model through Tirion. The separate Groq integration uses `openai/gpt-oss-20b` for diagnosis; offline tests do not call it. No simulated worker is represented as a live Tirion repair.
+**Final Dawn.** The [independent runtime](runs/operation-final-dawn/runtime.md) pins Git source, Node and the built tree before starting a separate monitor. Morning Report 3.0 adds a standalone, script-free HTML briefing, a Slack preview, a redacted log, a public Markdown draft and a hash manifest without breaking the existing monitor JSON schema. Reproduce the export offline with `node --test dist/test/final-dawn.test.js` after building. The [owner-only Slack check](runs/operation-final-dawn/slack.md) does not start a shift. A message, publication and the overnight window each require separate approval.
+
+**AI disclosure:** ChatGPT assisted with planning, architecture, research, technical guidance, implementation prompts and engineering review. We used Tirion with its OpenAI model for development, including isolated subagent work. Omega orchestrates the agents; the separate Groq integration used `openai/gpt-oss-20b` for diagnosis experiments. Offline tests do not call it. No simulated worker is represented as a live Tirion repair.
 
 ## Explore the dashboard
 
