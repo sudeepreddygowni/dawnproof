@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { closeSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
+import { userInfo } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -105,7 +107,62 @@ function identity(root: string) {
 // external state still requires BOTH a checkout guard and an exact pin.
 export const connectedNamespace = (name: string) => /^connected-[a-f0-9]{64}$/.test(name);
 
+// Dedicated, one-time monitor installation, not an alternative selection for
+// legacy state. No migration, fallback, implicit provisioning or repinning.
+let patrolRoot: string | undefined;
+function patrolIdentity(root: string) {
+  const owner = join(root, 'owner.sqlite');
+  for (const suffix of ['-journal', '-shm', '-wal']) {
+    if (lstatSync(owner + suffix, { throwIfNoEntry: false })) file(owner + suffix);
+  }
+  return createHash('sha256').update(identity(root) + file(owner).identity).digest('hex') + '\n';
+}
+function patrolDirectory(root: string) {
+  external(root);
+  const pin = join(process.cwd(), 'monitor.pin');
+  if (file(pin).size !== 65n || readFileSync(pin, 'utf8') !== patrolIdentity(root)) throw new Error('Monitor identity changed');
+  const dir = join(root, 'night');
+  checkFiles(dir, false);
+  return dir;
+}
+
+export function installationBase(revision: string) {
+  const base = join(userInfo().homedir, 'Library/Application Support/Dawnproof');
+  const runtime = join(base, `runtime-${revision}`);
+  if (!/^[a-f0-9]{40}$/.test(revision) || process.cwd() !== runtime || realpathSync.native(runtime) !== runtime ||
+      fileURLToPath(new URL('../../', import.meta.url)) !== runtime + sep || process.env.DAWNPROOF_STATE_ROOT !== undefined ||
+      process.execPath !== join(base, 'node-26.13.1') || patrolRoot) throw new Error('Invalid patrol installation');
+  directory(base);
+  directory(runtime);
+  return base;
+}
+
+export async function openPatrol(revision: string, provision?: (dir: string) => Promise<void>) {
+  const base = installationBase(revision);
+  const runtime = process.cwd();
+  const root = join(base, 'monitor-v1');
+  if (provision) {
+    const pin = join(runtime, 'monitor.pin');
+    if (lstatSync(pin, { throwIfNoEntry: false })) throw new Error('Existing monitor pin');
+    mkdirSync(root, { mode: 0o700 });
+    external(root);
+    const dir = join(root, 'night');
+    mkdirSync(dir, { mode: 0o700 });
+    closeSync(openSync(join(root, 'owner.sqlite'), 'wx', 0o600));
+    await provision(dir);
+    for (const name of ledgers.night) checkCopy(join(dir, name), name);
+    writeFileSync(pin, patrolIdentity(root), { mode: 0o600, flag: 'wx', flush: true });
+  }
+  const dir = patrolDirectory(root);
+  patrolRoot = root;
+  return dir;
+}
+
 export function stateDirectory(namespace = 'fixture'): string {
+  if (patrolRoot) {
+    if (namespace !== 'patrol') throw new Error('Monitor-only installation');
+    return patrolDirectory(patrolRoot);
+  }
   const test = /^test-[a-f0-9-]{36}$/.test(namespace);
   const connected = connectedNamespace(namespace);
   const isolated = test || connected;

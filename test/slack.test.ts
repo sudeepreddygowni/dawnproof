@@ -8,7 +8,7 @@ import { continuousBriefing, exportNight, monitoringWindow } from '../src/contin
 import { hash } from '../src/fixture.js';
 import { report } from '../src/reporter.js';
 import { schedule } from '../src/scheduler.js';
-import { deliverSlack, slackPayload } from '../src/slack.js';
+import { deliverSlack, matchesSlackPin, slackPayload, testSlack } from '../src/slack.js';
 import { stateDirectory } from '../src/state-path.js';
 import { observations, start, transport, window } from './night-fixtures.js';
 import { workspace } from './support.js';
@@ -85,6 +85,28 @@ test('Daybreak is deterministic, accessible, bounded and projects facts instead 
   assert.match(crowded.text, /97 more/);
   assert.ok(crowded.blocks.length <= 50 && crowded.text.length <= 4000);
   assert.ok(crowded.blocks.every(b => b.text.text.length <= 3000));
+});
+
+test('configuration test has a distinct consent scope and one durable claim, never a shift report', async t => {
+  const dir = stateDirectory(workspace(t).namespace);
+  const post = t.mock.method(globalThis, 'fetch', async (_url: unknown, init?: RequestInit) => {
+    assert.match(String(init?.body), /Configuration test only/);
+    assert.doesNotMatch(String(init?.body), /hooks\.slack|XXXX|incidents/);
+    return new Response('ok');
+  });
+  assert.equal(matchesSlackPin(), false);
+  Object.assign(process.env, approved());
+  assert.equal(matchesSlackPin(), true);
+  process.env.DAWNPROOF_SLACK_DESTINATION_SHA256 = hash('unrelated');
+  assert.equal(matchesSlackPin(), false);
+  Object.assign(process.env, approved());
+  assert.equal((await testSlack(dir)).state, 'blocked');
+  assert.deepEqual(readdirSync(dir), []);
+  assert.equal(post.mock.callCount(), 0);
+  process.env.DAWNPROOF_SLACK_APPROVED_RUN_ID = 'final-dawn-slack-test';
+  assert.equal((await testSlack(dir)).state, 'delivered');
+  assert.equal((await testSlack(dir)).state, 'delivered');
+  assert.equal(post.mock.callCount(), 1);
 });
 
 test('only public evidence on the known target gets links; latest failed binding stays visible', async t => {

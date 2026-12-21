@@ -82,17 +82,32 @@ export type Night = {
   events: { at: number; kind: string; ref: string | null }[];
 };
 
+function initializeNight(db: DatabaseSync) {
+  db.exec(`PRAGMA synchronous=FULL; PRAGMA journal_mode=DELETE; PRAGMA locking_mode=EXCLUSIVE;
+    BEGIN EXCLUSIVE;
+    CREATE TABLE IF NOT EXISTS nights(id TEXT PRIMARY KEY, body TEXT, digest TEXT) STRICT;
+    CREATE TABLE IF NOT EXISTS discoveries(key TEXT PRIMARY KEY, owner TEXT) STRICT;
+    COMMIT;`);
+}
+
+export async function initializePatrol(dir: string) {
+  const { SqliteOmegaDurableTaskJournalStore } = await import('@future-agi/omega-core');
+  const { closeSync, openSync } = await import('node:fs');
+  const path = join(dir, 'night.sqlite'), tools = join(dir, 'tools.sqlite');
+  for (const file of [path, tools]) closeSync(openSync(file, 'wx', 0o600));
+  using db = new DatabaseSync(path);
+  initializeNight(db);
+  const journal = await SqliteOmegaDurableTaskJournalStore.open(tools);
+  await journal.close();
+}
+
 export class NightStore {
   private readonly db: DatabaseSync;
   constructor(readonly namespace: string) {
-    if (namespace !== 'night' && !namespace.startsWith('test-') && !connectedNamespace(namespace)) throw new Error('Invalid scheduler namespace');
+    if (namespace !== 'night' && namespace !== 'patrol' && !namespace.startsWith('test-') && !connectedNamespace(namespace)) throw new Error('Invalid scheduler namespace');
     this.db = new DatabaseSync(join(stateDirectory(namespace), 'night.sqlite'));
     try {
-      this.db.exec(`PRAGMA synchronous=FULL; PRAGMA journal_mode=DELETE; PRAGMA locking_mode=EXCLUSIVE;
-        BEGIN EXCLUSIVE;
-        CREATE TABLE IF NOT EXISTS nights(id TEXT PRIMARY KEY, body TEXT, digest TEXT) STRICT;
-        CREATE TABLE IF NOT EXISTS discoveries(key TEXT PRIMARY KEY, owner TEXT) STRICT;
-        COMMIT;`);
+      initializeNight(this.db);
     } catch (error) { this.db.close(); throw error; }
   }
   [Symbol.dispose]() { this.db.close(); }
@@ -148,6 +163,10 @@ export class NightStore {
     const { start } = validateWindow(config);
     if (connectedNamespace(this.namespace) !== !!monitor || (monitor && config.mode !== 'monitor')) {
       throw new Error('Invalid monitor scope');
+    }
+    if (this.namespace === 'patrol' && (config.mode !== 'monitor' || inputs !== 'public' || config.limits.repairs ||
+        config.limits.diagnoses || config.limits.modelRequests || !config.id.startsWith('final-dawn-'))) {
+      throw new Error('Read-only patrol required');
     }
     const prior = this.read(config.id);
     if (prior) {

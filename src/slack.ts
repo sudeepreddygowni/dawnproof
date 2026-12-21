@@ -72,7 +72,7 @@ export function slackPayload(data: Morning) {
   const routes = data.observations.filter(o => o.assessment).length;
   const ref = /^[a-f0-9]{64}$/.test(h.id) ? h.id.slice(0, 16) : 'unknown';
   const sections = [
-    `Dawnproof · Daybreak · ${status}\n${id} · Report ${ref} · ${target}\nRead-only monitor · ${instant(run.started)} → ${instant(run.finished)} · elapsed ${count(run.elapsedMs)} ms\n${provenance}. Unattended operation not attested.`,
+    `Dawnproof · ${id.startsWith('final-dawn-') ? 'Final Dawn' : 'Daybreak'} · ${status}\n${id} · Report ${ref} · ${target}\nRead-only monitor · ${instant(run.started)} → ${instant(run.finished)} · elapsed ${count(run.elapsedMs)} ms\n${provenance}. Unattended operation not attested.`,
     `Last poll: ${health}. CI: ${ci}. SonarQube: ${sonar}. Not a current-head guarantee.\nCoverage: ${percent} · Open issues: ${count(quality?.openIssues)} · Vulnerabilities: ${count(quality?.metrics.vulnerabilities)}`,
     `Scorecard · Polls ${count(a.completed)}/${count(a.scheduled)} completed · ${data.revisionChanges.length} head changes\nAPI: ${count(a.apiReservations)} reserved, ${count(h.metrics.transportAttemptsConfirmed)} confirmed attempts.\nWatchtower: ${count(a.discovered)} new, ${count(a.carriedUnresolved)} carried, ${count(a.duplicates)} duplicates suppressed, ${count(a.resolved)} resolved.`,
     `What went wrong: ${problems.join('; ') || 'no failures recorded'}.`,
@@ -176,10 +176,9 @@ export async function deliverSlack(report: Morning, reportDirectory: string): Pr
   const { DAWNPROOF_SLACK_APPROVED_RUN_ID: approved, DAWNPROOF_SLACK_DESTINATION_SHA256: pin,
     DAWNPROOF_SLACK_WEBHOOK_URL: url } = process.env;
   if (approved === undefined && pin === undefined && url === undefined) return { state: 'disabled' };
-  let claimed = false;
   try {
     const { run, handover } = report;
-    if (!approved || approved !== run.id || !publicId(approved) ||
+    if (!approved || approved === configurationTest || approved !== run.id || !publicId(approved) ||
         !url || !endpoint.test(url) || hash(url) !== pin || process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0' ||
         report.schema !== 'dawnproof.morning.v2' || handover.schema !== 'dawnproof.handover.v2' || !/^[a-f0-9]{64}$/.test(handover.id) ||
         run.mode !== 'monitor' || !run.finished || !run.stoppedBy || !run.continuousMonitoring ||
@@ -190,7 +189,32 @@ export async function deliverSlack(report: Morning, reportDirectory: string): Pr
     if (readPrivate(join(reportDirectory, 'morning-report.json'), Buffer.byteLength(bytes)) !== bytes) return { state: 'blocked' };
     const body = JSON.stringify(slackPayload(report));
     const identity = { runId: approved, reportId: handover.id, reportSha256: hash(bytes), payloadSha256: hash(body), destinationSha256: pin };
-    const dir = `${reportDirectory}.slack`;
+    return await sendOnce(`${reportDirectory}.slack`, identity, url, body);
+  } catch { return { state: 'blocked' }; }
+}
+
+const configurationTest = 'final-dawn-slack-test';
+export function matchesSlackPin() {
+  const { DAWNPROOF_SLACK_DESTINATION_SHA256: pin, DAWNPROOF_SLACK_WEBHOOK_URL: url } = process.env;
+  return !!url && endpoint.test(url) && hash(url) === pin && process.env.NODE_TLS_REJECT_UNAUTHORIZED !== '0';
+}
+
+export async function testSlack(directory: string): Promise<Delivery> {
+  const { DAWNPROOF_SLACK_APPROVED_RUN_ID: approved, DAWNPROOF_SLACK_DESTINATION_SHA256: pin,
+    DAWNPROOF_SLACK_WEBHOOK_URL: url } = process.env;
+  try {
+    if (approved !== configurationTest || !url || !pin || !matchesSlackPin() || realpathSync.native(directory) !== directory ||
+        !privateDirectory(directory)) return { state: 'blocked' };
+    const text = 'Dawnproof · Configuration test only. No shift has been reported. Please confirm receipt in the approved channel.';
+    const body = JSON.stringify({ text, mrkdwn: false, unfurl_links: false, unfurl_media: false });
+    return await sendOnce(join(directory, 'configuration-test.slack'), { runId: configurationTest,
+      reportId: hash(configurationTest), reportSha256: hash(text), payloadSha256: hash(body), destinationSha256: pin }, url, body);
+  } catch { return { state: 'blocked' }; }
+}
+
+async function sendOnce(dir: string, identity: Identity, url: string, body: string): Promise<Delivery> {
+  let claimed = false;
+  try {
     try { mkdirSync(dir, { mode: 0o700 }); }
     catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;

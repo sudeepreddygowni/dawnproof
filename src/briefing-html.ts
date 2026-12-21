@@ -82,7 +82,8 @@ function quality(data: Morning) {
   const rows = data.observations;
   const first = rows.length > 1 ? scan(rows[0]) : null;
   const last = scan(rows.at(-1));
-  if (!last) return '<p>Last poll unconfirmed. No bound SonarQube gate, ratings or first-to-last comparison available.</p>';
+  if (!last) return '<p>Last poll unconfirmed. No bound SonarQube gate, ratings or first-to-last comparison available.</p>' +
+    (first ? '<p>Quality evidence was available at the first poll. Refresh it before relying on that earlier gate.</p>' : '');
   const comparable = first?.project === last.project && first.branch === last.branch;
   const lines = measures.map(([name, key, unit = '']) => {
     const read = (s: NonNullable<Receipt['sonar']>) => key === 'openIssues' ? s.openIssues : s.metrics[key];
@@ -242,12 +243,13 @@ thead,tr:nth-child(even){background:#eaf1ed}
 const styleHash = createHash('sha256').update(styles).digest('base64');
 
 // Caller validates the Morning projection against the independent ledger before rendering.
-export function briefingHtml(data: Morning, delivery: Delivery, revision: string): string {
+export function briefingHtml(data: Morning, delivery: Delivery, revision: string, patrolValidated = false): string {
   const { activity: a, run, handover: h, tirion } = data;
   const m = h.metrics;
   const first = h.claims.find(c => c.key === 'first');
   const sections = [
     ['decision', 'Executive decision', `<p class="lead"><strong>${label(run.status)}</strong> · ${text(h.health)}</p>
+      <p>${text(run.started)} → ${text(run.finished)} · ${text(duration(run.elapsedMs))} elapsed.</p>
       <p>${text(h.claims.find(c => c.key === 'health')?.text)}</p>
       <p class="notice"><strong>First action</strong> · ${text(first?.text)}</p>
       <p>${text(h.claims.find(c => c.key === 'changes')?.text)} ${text(h.claims.find(c => c.key === 'repair')?.text)}</p>
@@ -256,6 +258,11 @@ export function briefingHtml(data: Morning, delivery: Delivery, revision: string
       'Planned slots': m.plannedSlots, 'Collection failures': a.failed, 'Missed slots': a.missed,
       'Repositories observed': m.repositoriesObserved, 'Open decisions': a.decisions,
       'New incidents': a.discovered, 'Carried unresolved': a.carriedUnresolved, 'Repeated observations': a.repeatedObservations,
+      'Watchtower checkpoints': data.timeline.filter(e => e.kind === 'patrol.watchtower').length,
+      'Diagnostician checkpoints': data.timeline.filter(e => e.kind === 'patrol.diagnostician').length,
+      'Policy assessments': data.observations.filter(o => o.assessment).length, 'Diagnosis reservations': a.diagnoses,
+      'Repair starts': a.attempts, 'Local passes': m.localPasses, 'Hosted passes': m.remotePasses,
+      'Native checkpoints': data.omega.checkpoints, 'Native resumes': data.omega.resumes,
       'Duplicates suppressed': a.duplicates, 'Resolved with evidence': a.resolved, 'No longer observed': a.noLongerObserved,
       'API reservations': a.apiReservations, 'Confirmed transport attempts': m.transportAttemptsConfirmed,
       Responses: m.responses, 'Actual network requests': m.actualNetworkRequests,
@@ -270,7 +277,7 @@ export function briefingHtml(data: Morning, delivery: Delivery, revision: string
     ['repairs', 'Repair verification', repairs(data)],
     ['continuity', 'Continuity', continuity(data)],
     ['actions', 'Prioritized morning actions', actions(data)],
-    ['evidence', 'Provenance and limits', provenance(data, revision)],
+    ['evidence', 'Provenance and limits', (patrolValidated ? '<p>Ledger replay validated. First seen means first observed in this monitor history; no legacy repairs imported.</p>' : '') + provenance(data, revision)],
   ] as const;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
