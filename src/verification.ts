@@ -3,7 +3,7 @@ import { hash } from './fixture.js';
 import { repository, repositoryId } from './github-http.js';
 import type { CiEvidence } from './hosted-ci.js';
 import { seed } from './seeded.js';
-import { issueLimit, organization, projectKey, receiptTime, validMeasures } from './sonar.js';
+import { issueLimit, organization, projectKey, receiptTime, validConditions, validMeasures, type GateCondition } from './sonar.js';
 
 export type Status = 'passed' | 'failed' | 'pending' | 'stale' | 'unavailable';
 type Observation = {
@@ -18,7 +18,7 @@ export type Finding = { key: string; rule: string; path: string | null; severity
 export type Quality = Observation & {
   source: 'sonar'; analysisId: string | null; gate: string | null; metrics: Record<string, number>;
   projectKey?: string; organization?: string; analyzedAt?: string | null;
-  issues: readonly Finding[];
+  issues: readonly Finding[]; conditions?: readonly GateCondition[];
 };
 export type Local = {
   candidateId: string; sourceRevision: string; candidateRevision: string | null;
@@ -56,7 +56,7 @@ function qualityPhase(check: Quality, collectedAt: number): Phase {
   if (!qualityProject(check)) return 'remote_unavailable';
   if (check.status === 'pending') return 'sonar_pending';
   if (!check.sha || !analysisKey(check.analysisId) || !check.analyzedAt || !validMeasures(check.metrics) ||
-      !distinctFindings(check.issues)) return 'remote_unavailable';
+      !validConditions(check.gate, check.conditions) || !distinctFindings(check.issues)) return 'remote_unavailable';
   const analyzedAt = receiptTime(check.analyzedAt);
   if (!Number.isFinite(analyzedAt) || analyzedAt > collectedAt) return 'remote_stale';
   if (check.status === 'failed' && check.gate === 'ERROR') return 'sonar_failed';

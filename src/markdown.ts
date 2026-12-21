@@ -7,12 +7,29 @@ const code = (value: unknown) => value == null ? 'unavailable' : `\`${value}\``;
 export function markdown(data: Morning) {
   const { run, activity, config, omega, tirion, handover: h } = data;
   const latest = data.observations.at(-1);
+  const problems: string[] = [];
+  if (activity.apiFailures) problems.push(`${activity.apiFailures} failed API calls, including ${activity.networkFailures} network failures.`);
+  if (activity.missed || activity.interrupted || data.timing.interruptions.length) {
+    problems.push(`${activity.missed} missed slots, ${activity.interrupted} incomplete polls and ${data.timing.interruptions.length} recorded interruptions. Do not count gaps as coverage.`);
+  }
+  if (run.stoppedBy !== 'window' && run.stoppedBy !== 'once') problems.push(`Stop reason: ${text(run.stoppedBy)}. Check the timeline before resuming.`);
+  for (const source of ['ci', 'sonar'] as const) {
+    const failed = data.observations.filter(p => p.binding[source] === 'failed').length;
+    const unknown = data.observations.filter(p => p.binding[source] === 'unconfirmed').length;
+    if (failed || unknown) problems.push(`${source === 'ci' ? 'CI' : 'SonarQube'}: ${failed} failed, ${unknown} unconfirmed. See per-poll receipts.`);
+  }
+  if (activity.rejected || h.portfolio.quarantined.length || h.portfolio.failed.length) {
+    problems.push(`Repair: ${activity.rejected} rejected, ${h.portfolio.failed.length} failed, ${h.portfolio.quarantined.length} quarantined. Do not retry ambiguous work.`);
+  }
   const lines = [
     '# Dawnproof · Morning Report', '',
     `**${run.status.replaceAll('_', ' ').toUpperCase()}** · ${code(run.id)} · ${code(run.provenance)}`, '',
     `**Evidence: ${h.evidence}.** ${code(data.repository)} · ${code(h.branch)} · Mode: ${code(run.mode)} · Unattended: **${run.unattended === null ? 'not attested' : 'no'}**`, '',
     '## Executive briefing', '',
     ...h.claims.map(c => `- ${c.key === 'first' ? '**First action:** ' : ''}${c.text} [${c.key}]`), '',
+    '## What went wrong', '',
+    ...(problems.length ? problems.map(p => `- ${p}`) : ['No check or transport failure recorded. This is not a security clearance.']), '',
+    `Repair boundary: ${tirion.blocker} Credential safety and model failures are not independently measured here.`, '',
     '## Limits and safety', '', ...h.limitations.map(line => `- ${line}`), '',
     `Window: ${config.start} → ${config.end} · Possible slots: ${h.metrics.plannedSlots}. Snapshot generated ${text(h.generatedAt)}. Evidence through ${text(h.snapshotAt)}.`, '',
     `Started ${text(run.started)} · Finished ${text(run.finished)} · Elapsed: ${run.elapsedMs === null ? 'unavailable' : `${run.elapsedMs} ms`}`,
@@ -67,6 +84,24 @@ export function markdown(data: Morning) {
       '', `Revision ${code(quality.revision)} · analyzed ${text(quality.analyzed)} · collected ${text(quality.collected)}.`, '',
       `Non-comment lines: ${text(quality.metrics.ncloc)} · Coverage: ${quality.metrics.coverage == null ? 'unavailable' : `${quality.metrics.coverage}%`} · Open issues: ${text(quality.openIssues)}.`, '',
       `Reported vulnerabilities: ${text(quality.metrics.vulnerabilities)} · security hotspots: ${text(quality.metrics.security_hotspots)}. These are analysis metrics, not a security clearance.`);
+  }
+  if (quality && latest?.binding.sonar !== 'unconfirmed') {
+    lines.push('', '### Quality gate evidence', '',
+      `Reliability / security / maintainability (1 best, 5 worst): ${text(quality.metrics.reliability_rating)} / ${text(quality.metrics.security_rating)} / ${text(quality.metrics.sqale_rating)}.`, '',
+      `Analysis age at collection: ${Date.parse(quality.collected!) - Date.parse(quality.analyzed!)} ms. Branch evidence only.`, '');
+    for (const c of quality.conditions ?? []) {
+      lines.push(`- ${code(c.metricKey)}: ${c.status} · ${c.actualValue} (fails if ${c.comparator === 'GT' ? 'above' : 'below'} ${c.errorThreshold})`);
+    }
+    if (!quality.conditions?.length) lines.push('No supported condition breakdown available.');
+  }
+  const reviews = data.observations.flatMap(o => o.assessment ? [o.assessment] : []);
+  if (reviews.length) {
+    lines.push('', '## Read-only investigation', '',
+      'Watchtower → Diagnostician · deterministic Omega policies. No LLM inference or root cause asserted. Persistence compares consecutive bound snapshots; absence is not resolution.', '',
+      '| UTC | Gate before → now | Open / persistent | Next check |', '| --- | --- | --- | --- |');
+    for (const { selection: s, action } of reviews) {
+      lines.push(`| ${new Date(s.at).toISOString()} | ${text(s.priorGate)} → ${s.sonar} | ${text(s.findings)} / ${text(s.persistent)} | ${action.replaceAll('_', ' ')} |`);
+    }
   }
   for (const change of data.revisionChanges) lines.push('', `Head at ${code(change.epoch)}: ${code(change.from)} → ${code(change.to)}.`);
   lines.push('', '## Incident evidence', '');

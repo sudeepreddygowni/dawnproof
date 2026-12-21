@@ -3,7 +3,29 @@ import { setTimeout as delay } from 'node:timers/promises';
 export const projectKey = 'sudeepreddygowni_dawnproof';
 export const organization = 'sudeepreddygowni';
 const metricKeys = ['ncloc', 'coverage', 'lines_to_cover', 'uncovered_lines', 'bugs', 'vulnerabilities',
-  'code_smells', 'violations', 'security_hotspots', 'duplicated_lines_density'];
+  'code_smells', 'violations', 'security_hotspots', 'duplicated_lines_density', 'reliability_rating', 'security_rating', 'sqale_rating'];
+export type GateCondition = { metricKey: string; status: 'OK' | 'ERROR'; comparator: 'GT' | 'LT'; actualValue: string; errorThreshold: string };
+const conditionMetric = /^(?:new_)?(?:coverage|duplicated_lines_density|reliability_rating|security_rating|maintainability_rating|sqale_rating|security_hotspots_reviewed|violations|bugs|vulnerabilities|code_smells)$/;
+const numeric = /^\d{1,12}(?:\.\d{1,10})?$/;
+
+// Keep only supported numeric checks. Never turn a contradictory green label
+// into a pass, or retain arbitrary custom metric names or descriptions.
+export function validConditions(gate: string | null, conditions?: readonly GateCondition[]) {
+  if (conditions === undefined) return true; // older receipts / no condition breakdown
+  if (!Array.isArray(conditions) || conditions.length > 64) return false;
+  const seen = new Set<string>();
+  for (const item of conditions) {
+    if (!item || typeof item !== 'object' || Object.keys(item).length !== 5) return false;
+    const { metricKey, status, comparator, actualValue, errorThreshold } = item;
+    if (typeof metricKey !== 'string' || !conditionMetric.test(metricKey) || seen.has(metricKey) ||
+        typeof actualValue !== 'string' || !numeric.test(actualValue) || typeof errorThreshold !== 'string' || !numeric.test(errorThreshold) ||
+        (comparator !== 'GT' && comparator !== 'LT')) return false;
+    seen.add(metricKey);
+    const failed = comparator === 'GT' ? Number(actualValue) > Number(errorThreshold) : Number(actualValue) < Number(errorThreshold);
+    if (status !== (failed ? 'ERROR' : 'OK') || (gate === 'OK' && failed)) return false;
+  }
+  return true;
+}
 const id = /^[\w-]{1,128}$/;
 const revision = /^[0-9a-f]{40}$/;
 const pageSize = 50;
@@ -16,6 +38,7 @@ export type SonarEvidence = {
   status: 'passed' | 'failed' | 'pending' | 'stale' | 'unavailable'; reason: string;
   analysisId: string | null; gate: string | null; metrics: Record<string, number>; issues: Issue[];
   projectKey?: string; organization?: string; analyzedAt?: string | null; retryAt?: number;
+  conditions?: GateCondition[];
 };
 
 type Row = Record<string, unknown>;
@@ -173,11 +196,21 @@ async function qualityGate(get: Get, scan: Snapshot) {
   scope(data, scan);
   scope(result, scan);
   const gate = matches(result.status, /^(?:OK|ERROR|NONE|WARN)$/);
-  if (result.conditions !== undefined) {
-    check(Array.isArray(result.conditions));
-    if (gate === 'OK') check(result.conditions.every(condition => row(condition).status === 'OK'));
+  if (result.conditions === undefined) return { gate };
+  check(Array.isArray(result.conditions) && result.conditions.length <= 64);
+  const conditions: GateCondition[] = [];
+  for (const raw of result.conditions) {
+    const entry = row(raw);
+    scope(entry, scan);
+    const { metricKey, status, comparator, actualValue, errorThreshold } = entry;
+    check(status === 'OK' || status === 'ERROR');
+    if (gate === 'OK') check(status === 'OK');
+    if (typeof metricKey !== 'string' || !conditionMetric.test(metricKey)) continue;
+    check((comparator === 'GT' || comparator === 'LT') && typeof actualValue === 'string' && typeof errorThreshold === 'string');
+    conditions.push({ metricKey, status, comparator, actualValue, errorThreshold });
   }
-  return gate;
+  check(validConditions(gate, conditions));
+  return { gate, conditions };
 }
 
 export function validMeasures(metrics: Record<string, number>): boolean {
@@ -185,7 +218,8 @@ export function validMeasures(metrics: Record<string, number>): boolean {
   const { lines_to_cover: lines, uncovered_lines: uncovered } = metrics;
   return (lines === undefined || uncovered === undefined || uncovered <= lines) &&
     Object.entries(metrics).every(([key, value]) => metricKeys.includes(key) && Number.isFinite(value) && value >= 0 &&
-      (key === 'coverage' || key === 'duplicated_lines_density' ? value <= 100 : Number.isSafeInteger(value)));
+      (key === 'coverage' || key === 'duplicated_lines_density' ? value <= 100 : Number.isSafeInteger(value) &&
+        (!key.endsWith('_rating') || (value >= 1 && value <= 5))));
 }
 
 async function measures(get: Get, scan: Snapshot) {
@@ -307,7 +341,8 @@ async function collect(project: Project, branch: string, sha: string, send: type
     if (scan.sha !== sha) return finish('stale', 'revision_mismatch');
     if (expected && scan.analysisId !== expected) return finish('stale', 'task_mismatch');
 
-    const gate = await qualityGate(get, scan);
+    const quality = await qualityGate(get, scan);
+    const { gate } = quality;
     const metrics = await measures(get, scan);
     const issues = await unresolved(get, scan);
     // Measures and issues are branch-scoped, not immutable analysis snapshots.
@@ -315,7 +350,7 @@ async function collect(project: Project, branch: string, sha: string, send: type
     if (current?.analysisId !== scan.analysisId || current.sha !== sha || current.analyzedAt !== scan.analyzedAt) {
       return finish('stale', 'analysis_changed');
     }
-    Object.assign(evidence, { gate, metrics, issues });
+    Object.assign(evidence, quality, { metrics, issues });
     if (gate === 'ERROR') return finish('failed', 'gate_error');
     if (gate !== 'OK') return finish('unavailable', 'neutral_gate');
     if (!metrics.ncloc) return finish('unavailable', 'no_code');

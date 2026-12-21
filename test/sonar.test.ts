@@ -108,6 +108,21 @@ test('Sonar only accepts a usable positive gate; missing coverage remains unknow
   }
 });
 
+test('analysis conditions retain only bounded numeric evidence and reject inconsistent green gates', async () => {
+  const condition = { status: 'OK', metricKey: 'new_security_rating', actualValue: '1.0', comparator: 'GT', errorThreshold: '1' };
+  const read = (conditions: unknown[], status = 'OK') => collect(analyses(), { projectStatus: { status, conditions } },
+    { component: { ...component, measures: [...component.measures, { metric: 'security_rating', value: '1.0' }] } }, page([]), analyses());
+  const green = await read([{ ...condition, message: 'untrusted' }, { ...condition, metricKey: 'custom' }]);
+  assert.deepEqual(green.conditions, [condition]);
+  assert.equal(green.metrics.security_rating, 1);
+  for (const bad of [[condition, condition], [{ ...condition, actualValue: '2' }], [{ ...condition, actualValue: '1e9' }],
+    [{ ...condition, analysisId: 'other' }], [{ ...condition, comparator: 'EQ' }]]) {
+    assert.equal((await read(bad)).status, 'unavailable');
+  }
+  const failed = { ...condition, status: 'ERROR', actualValue: '3' };
+  assert.deepEqual((await read([failed], 'ERROR')).conditions, [failed]);
+});
+
 test('Sonar rejects stale or ambiguous revisions, task confusion and supersession even on identical SHA', async () => {
   const { calls, send } = mock();
   for (const branch of ['../main', 'a//b', 'main?pullRequest=4', '.hidden', 'main/', 'x/.refs', 'x.lock/y',

@@ -4,7 +4,7 @@ import { validateWindow, type Night, type Poll } from './night-state.js';
 import type { Projection } from './reporter.js';
 import { assertion, attemptIdentity, blobs } from './repair/task.js';
 import { seed } from './seeded.js';
-import { organization, projectKey, receiptTime, validMeasures } from './sonar.js';
+import { organization, projectKey, receiptTime, validConditions, validMeasures } from './sonar.js';
 import { analysisKey, consistentJob, digest, distinctFindings, revision } from './verification.js';
 
 function requireFact(condition: unknown): asserts condition {
@@ -91,7 +91,7 @@ export function checkReceipt(run: Night, p: Poll) {
   const gate = !!sonar && sonar.source === 'sonar' && sonar.sha === p.head && sonar.branch === branch &&
     !!sonar.projectKey && sonar.projectKey === (target?.project ?? projectKey) &&
     sonar.organization === (target?.organization ?? organization) && timely(sonar.collectedAt) && analysisKey(sonar.analysisId) &&
-    sonar.retryAt === undefined && distinctFindings(sonar.issues) && !!sonar.analyzedAt && receiptTime(sonar.analyzedAt) <= receiptTime(sonar.collectedAt) && validMeasures(sonar.metrics) &&
+    sonar.retryAt === undefined && validConditions(sonar.gate, sonar.conditions) && distinctFindings(sonar.issues) && !!sonar.analyzedAt && receiptTime(sonar.analyzedAt) <= receiptTime(sonar.collectedAt) && validMeasures(sonar.metrics) &&
     ((sonar.status === 'passed' && sonar.gate === 'OK' && sonar.reason === 'gate_ok' && (sonar.metrics.ncloc ?? 0) > 0) ||
       (sonar.status === 'failed' && sonar.gate === 'ERROR' && sonar.reason === 'gate_error'));
   return { ci: workflow ? ci.status : 'unconfirmed', sonar: gate ? sonar.status : 'unconfirmed' } as const;
@@ -172,6 +172,19 @@ export function handover(run: Night, data: Projection) {
     { agent: 'Verifier', summary: `Local passes: ${local.length}. Rejections: ${a.rejected}. No hosted candidate claim.`, refs: ['/candidates','/incidents'] },
     { agent: 'Reporter', summary: `${phrase(observations.length, 'poll record')} and ${phrase(timeline.length, 'event')}. Deterministic projection; no narrative inference.`, refs: ['/observations','/timeline'] },
   ];
+  const watch = countEvents('patrol.watchtower'), triaged = countEvents('patrol.diagnostician');
+  if (watch || triaged || observations.some(o => o.assessment)) {
+    requireFact(watch <= observations.length && triaged <= watch && triaged === observations.filter(o => o.assessment).length);
+    for (const [index, event] of timeline.entries()) {
+      if (event.kind === 'patrol.watchtower' || event.kind === 'patrol.diagnostician') {
+        const next = timeline[index + 1];
+        requireFact(event.ref && next?.kind === 'omega.checkpoint' && next.ref === event.ref);
+      }
+    }
+    agents[0]!.summary += ` ${watch} checkpointed Omega intake decisions.`;
+    agents[1]!.summary += ` ${triaged} deterministic Omega review routes, not model diagnoses.`;
+    agents[1]!.refs.push('/observations', '/timeline');
+  }
   const snapshotAt = timeline.at(-1)?.at ?? data.run.finished ?? data.run.started;
   const generatedAt = run.reportAt === undefined ? null : new Date(run.reportAt).toISOString();
   const body = { schema: 'dawnproof.handover.v2', branch, evidence, snapshotAt, generatedAt, health, claims, agents, actions,

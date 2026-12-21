@@ -1,5 +1,6 @@
 import { hash } from './fixture.js';
 import { continuity, failedPoll } from './heartbeat.js';
+import { verifyAssessment } from './patrol.js';
 import { repository } from './github-http.js';
 import type { Night } from './night-state.js';
 import { candidateReport, tirionReport } from './repair-report.js';
@@ -50,13 +51,18 @@ function project(run: Night) {
       const value = sonar?.metrics[key];
       return [key, typeof value === 'number' && Number.isFinite(value) ? value : null];
     }));
-    return { epoch: safe(p.epoch), binding, started: iso(p.started), completed: iso(p.completed), head: revision(p.head) ? p.head : null,
+    const assessment = verifyAssessment(run, p);
+    for (const rating of ['reliability_rating', 'security_rating', 'sqale_rating']) {
+      if (binding.sonar !== 'unconfirmed' && sonar?.metrics[rating] !== undefined) metrics[rating] = sonar.metrics[rating];
+    }
+    return { ...(assessment && { assessment }), epoch: safe(p.epoch), binding, started: iso(p.started), completed: iso(p.completed), head: revision(p.head) ? p.head : null,
       ci: ci ? { run: ci.runId, attempt: ci.attempt, workflow: ci.workflowId, sha: revision(ci.sha) ? ci.sha : null,
         collected: date(ci.collectedAt), status: ci.status, reason: safe(ci.reason) } : null,
       sonar: sonar ? { project: run.monitor?.target.project ?? 'sudeepreddygowni_dawnproof', branch: run.monitor?.target.branch ?? 'main',
         analysis: analysisKey(sonar.analysisId) ? safe(sonar.analysisId) : null, analyzed: date(sonar.analyzedAt),
         revision: revision(sonar.sha) ? sonar.sha : null, collected: date(sonar.collectedAt),
         gate: safe(sonar.gate), status: sonar.status, reason: safe(sonar.reason), metrics,
+        ...(binding.sonar !== 'unconfirmed' && sonar.conditions && { conditions: sonar.conditions }),
         openIssues: ['gate_error', 'gate_ok', 'neutral_gate', 'no_code'].includes(sonar.reason) ? sonar.issues.length : null } : null,
       seedCheck: p.seedCheck ? { run: p.seedCheck.runId, attempt: p.seedCheck.attempt, status: p.seedCheck.status,
         reason: safe(p.seedCheck.reason), collected: date(p.seedCheck.collectedAt) } : null,

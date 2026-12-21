@@ -13,6 +13,7 @@ import { replayEvidence } from './repair/cli.js';
 import { buildTask } from './repair/task.js';
 import { seed } from './seeded.js';
 import { stateDirectory } from './state-path.js';
+import { patrol, verifyAssessment } from './patrol.js';
 import type { Night, NightStore, Poll } from './night-state.js';
 import { failedWorkflow, monitorIncidents, qualityIncidents, revision, verify, type Hosted, type Quality } from './verification.js';
 
@@ -128,8 +129,11 @@ export async function pollWorkflow(store: NightStore, run: Night, poll: Poll, op
       } }));
     return toolStep(name, name, { arguments: {} });
   });
-  const { workflow } = defineWorkflow({ id: 'night-v1', name: 'Dawnproof night',
-    steps: [inputStep(), ...steps, outputStep('summary', { inputFrom: 'nodes.guardian.content' })] });
+  const providers = new ProviderRegistry();
+  const review = poll.patrol ? patrol(run, poll, providers, checkActive) : undefined;
+  const { workflow } = defineWorkflow({ id: review ? 'night-patrol-v2' : 'night-v1', name: 'Dawnproof night',
+    steps: [inputStep(), ...steps, ...review?.steps ?? [],
+      outputStep('summary', { inputFrom: review ? 'nodes.diagnostician.content' : 'nodes.guardian.content' })] });
   const input = `${id}:${poll.epoch}`;
   const fingerprint = workflowGraphFingerprint(workflow);
   if (!fingerprint) throw new Error('Unidentified workflow');
@@ -141,6 +145,9 @@ export async function pollWorkflow(store: NightStore, run: Night, poll: Poll, op
         !isDeepStrictEqual(cp.completedNodeIds, path.slice(0, end)) || !isDeepStrictEqual(cp.nextNodeIds, path.slice(end, end + 1))) {
       throw new Error('Invalid night recovery frontier');
     }
+    if (review && cp.completedNodeIds.includes('diagnostician') && !verifyAssessment(run, poll)) {
+      throw new Error('Missing patrol receipt');
+    }
     if (cp.phase === 'finished' && end === path.length) return;
     if (cp.phase !== 'after_superstep') throw new Error('Invalid night checkpoint');
     store.save(run, now(), 'omega.resume', cp.id);
@@ -149,17 +156,29 @@ export async function pollWorkflow(store: NightStore, run: Night, poll: Poll, op
   try {
     // A recovery generation may repeat unfinished GETs. Completed observations
     // and the separate repair claim survive independently of tool journaling.
-    const runtime = new OmegaRuntime({ tools, providers: new ProviderRegistry(), autoTracing: false });
-    const runner = new AgentWorkflowRunner({ runtime, agents: [], durability: 'sync',
+    const runtime = new OmegaRuntime({ tools, providers, autoTracing: false });
+    const runner = new AgentWorkflowRunner({ runtime, agents: review?.agents ?? [], durability: 'sync',
+      maxSupersteps: workflow.nodes.length, superstepBudget: 'cumulative',
       journal: { store: journal, runId: hash(`${input}:${run.events.length}`) },
       onCheckpoint(checkpoint, context) {
         if (checkpoint.phase === 'failed') return;
         if (!poll.checkpoint) store.save(run, now(), 'omega.workflow', context.workflowRunId);
+        const node = checkpoint.completedNodeIds.at(-1);
+        if (review && checkpoint.phase === 'after_superstep' && (node === 'watchtower' || node === 'diagnostician')) {
+          if (node === 'diagnostician') {
+            const nodes = checkpoint.state.nodes as Record<string, { content: string }>;
+            poll.assessment = JSON.parse(nodes.diagnostician!.content);
+            if (!verifyAssessment(run, poll)) throw new Error('Invalid assessment');
+          }
+          run.events.push({ at: now(), kind: `patrol.${node}`, ref: checkpoint.id });
+        }
         poll.checkpoint = checkpoint;
         store.save(run, now(), 'omega.checkpoint', checkpoint.id);
+        if (review && node === 'watchtower') options.progress?.('watchtower.committed');
       } });
     const result = cp ? await runner.resume(workflow, { input, signal }, { checkpoint: cp })
       : await runner.run(workflow, { input, signal });
-    if (result.status !== 'succeeded' || result.output !== 'guardian') throw new Error('Night workflow stopped');
+    const expected = review ? JSON.stringify(verifyAssessment(run, poll)) : 'guardian';
+    if (!expected || result.status !== 'succeeded' || result.output !== expected) throw new Error('Night workflow stopped');
   } finally { journal.close(); }
 }

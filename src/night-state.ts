@@ -67,6 +67,7 @@ export type RepairRecord = {
 export type Poll = {
   epoch: string; started: number; slot?: number; completed: number | null; head?: string | null;
   ci?: Hosted; sonar?: Quality; decision?: boolean; repair?: RepairRecord;
+  patrol?: 'injected' | 'public' | 'mixed'; assessment?: import('./patrol.js').Assessment;
   seedCheck?: Hosted; reservation?: { authorizationRef: string; deadlineMs: number; attempt: string };
   verification?: ReturnType<typeof verify>; checkpoint?: AgentWorkflowCheckpoint;
 };

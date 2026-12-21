@@ -145,8 +145,12 @@ export async function schedule(config: Window, options: Options = {}): Promise<N
       if (options.pause && observer) observer.pulse();
       continue;
     }
-    const poll = unfinished ?? { epoch: due.nextEpochId, started: at, completed: null,
-      ...(continuous ? { slot: run.nextAt } : {}) };
+    // Persist the graph selection before its first effect. An unfinished v1
+    // poll must resume its original graph even after an application upgrade.
+    const poll: Night['polls'][number] = unfinished ?? { epoch: due.nextEpochId, started: at, completed: null,
+      ...(continuous ? { slot: run.nextAt } : {}),
+      ...(continuous && config.mode === 'monitor' && !run.monitor && { patrol: run.inputs === 'mixed' ? 'mixed' :
+        inputs === 'public' ? 'public' : 'injected' }) };
     if (continuous && !unfinished) run.nextAt += config.intervalMs;
     if (!unfinished) run.polls.push(poll);
     store.save(run, at, unfinished ? 'poll.recovered' : 'poll.scheduled', poll.epoch);

@@ -12,6 +12,7 @@ import type { Morning } from '../src/reporter.js';
 import { stateDirectory } from '../src/state-path.js';
 import { observations, start, transport, window } from './night-fixtures.js';
 import { workspace } from './support.js';
+import { quietSources } from './nightfall-samples.js';
 
 const preflight = ['preflight-2026-12-18'];
 const minute = 60_000;
@@ -220,6 +221,66 @@ test('a partial export after a successful green poll regenerates all five files 
   assert.equal(saved.activity.verified, 0);
   assert.deepEqual(await continuous(args, { ...time, transport: async () => assert.fail() }), saved);
   await checkExports(time.namespace, args, saved);
+});
+
+test('read-only policy agents compare bound scans, distinguish gate failures and never authorize an edit', async t => {
+  const time = clock(workspace(t).namespace);
+  const base = quietSources();
+  let scans = 0;
+  const data = await continuous(preflight, { ...time, sources: { ...base,
+    async ci(head, send) { return { ...await base.ci(head, send), collectedAt: new Date(time.now()).toISOString() }; },
+    async sonar(head, send) {
+      const old = await base.sonar(head, send);
+      const collectedAt = new Date(time.now()).toISOString();
+      const scan = { ...old, collectedAt, analyzedAt: collectedAt, analysisId: `scan-${++scans}` };
+      if (scans === 1) return scan;
+      return { ...scan, status: 'failed', gate: 'ERROR', reason: 'gate_error',
+        conditions: [{ status: 'ERROR', metricKey: 'new_security_rating', comparator: 'GT', actualValue: '3', errorThreshold: '1' }],
+        issues: [{ key: 'repeat', rule: 'typescript:S123', severity: 'CRITICAL', type: 'VULNERABILITY', path: null }] };
+    } } });
+  const reviews = data.observations.map(o => o.assessment!);
+  assert.equal(reviews[0]?.action, 'continue_observing');
+  assert.equal(reviews[1]?.action, 'security_review');
+  assert.equal(reviews[1]?.selection.priorGate, 'OK');
+  assert.equal(reviews[1]?.selection.persistent, 0);
+  assert.equal(reviews[2]?.selection.persistent, 1);
+  assert.equal(data.activity.discovered, 1);
+  assert.equal(data.activity.duplicates, 4);
+  assert.equal(data.activity.attempts, 0);
+  assert.match(markdown(data), /What went wrong/);
+  assert.match(markdown(data), /new_security_rating/);
+  assert.match(markdown(data), /security review/);
+  await checkExports(time.namespace, preflight, data);
+});
+
+test('a committed Watchtower selection resumes into deterministic triage without replaying observations', async t => {
+  const time = clock(workspace(t).namespace);
+  const child = fork(new URL('./night-child.js', import.meta.url), [time.namespace, 'watchtower.committed', 'continuous'],
+    { env: {}, execArgv: [], timeout: 20_000 });
+  assert.deepEqual(await once(child, 'exit'), [null, 'SIGKILL']);
+  const before = renderSaved(preflight[0]!, time.namespace);
+  assert.equal(before.timeline.filter(e => e.kind === 'patrol.watchtower').length, 1);
+  assert.equal(before.observations[0]?.assessment, undefined);
+  const checkpoint = before.timeline.find(e => e.kind === 'patrol.watchtower')!.ref;
+  assert.ok(checkpoint);
+  console.log(JSON.stringify({ synthetic: true, run: before.run.id, stopped: 'SIGKILL', node: 'watchtower', checkpoint }));
+  const after = await continuous(preflight, time);
+  assert.equal(after.omega.resumes, 1);
+  assert.equal(after.run.id, before.run.id);
+  assert.equal(after.timeline.find(e => e.kind === 'omega.resume')?.ref, checkpoint);
+  assert.equal(after.activity.apiReservations, 12);
+  assert.equal(after.activity.diagnoses, 0);
+  assert.equal(after.config.used.modelRequests, 0);
+  for (const kind of ['patrol.watchtower', 'patrol.diagnostician']) {
+    const receipts = after.timeline.filter(e => e.kind === kind);
+    assert.equal(receipts.length, 6);
+    assert.ok(receipts.every(r => after.timeline.some(e => e.kind === 'omega.checkpoint' && e.ref === r.ref)));
+  }
+  assert.equal(after.observations[0]?.assessment?.action, 'refresh_missing_receipts');
+  assert.equal(after.observations[0]?.assessment?.selection.source, 'injected');
+  await checkExports(time.namespace, preflight, after);
+  console.log(JSON.stringify({ synthetic: true, run: after.run.id, resumedFrom: checkpoint, resumes: after.omega.resumes,
+    polls: after.activity.completed, reservations: after.activity.apiReservations, handover: after.handover.id }));
 });
 
 test('SIGKILL after hosted receipt: resume one Omega epoch, skip the occupied slot, regenerate five exports', async t => {
