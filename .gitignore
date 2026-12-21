@@ -179,3 +179,4 @@ node-v*-darwin-*.tar.gz
 /runs/stage-05-5/sonar-fixes.patch
 /runs/stage-05-5/publication-scope.txt
 /runs/stage-06-5/publication-scope.txt
+.neon

@@ -142,7 +142,16 @@ test("reject wrong roles, direct endpoints and connection overrides before OAuth
   environment(t, "mock");
   const valid = process.env.DATABASE_URL!;
   assert.equal(loginMode(), "github");
+  const cell = valid.replace(".us-east-1.", ".c-12.us-east-1.");
+  process.env.DATABASE_URL = cell;
+  assert.equal(loginMode(), "github");
   for (const url of [
+    cell.replace("dawnproof_app", "neondb_owner"),
+    cell.replace("-pooler", ""),
+    cell.replace(".c-12.", ".c-12.c-3."),
+    cell.replace(".c-12.", ".c-test."),
+    cell.replace(".c-12.", ".other."),
+    cell.replace(".tech/", ".tech.invalid/"),
     valid.replace("dawnproof_app", "neondb_owner"),
     valid.replace("-pooler", ""),
     valid.replace("neondb", "postgres"),

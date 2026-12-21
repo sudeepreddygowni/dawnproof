@@ -109,7 +109,7 @@ function runtimeOptions() {
       ? url.pathname !== '/postgres'
       : url.pathname !== '/neondb' ||
         (url.port && url.port !== '5432') ||
-        !/^ep-[a-z0-9-]+-pooler\.[a-z0-9-]+\.aws\.neon\.tech$/.test(url.hostname))
+        !/^ep-[a-z0-9-]+-pooler\.(?:c-[0-9]+\.)?[a-z0-9-]+\.aws\.neon\.tech$/.test(url.hostname))
   )
     return null;
   for (const [key, value] of url.searchParams) {
