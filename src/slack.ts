@@ -67,15 +67,17 @@ export function slackPayload(data: Morning) {
     a.interrupted && `${count(a.interrupted)} unfinished polls`, data.timing.interruptions.length && `${data.timing.interruptions.length} continuity gaps`,
     a.decisions && `${count(a.decisions)} open decisions`].filter(Boolean);
   const id = publicId(run.id) ? run.id : 'withheld';
-  const finished = run.finished && Number.isFinite(Date.parse(run.finished)) ? new Date(run.finished).toISOString() : 'unknown';
+  const instant = (at: string | null) => at && Number.isFinite(Date.parse(at)) ? new Date(at).toISOString() : 'unknown';
+  const target = data.repository === repository && h.branch === 'main' ? `${repository} · main` : 'target withheld';
+  const routes = data.observations.filter(o => o.assessment).length;
   const ref = /^[a-f0-9]{64}$/.test(h.id) ? h.id.slice(0, 16) : 'unknown';
   const sections = [
-    `Dawnproof · Daybreak · ${status}\n${id} · Report ${ref} · Finished ${finished}\n${provenance}. Unattended operation not attested.`,
+    `Dawnproof · Daybreak · ${status}\n${id} · Report ${ref} · ${target}\nRead-only monitor · ${instant(run.started)} → ${instant(run.finished)} · elapsed ${count(run.elapsedMs)} ms\n${provenance}. Unattended operation not attested.`,
     `Last poll: ${health}. CI: ${ci}. SonarQube: ${sonar}. Not a current-head guarantee.\nCoverage: ${percent} · Open issues: ${count(quality?.openIssues)} · Vulnerabilities: ${count(quality?.metrics.vulnerabilities)}`,
     `Scorecard · Polls ${count(a.completed)}/${count(a.scheduled)} completed · ${data.revisionChanges.length} head changes\nAPI: ${count(a.apiReservations)} reserved, ${count(h.metrics.transportAttemptsConfirmed)} confirmed attempts.\nWatchtower: ${count(a.discovered)} new, ${count(a.carriedUnresolved)} carried, ${count(a.duplicates)} duplicates suppressed, ${count(a.resolved)} resolved.`,
     `What went wrong: ${problems.join('; ') || 'no failures recorded'}.`,
     `Morning priorities · ${data.queue.length} open\n${priorities(data)}`,
-    `Diagnostician: ${count(a.diagnoses)} diagnoses. Tirion: ${count(a.genuineAttempts)} live starts, ${count(a.simulatedAttempts)} simulated.\nVerifier: ${count(a.generated)} candidates, ${count(h.metrics.localPasses)} local passes, ${count(a.rejected)} rejected. No publication or hosted candidate verification.`,
+    `Diagnostician: policy routes ${routes}, model diagnoses ${count(a.diagnoses)}. Tirion: ${count(a.genuineAttempts)} live starts, ${count(a.simulatedAttempts)} simulated.\nVerifier: ${count(a.generated)} candidates, ${count(h.metrics.localPasses)} local passes, ${count(a.rejected)} rejected. No publication or hosted candidate verification.`,
     `Omega: ${omega.workflows.length} workflows, ${count(omega.checkpoints)} checkpoints, ${count(omega.resumes)} resumes, ${count(h.metrics.completedRecoveredPolls)} recovered polls completed.\nReporter: local morning-report.json → /observations, /queue, /timeline.`,
   ];
   const links = observed ? evidenceLinks(data) : [];

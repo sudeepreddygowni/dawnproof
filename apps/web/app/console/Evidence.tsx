@@ -421,6 +421,7 @@ export function Reports({ data, selected }: { data: Snapshot; selected?: string 
           rows={[
             ['Run', run.id],
             ['Runner ID', shift.runner],
+            ['Slack delivery', 'Not enabled for connected shifts'],
             ['Workflow', shift.target.workflowId],
             ['Poll interval', `${shift.limits.intervalMs / 60000} min`],
             ['API requests reserved', `${activity.apiReservations} / ${shift.limits.apiRequests}`],

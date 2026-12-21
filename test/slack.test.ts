@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { chmodSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
-import { exportNight, monitoringWindow } from '../src/continuous.js';
+import { continuousBriefing, exportNight, monitoringWindow } from '../src/continuous.js';
 import { hash } from '../src/fixture.js';
 import { report } from '../src/reporter.js';
 import { schedule } from '../src/scheduler.js';
@@ -37,6 +37,28 @@ test.beforeEach(() => {
   delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
 });
 
+test('continuous CLI finalizes before notifying, keeps a failed delivery separate and replays without posting', async t => {
+  const { namespace } = workspace(t);
+  const dir = join(stateDirectory(namespace), 'report-daybreak-test');
+  const args = ['daybreak-test', window.start, '2026-12-20T23:05:00+05:30', '5'];
+  let wall = start;
+  const run = () => continuousBriefing(args, { namespace, sources: observations(), transport,
+    now: () => wall, monotonic: () => wall - start, async pause(ms) { wall += ms; } });
+  Object.assign(process.env, approved());
+  const post = t.mock.method(globalThis, 'fetch', async () => {
+    assert.equal(readdirSync(dir).length, 5);
+    return new Response('bad', { status: 403 });
+  });
+  const summary = await run();
+  assert.equal(summary.slack, 'rejected');
+  assert.equal(summary.run.status, 'review_required');
+  assert.equal(summary.run.stoppedBy, 'window');
+  assert.equal(summary.activity.completed, 1);
+  assert.deepEqual(await run(), summary);
+  assert.equal(post.mock.callCount(), 1);
+  assert.doesNotMatch(JSON.stringify(summary), /hooks\.slack|XXXX/);
+});
+
 test('Daybreak is deterministic, accessible, bounded and projects facts instead of prose or untrusted links', async t => {
   const { data } = await fixture(t);
   const payload = slackPayload(data);
@@ -45,6 +67,8 @@ test('Daybreak is deterministic, accessible, bounded and projects facts instead 
   assert.match(payload.text, /Synthetic, mixed or unconfirmed/);
   assert.match(payload.text, /CI: unconfirmed. SonarQube: unconfirmed/);
   assert.match(payload.text, /Coverage: unknown/);
+  assert.match(payload.text, /Read-only monitor .*elapsed 300000 ms/);
+  assert.match(payload.text, /policy routes 1, model diagnoses 0/);
   assert.doesNotMatch(payload.text, /https:/);
   for (const word of ['Scorecard', 'Watchtower', 'Diagnostician', 'Tirion', 'Verifier', 'Reporter', 'Omega',
     'What went wrong', 'Morning priorities', '/incidents/']) assert.ok(payload.text.includes(word));

@@ -117,6 +117,41 @@ test('mutable commits preserve pins, private mode violations, truncation and rep
   blocked('night', candidate);
 });
 
+test('cold copies retain empty, interrupted and complete Slack claims without allowing gaps or extra files', t => {
+  const { source, backup, candidate, check, blocked } = setup(t);
+  const roots = [source, backup, candidate];
+  const dirs = roots.map(root => join(root, 'night/report-daybreak'));
+  const claims = dirs.map(dir => `${dir}.slack`);
+  for (const dir of dirs) {
+    mkdirSync(dir, { mode: 0o700 });
+    for (const file of ['dashboard.json', 'morning-report.json', 'morning-report.md', 'operations.jsonl', 'timeline.json']) {
+      writeFileSync(join(dir, file), 'synthetic', { mode: 0o600 });
+    }
+  }
+  mkdirSync(claims[0]!, { mode: 0o700 });
+  blocked('verify');
+  for (const dir of claims.slice(1)) mkdirSync(dir, { mode: 0o700 });
+  check('verify');
+  const add = (name: string) => {
+    for (const dir of claims) writeFileSync(join(dir, name), '{', { mode: 0o600 });
+  };
+  add('attempt.json');
+  blocked('verify');
+  add('reservation.json');
+  check('verify');
+  add('result.json');
+  check('verify');
+  const result = join(claims[2]!, 'result.json');
+  writeFileSync(result, '}');
+  blocked('verify');
+  writeFileSync(result, '{');
+  chmodSync(result, 0o644);
+  blocked('verify');
+  chmodSync(result, 0o600);
+  add('unrecognized.json');
+  blocked('verify');
+});
+
 function beforeRepairTools(t: TestContext) {
   const roots = setup(t);
   for (const root of [roots.source, roots.backup, roots.candidate]) {

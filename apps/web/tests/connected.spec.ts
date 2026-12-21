@@ -177,6 +177,7 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
     await page.getByRole('link', { name: 'Morning Reports' }).click();
     await expect(page.getByRole('heading', { name: 'Test patrol' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Morning handover' })).toBeVisible();
+    await expect(page.getByText('Not enabled for connected shifts', { exact: true })).toBeVisible();
     await page.getByText('Agent activity', { exact: true }).click();
     await expect(page.getByText(brief.agents[0].summary)).toBeVisible();
     await page.getByText('Evidence and limitations', { exact: true }).click();

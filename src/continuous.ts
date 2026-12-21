@@ -9,6 +9,7 @@ import { mainSources } from './night-sources.js';
 import { schedule, type Options } from './scheduler.js';
 import { report, validateReport, type Morning } from './reporter.js';
 import { markdown } from './markdown.js';
+import { deliverSlack } from './slack.js';
 
 const minute = 60_000;
 const ist = (ms: number) => new Date(ms + 330 * minute).toISOString().replace('Z', '+05:30');
@@ -89,4 +90,15 @@ export async function continuous(args: string[], options: Options = {}) {
   const data = report(run);
   exportNight(data, namespace);
   return data;
+}
+
+// Only the continuous CLI opts into notification. Connected runners, saved
+// report views and ordinary exports must never post a message on their own.
+export async function continuousBriefing(args: string[], options: Options = {}) {
+  const data = await continuous(args, options);
+  const name = `report-${data.run.id}`;
+  const directory = join(stateDirectory(options.namespace ?? 'night'), name);
+  const slack = await deliverSlack(data, directory);
+  return { run: data.run, activity: data.activity, slack: slack.state,
+    directory: `${process.env.DAWNPROOF_STATE_ROOT ? '<private-root>' : '.omega/dawnproof'}/night/${name}` };
 }

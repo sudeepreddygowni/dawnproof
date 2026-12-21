@@ -190,6 +190,19 @@ function digest(path: string) {
   return `${size}:${hash.digest('hex')}`;
 }
 
+// An empty or torn claim still prevents a second send. Preserve its exact
+// bytes, not a parsed interpretation, in both independently verified copies.
+function slackManifest(dir: string, name: string, names: string[]) {
+  if (!names.includes(name.slice(0, -'.slack'.length))) throw new Error('Orphan Slack claim');
+  const path = join(dir, name);
+  directory(path);
+  const receipts = readdirSync(path);
+  const order = ['reservation.json', 'attempt.json', 'result.json'];
+  const prefix = order.slice(0, receipts.length);
+  if (receipts.length > order.length || prefix.some(file => !receipts.includes(file))) throw new Error('Unsafe Slack claim');
+  return [`night/${name}/`, ...prefix.map(file => `night/${name}/${file}:${digest(join(path, file))}`)];
+}
+
 function manifest(root: string, copy: boolean, staged: readonly Addition[] = []) {
   const entries: string[] = [];
   if (copy && readdirSync(root).some(n => !Object.hasOwn(ledgers, n))) throw new Error('Unexpected state root entry');
@@ -201,7 +214,9 @@ function manifest(root: string, copy: boolean, staged: readonly Addition[] = [])
     const additions = ns === 'repair' ? staged : [];
     for (const name of names) {
       const path = join(dir, name);
-      if (ns === 'night' && /^report-[a-z][a-z0-9-]{0,47}$/.test(name)) {
+      if (ns === 'night' && /^report-[a-z][a-z0-9-]{0,47}\.slack$/.test(name)) {
+        entries.push(...slackManifest(dir, name, names));
+      } else if (ns === 'night' && /^report-[a-z][a-z0-9-]{0,47}$/.test(name)) {
         directory(path);
         const reports = ['dashboard.json', 'morning-report.json', 'morning-report.md', 'operations.jsonl', 'timeline.json'];
         if (JSON.stringify(readdirSync(path).sort()) !== JSON.stringify(reports)) throw new Error('Incomplete report');
