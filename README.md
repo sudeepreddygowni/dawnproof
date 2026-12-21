@@ -1,6 +1,45 @@
-# dawnproof
+# Dawnproof — Autonomous Engineering, Verified by Morning
 
-**Autonomous engineering. Verified by morning.**
+**Team Nullshift · [MIT](LICENSE) · [Public demo](https://dawnproof.vercel.app) · [SonarQube Cloud](https://sonarcloud.io/summary/overall?id=sudeepreddygowni_dawnproof&branch=main)**
+
+A failing job, a red quality gate and yesterday’s unresolved issue can look like three new problems. Dawnproof checks which commit each observation describes, carries forward decisions without repeating work, and tells the next engineer what to inspect first. It distinguishes a failed check from missing evidence, and a local patch from a verified fix.
+
+**What you can reproduce:** a native Omega workflow, a real process kill and resume on synthetic input, deterministic report generation, and a local connected dashboard. **Not yet demonstrated:** an unattended six-hour shift, a genuine autonomous Tirion repair, a Slack post, or a complete production sign-in. There is no qualifying run log or final video yet. See [Daybreak acceptance](runs/operation-daybreak/acceptance.md) and [recording plan](runs/operation-daybreak/submission-preparation.md).
+
+## Try the recovery test first
+
+Use a fresh local, non-synced checkout with Node 26 and npm 11.20.0, outside any live runner. These tests use disposable state, not application credentials.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+node --test --test-name-pattern='committed Watchtower' dist/test/continuous.test.js
+node --test dist/test/slack.test.js
+node test/agent-quality.mjs
+npm test --offline
+```
+
+Compare `checkpoint` and `resumedFrom` in the first test. The child actually dies after committing Watchtower’s decision. The same shift resumes at triage. The providers and clock are simulated; the SQLite writes, Omega resume and export checks are real. [Before and after IDs from a separate drill](runs/operation-first-light/recovery-demonstration.md).
+
+## Five responsibilities, not five model calls
+
+| Role | Work and limits |
+| --- | --- |
+| Watchtower | Binds GitHub Actions and SonarQube receipts to a revision, deduplicates observations and compares complete scans. |
+| Diagnostician | Routes evidence to security review, investigation or a request for fresh data. A failed gate is not automatically the cause of a CI failure. Separate, explicitly authorized Groq diagnosis can evaluate bounded evidence. |
+| Tirion Repair Worker | Accepts a narrow revision-bound task only after admission. Omega supervises the CLI; the worker cannot approve, verify or publish its own patch. Live admission is blocked. |
+| Verifier | Checks scope and unchanged original tests on reconstructed candidates. A main-branch pass cannot certify a different revision. |
+| Reporter | Rebuilds the Morning Report from durable records, including missing evidence, interruptions, unresolved actions and what went wrong. |
+
+### Execution and delivery
+
+The [Omega graph](runs/operation-daybreak/omega-integration.md) uses native workflows, tool journals, agent steps and synchronous checkpoints. A persistent Node process sleeps between due slots. New local continuous polls use two deterministic policy agents, **not LLM inference**. Connected shifts use a separate monitoring graph. Repair is not part of either monitor. A recorded ambiguous writer is quarantined, not relaunched.
+
+The [shift runbook](runs/operation-daybreak/overnight-readiness.md) documents budgets and the blocked launch. Do not run persistent commands against a synced or unreconciled ledger. The CLI writes private Markdown, JSON, dashboard, timeline and heartbeat files. [Optional Slack delivery](runs/operation-daybreak/slack-integration.md) requires run-specific consent and a pinned destination; it posts only after validation, and never retries an ambiguous send. No secrets belong in the browser, source or chat.
+
+**AI disclosure:** Tirion was the primary development tool, including isolated subagent work. The Daybreak coding session used an OpenAI model through Tirion. The separate Groq integration uses `openai/gpt-oss-20b` for diagnosis; offline tests do not call it. No simulated worker is represented as a live Tirion repair.
+
+## Explore the dashboard
 
 Inspect recorded CI failures, quality findings, Omega checkpoints and the human handover in the [Daybreak web app](apps/web/README.md). The demo is read-only. Its latest bundled observation is a **30-minute preflight**, not an unattended night. Live repair is blocked. [Daybreak II: screenshots, motion and engineering QA](runs/stage-06-5/README.md) · [Security and architecture](docs/daybreak.md) · [Contribution guide](CONTRIBUTING.md).
 
@@ -30,7 +69,7 @@ The [simulated candidate](runs/stage-06-5/history.json) is a separate offline ru
 [repair engine and evidence](runs/stage-04/README.md) reproduce it locally.
 `npm run --silent repair -- fixture` after building exercises the full graph with a
 **stand-in**, not Tirion inference. Live repair is blocked on isolation. No repair
-publication, Sonar scan, unattended schedule or Vortex configuration is enabled.
+publication, unattended schedule or Vortex configuration is enabled. The [public main analysis](runs/operation-daybreak/sonarqube-baseline.md) is separate from candidate verification.
 See [Stage 4.2 native results](runs/stage-04-2/native-follow-up.md) for the
 project-local Node runtime, unsuccessful isolation checks and offline preview.
 
@@ -43,10 +82,9 @@ when duplicate work was suppressed. Historical Stage 5 artifacts remain v1.
 
 ## Stage 5 commands
 
-Use a working Node 26 installation. On this Mac, from the repository root:
+Historical persistent commands, **not for a blocked or synced checkout**. On a cleared local installation with Node 26 and npm on PATH, from the repository root:
 
 ```bash
-export PATH="$PWD/.omega/dawnproof/toolchain/node-v26.13.1-darwin-arm64/bin:$PATH"
 npm run build --offline --cache .npm
 node dist/src/night.js dry-run local-check
 node dist/src/night.js report local-check markdown
