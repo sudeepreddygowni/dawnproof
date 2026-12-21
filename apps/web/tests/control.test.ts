@@ -1,6 +1,6 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -51,6 +51,10 @@ const request = (cookie = '', data?: unknown, headers = {}) =>
   });
 const get = async (cookie: string): Promise<Snapshot> => (await GET(request(cookie))).json();
 const send = (cookie: string, data: unknown) => POST(request(cookie, data));
+const archive = (cookie: string, shift: string, format = 'json') =>
+  download(new Request(`${origin}/api/report/${shift}?format=${format}`, { headers: { cookie } }), {
+    params: Promise.resolve({ shift }),
+  });
 const agent = (credential: string, data: unknown) =>
   runner(request('', data, { authorization: `Bearer ${credential}` }));
 const pair = (code: string) => agent('', { action: 'pair', synthetic: true, code });
@@ -296,8 +300,12 @@ test('lost finish response: exact retries survive reopening, without rewriting i
     results.map((r) => r.status),
     [200, 200],
   );
-  const { incidents } = await get(alice);
+  const { incidents, shifts } = await get(alice);
   assert.equal(incidents.length, 2);
+  assert.equal(shifts[0].report!.handover, undefined);
+  const legacy = await archive(alice, id);
+  assert.equal(legacy.status, 200);
+  assert.equal((await legacy.json()).report.handover, undefined);
   assert.equal(
     (await send(alice, { action: 'acknowledge', incident: incidents[0].id })).status,
     200,
@@ -314,6 +322,353 @@ test('lost finish response: exact retries survive reopening, without rewriting i
   );
   const [row] = await transaction((db) => db('SELECT * FROM delivery_receipts'));
   assert.ok(!JSON.stringify(row).includes(lease));
+});
+
+// Synthetic monitor wire sample (not a hosted observation). Keep it independent of
+// the adapter so wire template drift fails closed. Browser QA uses the real engine.
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+function nightfall(id: string, start: number, end: number) {
+  const at = new Date(start).toISOString();
+  const head = 'a'.repeat(40);
+  const reference = 'workflow:123:run:901:attempt:1';
+  const incident = sha256(`42:${reference}:${head}`);
+  const action =
+    'Inspect the failed job and attempt at this revision. Rule out infrastructure, permissions and flaky tests before isolated reproduction. No repair authorized.';
+  const blocker = 'No attested live grant. Live repair and publication disabled.';
+  const used = { repairs: 0, modelRequests: 0, diagnoses: 0, incidents: 1, apiRequests: 1 };
+  const row = { action, incident, priority: 1 };
+  const epoch = `${id}-poll`;
+  const report = {
+    schema: 'dawnproof.morning.v2',
+    repository: target.repository,
+    revisionChanges: [],
+    candidates: [] as string[],
+    heartbeats: [],
+    run: {
+      id,
+      started: at,
+      finished: at,
+      elapsedMs: 0,
+      continuousMonitoring: false,
+      mode: 'monitor',
+      status: 'review_required',
+      stoppedBy: 'once',
+      provenance: 'synthetic_monitoring',
+    },
+    timing: {
+      targetMs: end - start,
+      samples: 0,
+      observedActiveMs: null,
+      longestSegmentMs: null,
+      interruptions: [],
+    },
+    config: {
+      zone: 'UTC',
+      start: at,
+      end: new Date(end).toISOString(),
+      intervalMs: 60000,
+      concurrency: 1,
+      nextEligible: null,
+      limits: { ...used, incidents: limits.incidents, apiRequests: limits.apiRequests },
+      used,
+    },
+    activity: {
+      scheduled: 1,
+      completed: 1,
+      failed: 0,
+      missed: 0,
+      interrupted: 0,
+      apiReservations: 1,
+      apiFailures: 0,
+      networkFailures: 0,
+      discovered: 1,
+      carriedUnresolved: 0,
+      repeatedObservations: 0,
+      resolved: 0,
+      noLongerObserved: 0,
+      duplicates: 0,
+      diagnoses: 0,
+      repairReservations: 0,
+      attempts: 0,
+      simulatedAttempts: 0,
+      genuineAttempts: 0,
+      generated: 0,
+      verified: 0,
+      rejected: 0,
+      decisions: 1,
+    },
+    omega: { workflows: [], checkpoints: 0, resumes: 0, recovered: 0, budgetEvents: 0 },
+    tirion: {
+      enabled: false,
+      outcome: 'not_launched',
+      runtimeAttempts: 0,
+      blocker,
+      session: null,
+      model: null,
+      provider: null,
+      started: null,
+      ended: null,
+      exit: null,
+      durationMs: null,
+      modelSteps: null,
+      modelRequests: null,
+      inputTokens: null,
+      outputTokens: null,
+      cost: null,
+    },
+    incidents: [
+      {
+        id: incident,
+        source: 'github',
+        originalRevision: head,
+        discovered: at,
+        prior: false,
+        repeated: 0,
+        noLongerObserved: false,
+        priority: 1,
+        lastSeenRevision: head,
+        lastSeenAt: at,
+        resolution: null,
+        title: 'Monitored workflow failed',
+        reference,
+        severity: null,
+        location: null,
+        decision: 'human_review',
+        diagnosis: null,
+        epoch,
+        final: 'review',
+        action,
+      },
+    ],
+    queue: [row],
+    observations: [
+      {
+        epoch,
+        started: at,
+        completed: at,
+        head,
+        binding: { ci: 'failed', sonar: 'passed' },
+        candidate: null,
+        seedCheck: null,
+        verification: { state: 'not_started', phases: ['not_started'], evaluated: at },
+        ci: {
+          run: 901,
+          workflow: 123,
+          attempt: 1,
+          sha: head,
+          collected: at,
+          status: 'failed',
+          reason: 'workflow_failed',
+        },
+        sonar: {
+          project: target.project,
+          branch: target.branch,
+          analysis: 'Synthetic_A-1',
+          analyzed: at,
+          revision: head,
+          collected: at,
+          gate: 'OK',
+          status: 'passed',
+          reason: 'gate_ok',
+          metrics: { ncloc: 42 },
+        },
+      },
+    ],
+    timeline: ['poll.scheduled', 'api.reserved', 'api.response', 'poll.completed', 'run.once'].map(
+      (kind, i) => ({ kind, at, ref: kind.startsWith('poll.') ? epoch : null, sequence: i + 1 }),
+    ),
+    rawLog: 'DO_NOT_EXPORT',
+  };
+  const handover = {
+    schema: 'dawnproof.handover.v2',
+    branch: target.branch,
+    evidence: 'synthetic or injected inputs',
+    snapshotAt: at,
+    generatedAt: at,
+    health: 'failure observed',
+    claims: [
+      {
+        key: 'health',
+        text: 'Last poll: failure observed. CI: failed. SonarQube: passed. This is not a current-head guarantee.',
+        refs: ['/observations/0'],
+      },
+      {
+        key: 'changes',
+        text: '0 observed head changes; 1 new incident, 0 carried, 1 open decision.',
+        refs: ['/revisionChanges', '/incidents', '/queue'],
+      },
+      {
+        key: 'repair',
+        text: 'Candidates: 0. Local passes: 0 simulated, 0 live. Hosted passes: 0.',
+        refs: ['/candidates', '/observations', '/tirion'],
+      },
+      {
+        key: 'coverage',
+        text: 'Polls completed: 1/1. Collection failures: 0. Missed slots: 0. Unfinished: 0.',
+        refs: ['/observations', '/timeline', '/timing', '/run'],
+      },
+      {
+        key: 'first',
+        text: action,
+        refs: ['/queue', '/tirion', '/observations', '/timing', '/run'],
+      },
+    ],
+    agents: [
+      {
+        agent: 'Watchtower',
+        summary:
+          'Scheduled intake: 1 discovery; 0 duplicate observations suppressed. No log investigation implied.',
+        refs: ['/incidents', '/timeline'],
+      },
+      {
+        agent: 'Diagnostician',
+        summary:
+          '0 new diagnoses. Scheduled monitoring does not run model investigations; historical labels are not root causes.',
+        refs: ['/config/used', '/incidents'],
+      },
+      {
+        agent: 'Tirion',
+        summary: 'Worker receipts: 0 live-mode, 0 stand-in. Tirion status: not launched.',
+        refs: ['/tirion', '/observations'],
+      },
+      {
+        agent: 'Verifier',
+        summary: 'Local passes: 0. Rejections: 0. No hosted candidate claim.',
+        refs: ['/candidates', '/incidents'],
+      },
+      {
+        agent: 'Reporter',
+        summary: '1 poll record and 5 events. Deterministic projection; no narrative inference.',
+        refs: ['/observations', '/timeline'],
+      },
+    ],
+    actions: [
+      {
+        ...row,
+        reason: 'Monitored workflow failed · review',
+        decision: 'Assign investigation or document disposition',
+        dependency: reference,
+        evidence: '/incidents/0',
+      },
+    ],
+    portfolio: {
+      remotelyVerified: [],
+      localOnly: [],
+      simulatedLocal: [],
+      failed: [],
+      rejected: [],
+      withheld: [incident],
+      quarantined: [],
+    },
+    metrics: {
+      plannedSlots: 10,
+      repositoriesObserved: 1,
+      uniqueIncidents: 1,
+      responses: 1,
+      transportAttemptsConfirmed: 1,
+      unconfirmedReservations: 0,
+      actualNetworkRequests: null,
+      modelReservations: 0,
+      workerRequests: null,
+      localPasses: 0,
+      remotePasses: 0,
+      completedRecoveredPolls: 0,
+    },
+    limitations: [
+      blocker,
+      'No candidate publication, remote verification or automatic merge in this workflow.',
+      'Containment and credential isolation are not established by this report.',
+    ],
+  };
+  return { report, handover };
+}
+
+test('Nightfall monitor: source integrity, receipt consistency, archive pointers, replay and tenant isolation', async (t) => {
+  const { alice, bob, action, ping } = await online(t);
+  const { id } = await (await send(alice, action)).json();
+  const { command } = await (await ping(pulse)).json();
+  const lease = command.lease;
+  assert.equal((await ping({ action: 'ack', id, lease })).status, 200);
+  const sample = nightfall(id, command.start, command.end);
+  const delivery = ({ report, handover }: typeof sample) => ({
+    action: 'finish',
+    id,
+    lease,
+    report: {
+      ...report,
+      handover: { ...handover, id: sha256(JSON.stringify([report, handover])) },
+    },
+  });
+  const valid = delivery(sample);
+  const badDigest = structuredClone(valid);
+  badDigest.report.handover.id = '0'.repeat(64);
+  assert.equal((await ping(badDigest)).status, 422);
+  const changes: ((s: typeof sample) => void)[] = [
+    ({ handover: h }) => (h.branch = 'other'),
+    ({ handover: h }) => (h.evidence = 'public observations · no unattended attestation'),
+    ({ handover: h }) => (h.health = 'observed checks passed'),
+    ({ handover: h }) => (h.actions[0].evidence = '/incidents/1'),
+    ({ handover: h }) => (h.actions[0].incident = 'a'.repeat(64)),
+    ({ handover: h }) => (h.agents[0].refs[0] = 'https://example.invalid/private'),
+    ({ handover: h }) => (h.claims[0].text = 'Verified and remotely published'),
+    ({ handover: h }) => h.limitations.push('[link](javascript:bad)'),
+    ({ handover: h }) => (h.metrics.remotePasses = 1),
+    ({ handover: h }) => Object.assign(h.metrics, { actualNetworkRequests: 1 }),
+    ({ report: r }) => (r.observations[0].ci.attempt = 0),
+    ({ report: r }) => (r.observations[0].ci.workflow = 321),
+    ({ report: r }) => (r.observations[0].ci.collected = '2000-01-01T00:00:00.000Z'),
+    ({ report: r }) => (r.observations[0].sonar.project = 'another'),
+    ({ report: r }) => (r.observations[0].binding.ci = 'passed'),
+    ({ report: r }) => r.observations[0].verification.phases.push('verified'),
+    ({ report: r }) => (r.run.status = 'completed'),
+    ({ report: r }) => (r.activity.genuineAttempts = 1),
+    ({ report: r }) => r.candidates.push('not-allowed'),
+    ({ report: r }) => (r.incidents[0].reference = 'workflow:456:run:901:attempt:1'),
+  ];
+  for (const mutate of changes) {
+    const changed = structuredClone(sample);
+    mutate(changed);
+    assert.equal((await ping(delivery(changed))).status, 422, String(mutate));
+  }
+  assert.equal((await get(alice)).shifts[0].report, null);
+  assert.equal((await ping(valid)).status, 200);
+  assert.equal((await ping(valid)).status, 200);
+  assert.equal((await ping(badDigest)).status, 409);
+  const summary = (await get(alice)).shifts[0].report!;
+  const h = summary.handover!;
+  assert.equal(h.id, valid.report.handover.id);
+  assert.equal(h.metrics.actualNetworkRequests, null);
+  assert.deepEqual(summary.observations[0].binding, sample.report.observations[0].binding);
+  const response = await archive(alice, id);
+  assert.equal(response.status, 200);
+  const json = await response.json();
+  assert.deepEqual(json.report.handover, h);
+  assert.doesNotMatch(JSON.stringify(json), /DO_NOT_EXPORT/);
+  function resolve(pointer: string) {
+    let value = json;
+    for (const key of pointer.split('/').slice(1)) value = value[key];
+    return value;
+  }
+  for (const claim of [...h.claims, ...h.agents])
+    for (const ref of claim.refs) assert.notEqual(resolve(ref), undefined, ref);
+  for (const row of h.actions) {
+    assert.equal(resolve(row.evidence).sourceId, row.incident);
+    assert.equal(resolve(row.evidence).reference, row.dependency);
+  }
+  const md = await (await archive(alice, id, 'markdown')).text();
+  for (const text of [
+    h.id,
+    h.evidence,
+    h.agents[0].summary,
+    h.actions[0].incident,
+    h.actions[0].evidence,
+    h.claims[0].refs[0],
+    'Synthetic_A-1',
+  ])
+    assert.ok(md.includes(text), text);
+  assert.doesNotMatch(md, /DO_NOT_EXPORT/);
+  for (const format of ['json', 'markdown'])
+    assert.equal((await archive(bob, id, format)).status, 404);
 });
 
 test('a pairing-only heartbeat never claims work, and a scheduled claim waits for its start', async (t) => {

@@ -26,7 +26,13 @@ const ref = z
   .string()
   .regex(/^[\w.:-]{1,128}$/)
   .pipe(text);
-const counters = z.object({ apiRequests: n, repairs: n, modelRequests: n, diagnoses: n, incidents: n });
+const counters = z.object({
+  apiRequests: n,
+  repairs: n,
+  modelRequests: n,
+  diagnoses: n,
+  incidents: n,
+});
 const status = z.enum(['passed', 'failed', 'stale', 'pending', 'unavailable']);
 const metric = z.number().nonnegative().nullish();
 const candidate = z.object({
@@ -83,7 +89,7 @@ function observationFor(project: string, branch: string) {
         branch: z.literal(branch),
         analysis: z
           .string()
-          .regex(/^[\w-]{1,128}$/)
+          .regex(/^(?!sq[aup]_)[\w-]{1,128}$/i)
           .pipe(text)
           .nullable(),
         analyzed: when.nullable(),
@@ -107,9 +113,18 @@ function observationFor(project: string, branch: string) {
       })
       .nullable(),
     candidate: candidate.nullable(),
-    verification: z.object({ state: phase, phases: z.array(phase).max(30), evaluated: when.nullable() }),
+    verification: z.object({
+      state: phase,
+      phases: z.array(phase).max(30),
+      evaluated: when.nullable(),
+    }),
   });
 }
+// A Sonar finding appends a digest to an analysis ID (itself up to 128 characters).
+const findingReference = z
+  .string()
+  .regex(/^analysis:(?!sq[aup]_)[\w-]{1,128}:issue:[a-f0-9]{64}$/i)
+  .refine((s) => text.safeParse(s.split(':')[1]).success);
 const incident = z.object({
   id: digest,
   source: z.enum(['github', 'sonar']),
@@ -121,7 +136,7 @@ const incident = z.object({
   priority: n,
   lastSeenRevision: sha.nullable(),
   title: z.union([text, z.literal('Seeded currency assertion (fixture)')]),
-  reference: ref.nullable(),
+  reference: ref.or(findingReference).nullable(),
   severity: ref.nullish(),
   impact: ref.nullish(),
   location: z
@@ -131,7 +146,15 @@ const incident = z.object({
   decision: z.enum(['diagnosis', 'human_review', 'unsupported', 'stale', 'fixture_only']),
   diagnosis: text.nullable(),
   epoch: ref.nullable(),
-  final: z.enum(['blocked', 'review', 'stale', 'local_passed', 'rejected', 'quarantined', 'resolved']),
+  final: z.enum([
+    'blocked',
+    'review',
+    'stale',
+    'local_passed',
+    'rejected',
+    'quarantined',
+    'resolved',
+  ]),
   action: text,
 });
 export function morningFor(

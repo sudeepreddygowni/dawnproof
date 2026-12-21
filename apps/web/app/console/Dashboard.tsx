@@ -12,6 +12,7 @@ export function Dashboard({ data }: { data: Snapshot }) {
   const [last] = reportedShifts(data);
   const notice = capacityNotice(data);
   const collection = last?.report?.observations.at(-1);
+  const handover = last?.report?.handover;
   const eligible = data.repositories.some((r) =>
     data.access.some((a) => a.repositoryId === r.repositoryId && a.repository === r.repository),
   );
@@ -117,13 +118,22 @@ export function Dashboard({ data }: { data: Snapshot }) {
                   {last.target.repository} · {last.target.branch} · {when(last.report.run.finished)}
                 </p>
               </div>
+              {handover && (
+                <div>
+                  <p className="sub">{handover.evidence}</p>
+                  <p>
+                    <strong>{handover.health}</strong> ·{' '}
+                    {handover.claims.find((c) => c.key === 'first')?.text}
+                  </p>
+                </div>
+              )}
               <p className="sub">Last reported poll · {when(collection?.completed ?? null)}</p>
               <p className="sub">Last observed revision · {collection?.head ?? 'Unavailable'}</p>
               <div className="row">
-                GitHub Actions <Tag value={collection?.ci?.status} />
+                GitHub Actions <Tag value={collection?.binding?.ci ?? collection?.ci?.status} />
               </div>
               <div className="row">
-                SonarQube <Tag value={collection?.sonar?.status} />
+                SonarQube <Tag value={collection?.binding?.sonar ?? collection?.sonar?.status} />
               </div>
               <p className="sub">
                 {last.report.timing.interruptionCount ?? last.report.timing.interruptions.length}{' '}

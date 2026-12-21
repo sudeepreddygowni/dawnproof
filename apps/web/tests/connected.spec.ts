@@ -156,6 +156,10 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
     expect(shift.report!.omega.checkpoints).toBeGreaterThan(0);
     expect(shift.report!.activity.completed).toBe(1);
     expect(shift.report!.activity.attempts).toBe(0);
+    const brief = shift.report!.handover!;
+    expect(brief.health).toBe('failure observed');
+    expect(brief.metrics.actualNetworkRequests).toBeNull();
+    expect(brief.actions[0].dependency).toBe('workflow:123:run:901:attempt:1');
     expect(snapshot.incidents).toHaveLength(1);
     console.log(
       'Native synthetic metrics',
@@ -172,6 +176,11 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
     expect((await view(page)).incidents[0].final).toBe(snapshot.incidents[0].final);
     await page.getByRole('link', { name: 'Morning Reports' }).click();
     await expect(page.getByRole('heading', { name: 'Test patrol' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Morning handover' })).toBeVisible();
+    await page.getByText('Agent activity', { exact: true }).click();
+    await expect(page.getByText(brief.agents[0].summary)).toBeVisible();
+    await page.getByText('Evidence and limitations', { exact: true }).click();
+    await expect(page.getByText(brief.id, { exact: true })).toBeVisible();
     for (const format of ['JSON', 'Markdown']) {
       const wait = page.waitForEvent('download');
       await page.getByRole('link', { name: format, exact: true }).click();
@@ -179,6 +188,9 @@ test('private synthetic workspace → paired CLI → native Omega → persistent
       expect(body.includes(code)).toBe(false);
       expect(body).toContain('Synthetic');
       expect(body).toContain(shift.id);
+      expect(body).toContain(brief.id);
+      expect(body).toContain(brief.claims[0].text);
+      expect(body).toContain(brief.actions[0].dependency);
       await expect(page).toHaveURL(`${origin}/console#/reports`);
       await expect(page.getByRole('heading', { name: 'Test patrol' })).toBeVisible();
     }

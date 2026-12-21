@@ -177,16 +177,24 @@ function Collection({ item, number }: { item: Observation; number: number }) {
   return (
     <details className="receipt">
       <summary>
-        Observation {number} · Actions: {human(ci?.status)} · SonarQube: {human(sonar?.status)}
+        Observation {number} · Actions: {human(item.binding?.ci ?? ci?.status)} · SonarQube:{' '}
+        {human(item.binding?.sonar ?? sonar?.status)}
       </summary>
       <Facts
         rows={[
           ['Completed', when(item.completed)],
           ['Head', item.head],
+          ['Workflow', ci?.workflow],
           ['Actions run', ci?.run],
+          ['Attempt', ci?.attempt],
+          ['Raw CI status', ci?.status],
+          ['CI collected', when(ci?.collected ?? null)],
           ['CI revision', ci?.sha],
           ['CI reason', ci?.reason],
+          ['Project', sonar?.project === '' ? 'Not configured' : sonar?.project],
           ['Analysis', sonar?.analysis],
+          ['Raw SonarQube status', sonar?.status],
+          ['Analysis collected', when(sonar?.collected ?? null)],
           ['Analyzed', when(sonar?.analyzed ?? null)],
           ['SonarQube revision', sonar?.revision],
           ['Quality gate', sonar?.gate],
@@ -195,6 +203,84 @@ function Collection({ item, number }: { item: Observation; number: number }) {
       />
       {sonar && <Facts rows={Object.entries(sonar.metrics)} />}
     </details>
+  );
+}
+
+function Handover({ brief }: { brief: NonNullable<Summary['handover']> }) {
+  const { metrics, claims, actions, agents } = brief;
+  return (
+    <section className="stack">
+      <div>
+        <h3>Morning handover</h3>
+        <p className="sub">
+          {brief.evidence} · Snapshot {when(brief.snapshotAt)}
+        </p>
+      </div>
+      {claims.map((claim) => (
+        <p key={claim.key}>
+          {claim.key === 'first' && <strong>First action · </strong>}
+          {claim.text}
+        </p>
+      ))}
+      {actions.length > 0 && (
+        <details className="receipt">
+          <summary>Review actions · {actions.length} shown</summary>
+          <p className="sub">
+            Up to 50 actions at completion. Evidence paths refer to the full JSON download.
+          </p>
+          {actions.map((row) => (
+            <div key={row.incident} className="receipt">
+              <strong>
+                P{row.priority} · {row.reason}
+              </strong>
+              <p>{row.action}</p>
+              <Facts
+                rows={[
+                  ['Decision', row.decision],
+                  ['Dependency', row.dependency],
+                  ['Source incident ID', row.incident],
+                  ['Evidence', row.evidence],
+                ]}
+              />
+            </div>
+          ))}
+        </details>
+      )}
+      <details className="receipt">
+        <summary>Agent activity</summary>
+        {agents.map((agent) => (
+          <div key={agent.agent} className="receipt">
+            <strong>{agent.agent}</strong>
+            <p>{agent.summary}</p>
+            <p className="sub">JSON · {agent.refs.join(' · ')}</p>
+          </div>
+        ))}
+      </details>
+      <details className="receipt">
+        <summary>Evidence and limitations</summary>
+        <Facts
+          rows={[
+            ['Source handover ID', brief.id],
+            ['Generated', when(brief.generatedAt)],
+            ['Planned slots', metrics.plannedSlots],
+            ['Recovered polls completed', metrics.completedRecoveredPolls],
+            ['Transport attempts confirmed', metrics.transportAttemptsConfirmed],
+            ['Responses', metrics.responses],
+            ['Unconfirmed reservations', metrics.unconfirmedReservations],
+            ['Network requests', metrics.actualNetworkRequests ?? 'Not established'],
+            ['Model reservations', metrics.modelReservations],
+            ['Worker requests', metrics.workerRequests ?? 'Not reported'],
+          ]}
+        />
+        {brief.limitations.map((text) => (
+          <p className="sub" key={text}>
+            {text}
+          </p>
+        ))}
+        <p>Evidence paths in the full JSON download</p>
+        <Facts rows={claims.map((claim) => [claim.key, claim.refs.join(' · ')])} />
+      </details>
+    </section>
   );
 }
 
@@ -322,6 +408,7 @@ export function Reports({ data, selected }: { data: Snapshot; selected?: string 
           </div>
           <Status value={shift.state} />
         </div>
+        {shift.report.handover && <Handover brief={shift.report.handover} />}
         <Metrics
           items={[
             ['Elapsed', duration(run.elapsedMs)],
