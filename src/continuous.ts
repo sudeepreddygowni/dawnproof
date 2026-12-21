@@ -7,7 +7,7 @@ import type { ReportAvailability } from './control-contract.js';
 import { NightStore, validateWindow, type Window } from './night-state.js';
 import { mainSources } from './night-sources.js';
 import { schedule, type Options } from './scheduler.js';
-import { report, type Morning } from './reporter.js';
+import { report, validateReport, type Morning } from './reporter.js';
 import { markdown } from './markdown.js';
 
 const minute = 60_000;
@@ -48,6 +48,11 @@ export function exportNight(data: Morning, namespace: string): ReportAvailabilit
   if (!data.run.finished || !data.run.stoppedBy || !data.run.continuousMonitoring || data.heartbeats.at(-1)?.state !== 'terminal') {
     throw new Error('Only a terminal continuous run can be exported');
   }
+  // Re-read the committed snapshot before writing any projection, including on replay.
+  using store = new NightStore(namespace);
+  const snapshot = store.read(data.run.id);
+  if (!snapshot) throw new Error('Missing report snapshot');
+  data = validateReport(snapshot, data);
   const dir = join(stateDirectory(namespace), `report-${data.run.id}`);
   mkdirSync(dir, { mode: 0o700, recursive: true });
   const stat = lstatSync(dir);

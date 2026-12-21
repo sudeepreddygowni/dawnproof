@@ -57,6 +57,8 @@ export type RepairRecord = {
   incident: string; outcome: string; supervisorId: string | null; durationMs: number | null;
   patch: string | null; checkpoints: number; resumed: number; workerStarted: boolean;
   simulated?: boolean; reproduced?: boolean; regression?: boolean | null; cases?: number | null;
+  feedback?: ReturnType<typeof import('./repair/plan.js').repairFeedback>;
+  checkMs?: number | null; planDigest?: string | null;
   worker?: { classification: string; session: string | null; provider: string | null; model: string | null;
     exit: number | null; started: string | null; ended: string | null; modelSteps: number | null;
     requests: number | null; inputTokens: number | null; outputTokens: number | null;
@@ -72,6 +74,8 @@ export type Night = {
   config: Window; started: number; finished: number | null; stop: 'window' | 'runtime' | 'shutdown' | 'once' | 'budget' | null;
   nextAt: number; cooldown: number; used: Counters; duplicates: number;
   beats?: Heartbeat[]; carried?: Incident[];
+  inputs?: 'public' | 'injected' | 'mixed' | 'offline';
+  reportAt?: number; // terminal snapshot generation, not subsequent render time
   monitor?: { target: Target; synthetic: boolean };
   incidents: Incident[]; polls: Poll[]; fixtureNamespace: string;
   events: { at: number; kind: string; ref: string | null }[];
@@ -139,7 +143,7 @@ export class NightStore {
     }
     this.save(run, now, 'run.reconciled');
   }
-  start(config: Window, now: number, monitor?: Night['monitor']): Night {
+  start(config: Window, now: number, monitor?: Night['monitor'], inputs?: Night['inputs']): Night {
     const { start } = validateWindow(config);
     if (connectedNamespace(this.namespace) !== !!monitor || (monitor && config.mode !== 'monitor')) {
       throw new Error('Invalid monitor scope');
@@ -150,9 +154,15 @@ export class NightStore {
         throw new Error('Run policy changed');
       }
       if (prior.finished === null && (config.mode === 'monitor' || config.mode === 'live')) this.catchUp(prior, now);
+      if (prior.finished === null && inputs && prior.inputs !== 'mixed' && prior.inputs !== inputs) {
+        // A resumed older shift or a changed source must never upgrade to live evidence.
+        prior.inputs = 'mixed';
+        this.save(prior, now, 'inputs.mixed');
+      }
       return prior;
     }
     const run: Night = { config: structuredClone(config), ...(monitor && { monitor: structuredClone(monitor) }),
+      ...(inputs && { inputs }),
       started: now, finished: null, stop: null, nextAt: start,
       cooldown: 0, used: { ...zero }, duplicates: 0, incidents: [], polls: [], events: [],
       fixtureNamespace: this.namespace === 'night' ? `test-${randomUUID()}` : this.namespace };

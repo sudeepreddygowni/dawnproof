@@ -1,6 +1,8 @@
 import type { Target } from './connected.js';
 import { hash } from './fixture.js';
 import { repository, repositoryId } from './github-http.js';
+import type { CiEvidence } from './hosted-ci.js';
+import { seed } from './seeded.js';
 import { issueLimit, organization, projectKey, receiptTime, validMeasures } from './sonar.js';
 
 export type Status = 'passed' | 'failed' | 'pending' | 'stale' | 'unavailable';
@@ -27,7 +29,8 @@ export type Local = {
 export const revision = (sha: unknown): sha is string => typeof sha === 'string' && /^[a-f0-9]{40}$/.test(sha);
 export const digest = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const id = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
-export const analysisKey = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{1,128}$/.test(value);
+export const analysisKey = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{1,128}$/.test(value) &&
+  !/^(?:gh[pousr]_|github_pat_|gsk_|sk-|AKIA|squ_|sqp_|sqa_)/i.test(value);
 
 export type Phase = 'not_started' | 'local_pending' | 'local_failed' | 'local_passed' | 'ci_pending' | 'ci_failed' |
   'ci_passed' | 'sonar_pending' | 'sonar_failed' | 'sonar_passed' | 'remote_unavailable' | 'remote_stale' |
@@ -37,7 +40,7 @@ function qualityProject(check: Quality): boolean {
   return check.source === 'sonar' && check.projectKey === projectKey && check.organization === organization;
 }
 
-function distinctFindings(issues: readonly Finding[]): boolean {
+export function distinctFindings(issues: readonly Finding[]): boolean {
   if (!Array.isArray(issues) || issues.length > issueLimit) return false;
   const keys = new Set<string>();
   for (const issue of issues) {
@@ -61,6 +64,38 @@ function qualityPhase(check: Quality, collectedAt: number): Phase {
   return 'remote_unavailable';
 }
 
+// Older collector receipts have no job detail. When supplied, it cannot contradict
+// the verdict or omit/skip the required validation while still reporting green.
+export function consistentJob(check: Hosted & Pick<CiEvidence, 'job' | 'runNumber'>) {
+  if (check.runNumber !== undefined && !id(check.runNumber)) return false;
+  const { job } = check;
+  if (job === undefined) return true;
+  if (!job || !id(job.id) || job.name !== 'check' || !Array.isArray(job.steps) || job.steps.length !== 9 ||
+      job.steps[3]?.name !== 'Pin npm and check toolchain' || job.steps[4]?.name !== 'Install locked dependencies' ||
+      job.steps[5]?.name !== 'Strict TypeScript build and offline tests') return false;
+  let previous = 0;
+  for (const [i, step] of job.steps.entries()) {
+    if (!id(step?.number) || step.number <= previous || (i !== 6 && step.number !== previous + 1) ||
+        !['failure', 'success', 'skipped'].includes(step.conclusion)) return false;
+    previous = step.number;
+  }
+  return check.status === 'passed' ? job.conclusion === 'success' && job.steps.every(step => step.conclusion === 'success')
+    : check.reason === 'required_checks_failed' && job.conclusion === 'failure' && job.steps.some(step => step.conclusion === 'failure');
+}
+
+// Do not echo unknown fields or malformed identifiers into stored verification results.
+function candidateEvidence(local: Local | null): Local | null {
+  if (!local || !digest(local.candidateId) || !revision(local.sourceRevision) ||
+      !(local.candidateRevision === null || revision(local.candidateRevision)) ||
+      !(local.digest === null || digest(local.digest)) || !(local.sourceHash === null || digest(local.sourceHash)) ||
+      !(local.testBlob === null || revision(local.testBlob)) || !['pending', 'passed', 'failed'].includes(local.status) ||
+      ![local.simulated, local.compiled, local.originalPassed, local.protectedPathsIntact].every(v => typeof v === 'boolean')) return null;
+  const { candidateId, sourceRevision, candidateRevision, simulated, status, digest: patch, sourceHash, testBlob,
+    compiled, originalPassed, protectedPathsIntact } = local;
+  return { candidateId, sourceRevision, candidateRevision, simulated, status, digest: patch, sourceHash, testBlob,
+    compiled, originalPassed, protectedPathsIntact };
+}
+
 // Inputs are independent receipts from the verifier and trusted collectors, never
 // worker output. Only the publication boundary may bind a local digest to a SHA.
 export function verify(local: Local | null, branch: string, at: number, ci?: Hosted, sonar?: Quality, candidateBranch?: string) {
@@ -68,8 +103,8 @@ export function verify(local: Local | null, branch: string, at: number, ci?: Hos
   const phases: Phase[] = ['not_started'];
   function finish(state: Phase) {
     if (phases.at(-1) !== state) phases.push(state);
-    return { state, phases, verifiedAt: new Date(at).toISOString(), candidate: local,
-      ciRun: ci?.runId ?? null, analysis: sonar?.analysisId ?? null };
+    return { state, phases, verifiedAt: new Date(at).toISOString(), candidate: candidateEvidence(local),
+      ciRun: id(ci?.runId) ? ci.runId : null, analysis: analysisKey(sonar?.analysisId) ? sonar.analysisId : null };
   }
   if (!local) return finish('not_started');
   phases.push('local_pending');
@@ -81,12 +116,13 @@ export function verify(local: Local | null, branch: string, at: number, ci?: Hos
   const candidate = candidateBranch !== undefined;
   const supported = candidate ? branch === candidateBranch && /^dawnproof\/candidate-[0-9a-f]{24}$/.test(branch) : branch === 'main';
   if (local.simulated !== false || !local.candidateRevision || !supported) return finish('human_review');
-  if (!revision(local.candidateRevision) || local.sourceRevision === local.candidateRevision) return finish('remote_stale');
+  if (!revision(local.candidateRevision) || local.sourceRevision === local.candidateRevision ||
+      local.candidateRevision === seed.sha) return finish('remote_stale');
   for (const source of ['github', 'sonar'] as const) {
     const check = source === 'github' ? ci : sonar;
     const pending = source === 'github' ? 'ci_pending' : 'sonar_pending';
     phases.push(pending);
-    if (!check || check.status === 'unavailable') return finish('remote_unavailable');
+    if (!check || check.status === 'unavailable' || check.retryAt !== undefined) return finish('remote_unavailable');
     const time = receiptTime(check.collectedAt);
     if (check.source !== source || check.status === 'stale' || check.branch !== branch ||
         (check.sha !== null && check.sha !== local.candidateRevision) || !Number.isFinite(time) || time > at ||
@@ -100,18 +136,14 @@ export function verify(local: Local | null, branch: string, at: number, ci?: Hos
       continue;
     }
     if (check.status === 'pending') return finish(pending);
-    if (!check.sha || ![check.runId, check.attempt, check.workflowId].every(id)) return finish('remote_unavailable');
-    // The PR head alone is not evidence of which revision the runner actually checked out.
-    if (candidate && (check.checkoutSha !== local.candidateRevision || check.headSha !== local.candidateRevision ||
-        check.seeded !== false || check.workflowId !== 457728724 || check.workflowPath !== '.github/workflows/ci.yml')) {
+    // Bind failures as strictly as passes. A PR head alone is not a checkout.
+    if (!check.sha || !id(check.runId) || !id(check.attempt) || check.runId === seed.runId || check.seeded !== false ||
+        check.headSha !== local.candidateRevision || ((candidate || check.checkoutSha !== undefined) && check.checkoutSha !== check.sha) ||
+        check.workflowId !== 457728724 || check.workflowPath !== '.github/workflows/ci.yml' || !consistentJob(check)) {
       return finish('remote_unavailable');
     }
     if (check.status === 'failed') return finish('ci_failed');
-    if (check.status !== 'passed' || check.reason !== 'required_checks_passed' || check.seeded !== false ||
-        check.headSha !== local.candidateRevision || (check.checkoutSha !== undefined && check.checkoutSha !== check.sha) ||
-        check.workflowId !== 457728724 || check.workflowPath !== '.github/workflows/ci.yml') {
-      return finish('remote_unavailable');
-    }
+    if (check.status !== 'passed' || check.reason !== 'required_checks_passed') return finish('remote_unavailable');
     phases.push('ci_passed');
   }
   return finish('verified');

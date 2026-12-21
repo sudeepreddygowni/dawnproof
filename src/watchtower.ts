@@ -118,7 +118,8 @@ async function freshness(github: GitHubActions, failure: Failure) {
     const batch = await github.list();
     const head = latest(batch.runs).find(run => run.repoId === failure.repoId &&
       run.workflow === failure.workflow && run.branch === failure.branch);
-    if (!head || head.number < failure.number) return 'unknown';
+    if (!head || head.number < failure.number ||
+        (head.number === failure.number && head.attempt < failure.attempt)) return 'unknown';
     if (!head.failed || incidentKey(head) !== incidentKey(failure)) return 'superseded';
     return await github.current(failure) ? 'current' : 'superseded';
   } catch (error) {
@@ -152,7 +153,7 @@ async function diagnoseOne(store: WatchStore, github: GitHubActions,
   if (!finishing) {
     const stopped = await recheck();
     if (stopped) return stopped;
-    const review = triage(failure);
+    const review = triage(failure, store.history(failure));
     if (review) {
       store.finish(id, review);
       return review;
@@ -167,7 +168,9 @@ async function diagnoseOne(store: WatchStore, github: GitHubActions,
   try {
     const output = await execute(store, id, workflow, role, model, [], afterDiagnosis);
     if (typeof output !== 'string') throw new Error('Missing diagnosis');
-    const result = readDiagnosis(failure, output);
+    // Rebuild history locally, including after resume. It is not part of the
+    // provider prompt, checkpointed instructions, or authority decision.
+    const result = readDiagnosis(failure, output, store.history(failure));
     const stopped = await recheck();
     if (stopped) return stopped;
     store.finish(id, result);

@@ -52,7 +52,10 @@ function record(poll: Poll, entry: Incident, task: RepairTask, report: Result, a
   poll.verification = verify(local, task.branch, at);
   entry.state = poll.verification.phases.includes('local_passed') ? 'local_passed' :
     report.outcome === 'quarantined' ? 'quarantined' : report.outcome === 'blocked' ? 'blocked' : 'rejected';
+  const durations = [after?.compile?.durationMs, after?.test?.durationMs, after?.regression?.durationMs];
   poll.repair = { incident: entry.key, outcome: report.outcome, simulated, supervisorId: receipt?.supervisorId ?? null,
+    feedback: report.feedback, planDigest: receipt?.planDigest ?? null,
+    checkMs: durations.every(ms => Number.isSafeInteger(ms) && ms >= 0) ? durations.reduce((a, b) => a + b, 0) : null,
     durationMs: receipt?.durationMs ?? null, patch: entry.state === 'local_passed' ? patch.diff : null,
     checkpoints: report.events.filter(e => e.kind === 'checkpoint').length,
     resumed: report.events.filter(e => e.kind === 'resume').length, workerStarted: !!detail('worker.started'),
