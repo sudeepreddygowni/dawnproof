@@ -10,7 +10,9 @@
 
 **Sponsor use.** We used Tirion to develop, review and test the project, including an isolated Slack implementation. We have not demonstrated Tirion producing an autonomous repair. Omega runs real tool and agent steps, records checkpoints and resumes interrupted work. The host handles sleep and deadlines. The two monitor agents are deterministic policy providers, not hosted inference. SonarQube supplies revision-bound gate conditions and issue signals to triage. A green main gate never certifies an unpublished candidate. [Native execution](omega-integration.md) · [Quality evidence](sonarqube-baseline.md).
 
-**Morning Report.** The existing [attended example](../stage-05/morning-report.md) is not the submission report. Do not submit a private Slack link as the only evidence. After a qualifying run, verify timestamps, gaps, identities, receipts and report metrics against durable state. Publish a redacted log and Markdown report under `runs/` only after review. Include Slack evidence only if actually delivered and confirmed. No official log, report or video URL yet.
+**Execution scope.** The independent runtime uses a persistent Node host and Omega’s due-time planner. Two deterministic policy agents inspect public `main`; there is no model or repair allowance in this mode. The sealed engine and the observed repository can have different revisions. Name both. Qualification for this scope is not confirmed.
+
+**Morning Report.** The existing [attended example](../stage-05/morning-report.md) is not the submission report. Do not submit a private Slack link as the only evidence. After a qualifying run, verify timestamps, gaps, identities, receipts and report metrics against durable state. Compare `briefing-<id>/manifest.json` with the terminal ledger and file hashes. Review `run-log.jsonl` and `public-briefing.md` for publication under `runs/`. Open the script-free `morning-report.html` locally; publish a copy only after checking all displayed fields, links, embedded data and provenance. Never upload the entire private directory. Include Slack evidence only if actually delivered and confirmed. No official log, report or video URL yet.
 
 **Tirion feedback.** Worktree isolation let us integrate notification changes without racing shared builds. Long-session limits and interrupted tasks made explicit checkpoints essential. A clear per-checkout writer lock, earlier quota warning and a credential-warning view linking to the tool and credential class without revealing the value would make recovery safer.
 
@@ -29,6 +31,12 @@ Use a private, approved rehearsal environment and a clean terminal. Record actua
 | 1:45–2:25 | **Pending:** show the actual overnight handover, elapsed and continuous time, one evidence trail, what went wrong and the next decision. Show Slack only after confirmed delivery. |
 | 2:25–2:45 | **Pending:** show the public timestamped log, exact released revision, hosted CI and matching gate. Distinguish the recorded website from a production login. |
 | 2:45–2:55 | Close on Dawnproof and the public repository. Check final duration and unauthenticated video access. |
+
+## Optional announcements · draft only
+
+**LinkedIn:** I built Dawnproof to answer a morning question: which checks describe the same commit, and what still needs a human? Tirion helped me implement the system. Omega coordinates evidence collection and triage, and SonarQube helps decide what warrants review. The demo separates a real process restart on simulated inputs from read-only monitoring. Autonomous repair remains gated by isolation. https://github.com/sudeepreddygowni/dawnproof
+
+**X:** Dawnproof turns GitHub Actions and SonarQube evidence into morning decisions. Built with Tirion; Omega checkpoints the work. A passed check on the wrong commit isn’t proof. https://github.com/sudeepreddygowni/dawnproof
 
 ## Release checks
 
