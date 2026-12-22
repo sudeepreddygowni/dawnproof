@@ -1,0 +1,75 @@
+name: Tirion Ubuntu diagnostic
+on:
+  push:
+    branches: [diagnostics/ubuntu-tirion-983]
+    paths: [.github/workflows/tirion-diagnostic.yml]
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    if: github.repository == 'sudeepreddygowni/dawnproof' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26.13.1'
+          package-manager-cache: false
+      - name: Synthetic Node boundary and cancellation probes (not admission)
+        run: |
+          echo '27bb2df599491b343c794334ca43c3357dda1662df2e73ac8c81945963b4c14d  test/boundary-canary.mjs' | sha256sum -c -
+          env -i PATH=/usr/bin:/bin timeout 25s "$(command -v node)" test/boundary-canary.mjs
+      - name: Verify signed x86-64 release and prepare empty diagnostic home
+        id: release
+        if: ${{ !cancelled() }}
+        run: |
+          umask 077
+          echo '23956f48088897a63019361b6569447f69e8b0cea9839f63ec2a9ed13dd1911d  src/repair/worker.toml' | sha256sum -c -
+          mkdir -m 700 "$RUNNER_TEMP/diagnostic"
+          cp src/repair/worker.toml "$RUNNER_TEMP/diagnostic/settings.toml"
+          cd "$RUNNER_TEMP/diagnostic"
+          mkdir home candidate gnupg
+          file=tirion-x86_64-unknown-linux-musl.tar.gz
+          for asset in tirion-release-key.pgp "$file" "$file.asc"; do
+            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 100 --retry 1 "https://github.com/tirioncode/tirion/releases/download/v0.5.0.983/$asset" -o "$asset"
+          done
+          echo 'd2b620160090fba4fcf4d65476feecd130cc4eca8aca4e312deb6e6d09770179  tirion-release-key.pgp' | sha256sum -c -
+          echo "1f6485f557e6669a2d766d57c0500490cc8fe2ecbd40a606ba7b7773d5b0529e  $file" | sha256sum -c -
+          export GNUPGHOME="$PWD/gnupg"
+          gpg --batch --import tirion-release-key.pgp
+          gpg --batch --status-fd 1 --verify "$file.asc" "$file" > status
+          awk '$2=="VALIDSIG" && $NF=="679F1EE92B19609DE816FDE81DB198F93525EC1A" {ok=1} END {exit !ok}' status
+          tar --no-same-owner -xzf "$file" tirion
+          env -i HOME="$PWD/home" PATH=/usr/bin:/bin ./tirion --version
+      - name: Native Ubuntu namespace and Bubblewrap checks
+        if: ${{ !cancelled() }}
+        run: |
+          uname -srmo
+          if ! command -v bwrap; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends bubblewrap
+          fi
+          bwrap --version
+          rc=0
+          env -i PATH=/usr/bin:/bin timeout 10s unshare --user --mount --net /bin/true || rc=$?
+          echo "unshare exit=$rc"
+          env -i PATH=/usr/bin:/bin timeout 10s bwrap --ro-bind / / --unshare-user --unshare-pid --unshare-net -- /bin/true
+          echo 'bubblewrap exit=0'
+          exit "$rc"
+      - name: Required sandbox doctor (no provider probe)
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
+        run: |
+          cd "$RUNNER_TEMP/diagnostic/candidate"
+          env -i PATH=/usr/bin:/bin HOME="$PWD/../home" TIRION_SETTINGS_PATH="$RUNNER_TEMP/diagnostic/settings.toml" timeout 30s ../tirion --shell-sandbox required doctor --linux-sandbox --no-update-check
+      - name: Verify shell denial without invoking a command
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
+        run: |
+          cd "$RUNNER_TEMP/diagnostic/candidate"
+          env -i PATH=/usr/bin:/bin HOME="$PWD/../home" TIRION_SETTINGS_PATH="$RUNNER_TEMP/diagnostic/settings.toml" timeout 15s ../tirion permissions check shell --target /usr/bin/true --json |
+            jq -e '.data | {decision, mode: .selected_sandbox_tier.mode, grants: .session_grants.applied} | ., (.decision == "Deny" and .mode == "required" and .grants == false)'
