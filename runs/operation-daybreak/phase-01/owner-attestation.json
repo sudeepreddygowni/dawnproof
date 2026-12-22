@@ -1,0 +1,10 @@
+{
+  "source": "owner-provided statement, recorded after execution",
+  "recordedAt": "2026-12-22T03:35:17Z",
+  "runId": "final-dawn-20261221",
+  "originalManifestSha256": "fe1e00699311e77c6996ad7e3e8b16f34e3e54fcaa4acd61e1e9136bf2a9b939",
+  "unattendedFromApproximate": "2026-12-21T23:30:00+05:30",
+  "unattendedUntil": "2026-12-22T07:00:00+05:30",
+  "statement": "After initial launch checks and closed-lid testing, nobody interacted with Dawnproof, performed manual repairs, restarted it, intervened in the workflow or changed its execution configuration during this interval. The charger was disconnected by another person overnight without intervention in Dawnproof. Monitoring continued after the approximately 04:00 IST network failure without manual intervention.",
+  "scope": "Owner testimony only, not independent proof or a claim about the entire shift. No causal link between the charger and the network failure is established."
+}
