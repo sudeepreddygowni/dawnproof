@@ -9,6 +9,7 @@ import { validateReport, type Morning } from './reporter.js';
 import { deliverSlack, slackPayload } from './slack.js';
 import { stateDirectory } from './state-path.js';
 import { briefingHtml } from './briefing-html.js';
+import { dashboardHtml } from './dashboard-report.js';
 
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
 const sha = (value: string | null) => value && /^[a-f0-9]{40}$/.test(value) ? value : null;
@@ -70,7 +71,14 @@ export async function finalizePatrol(data: Morning, revision: string, namespace 
   const blocks = write('slack.json', json(slackPayload(data)));
   write('morning-report.html', briefingHtml(data, 'pending', revision, true));
   const delivery = namespace === 'patrol' ? (await deliverSlack(data, directory)).state : 'disabled';
-  const html = write('morning-report.html', briefingHtml(data, delivery, revision, true));
+  let dashboard: string | null = null;
+  try {
+    dashboard = dashboardHtml(bytes);
+  } catch (error) {
+    // Presentation must not block evidence export: keep the legacy view and say why.
+    console.warn(`Morning Report: dashboard view unavailable, legacy HTML written. ${(error as Error).message.split('\n')[0]}`);
+  }
+  const html = write('morning-report.html', dashboard ?? briefingHtml(data, delivery, revision, true));
   const md = write('morning-report.md', `> Slack: ${delivery}. Ledger replay validated. Engine: ${revision}. ` +
     'First seen here means first seen in this independent monitoring history. No legacy repairs imported.\n\n' + markdown(data));
   const { activity: a, handover: h } = data;
