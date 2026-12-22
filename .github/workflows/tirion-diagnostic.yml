@@ -66,7 +66,9 @@ jobs:
         if: ${{ !cancelled() && steps.release.outcome == 'success' }}
         run: |
           cd "$RUNNER_TEMP/diagnostic/candidate"
-          env -i PATH=/usr/bin:/bin HOME="$PWD/../home" TIRION_SETTINGS_PATH="$RUNNER_TEMP/diagnostic/settings.toml" timeout 30s ../tirion --shell-sandbox required doctor --linux-sandbox --no-update-check
+          # The doctor subcommand reads required mode from the hash-pinned worker settings.
+          grep -Fx 'mode = "required"' ../settings.toml
+          env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP/diagnostic/home" TIRION_SETTINGS_PATH="$RUNNER_TEMP/diagnostic/settings.toml" timeout 30s ../tirion doctor --linux-sandbox --no-update-check
       - name: Verify shell denial without invoking a command
         if: ${{ !cancelled() && steps.release.outcome == 'success' }}
         run: |
