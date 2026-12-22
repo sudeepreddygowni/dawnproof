@@ -35,7 +35,9 @@ function stage(revision) {
     requireSafe(match && match[2].split('/').every(part => part && !part.startsWith('.') && part !== 'node_modules') &&
       /^(?:(?:src|test)\/.+\.(?:ts|toml|mjs|txt|Dockerfile)|slack-private\.bash|[^/]+\.(?:json|mjs)|runs\/stage-04\/[^/]+\.(?:json|diff))$/.test(match[2]));
     const bytes = git('cat-file', 'blob', match[1]);
-    requireSafe(createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex') === match[1]);
+    // Git's own collision-detecting object hash, without filters, must reproduce the tree's blob ID.
+    requireSafe(execFileSync('/usr/bin/git', ['--no-replace-objects', 'hash-object', '--no-filters', '--stdin'],
+      { input: bytes, env: { PATH: '/usr/bin:/bin', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' } }).toString().trim() === match[1]);
     return [match[2], bytes];
   });
   const contents = new Map(files);
