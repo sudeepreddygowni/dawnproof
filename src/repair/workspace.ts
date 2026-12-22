@@ -19,6 +19,10 @@ for (const [dollars, cents] of [[1, 100], [-1, -100], [42, 4200], [-42, -4200],
 }
 console.log('Six currency boundary assertions passed');`;
 
+function blobId(input: Buffer | string) {
+  return execFileSync('git', ['hash-object', '--stdin', '--no-filters'], { ...options, input }).trim();
+}
+
 function trustedFiles(task: RepairTask) {
   return names.map(name => {
     const bytes = task.mode === 'live'
@@ -27,8 +31,7 @@ function trustedFiles(task: RepairTask) {
     if (createHash('sha256').update(bytes).digest('hex') !== reviewedSha256[name]) {
       throw new Error('Untrusted fixture content');
     }
-    const blob = execFileSync('git', ['hash-object', '--stdin', '--no-filters'], { ...options, input: bytes });
-    if (blob.trim() !== blobs[name]) throw new Error('Untrusted fixture blob');
+    if (blobId(bytes) !== blobs[name]) throw new Error('Untrusted fixture blob');
     return { name, content: bytes.toString('utf8') };
   });
 }
@@ -93,6 +96,19 @@ export class Workspace {
     }
     return code;
   }
+  // Read-only, independent reconstruction of the entire one-file Git patch.
+  // A hash of the recorded diff alone cannot show that it describes these bytes.
+  expectedPatch() {
+    const code = this.inspect(true);
+    const original = this.files.find(file => file.name === source)!.content.trimEnd().split('\n');
+    const candidate = code.trimEnd().split('\n');
+    const hunk = original.flatMap((line, i) => line === candidate[i] ? [` ${line}`] : [`-${line}`, `+${candidate[i]}`]);
+    if (candidate.length !== original.length || hunk.length !== original.length + 1) throw new Error('Invalid hunk');
+    const a = `a/original/${source}`, b = `b/candidate/${source}`;
+    const diff = [`diff --git ${a} ${b}`, `index ${blobs[source].slice(0, 7)}..${blobId(code).slice(0, 7)} 100644`,
+      `--- ${a}`, `+++ ${b}`, `@@ -1,${original.length} +1,${candidate.length} @@`, ...hunk, ''].join('\n');
+    return { digest: hash(diff), sourceHash: hash(code), diff, files: 1, lines: 2 };
+  }
   patch() {
     const code = this.inspect(true);
     // Diff a private copy of the same validated bytes we hash. Never ask Git to
@@ -101,7 +117,7 @@ export class Workspace {
     mkdirSync(root, { mode: 0o700 });
     this.materialize(join(root, 'original'));
     this.materialize(join(root, 'candidate'), code);
-    const diff = spawnSync('git', ['diff', '--no-index', '--no-ext-diff', '--no-textconv', '--no-color',
+    const diff = spawnSync('git', ['diff', '--no-index', '--no-ext-diff', '--no-textconv', '--no-color', '--abbrev=7',
       '--', `original/${source}`, `candidate/${source}`], { ...options, cwd: root });
     if (diff.status !== 1 || diff.stderr || !diff.stdout.includes('@@') ||
         diff.stdout.split('\n').filter(line => /^[+-][^+-]/.test(line)).length !== 2) throw new Error('Invalid diff');
@@ -125,8 +141,10 @@ export class Workspace {
       const result = spawnSync(process.execPath, args, { ...options, cwd: root });
       const durationMs = Math.round(performance.now() - start);
       verifyBytes();
-      const passed = result.status === 0 && !result.error && result.stdout.trim() === success;
-      const reproduced = command === 'currency-assertions' && result.status === 1 && result.stderr.includes('ERR_ASSERTION') &&
+      const complete = !result.error && result.signal === null;
+      const passed = complete && result.status === 0 && !result.stderr && result.stdout.trim() === success;
+      const reproduced = complete && command === 'currency-assertions' && result.status === 1 && !result.stdout &&
+        result.stderr.includes('ERR_ASSERTION') &&
         result.stderr.includes('30 !== 300') && result.stderr.includes('three dollars must be 300 cents');
       return { command, exit: result.status, durationMs, passed, reproduced,
         summary: reproduced ? 'ERR_ASSERTION: three dollars must be 300 cents; 30 !== 300' : passed ? 'passed' : 'failed' };

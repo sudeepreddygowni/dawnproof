@@ -4,8 +4,8 @@ import {
   type AgentWorkflow, type ModelProvider, type ToolDefinition,
 } from '@future-agi/omega-core';
 import { agent, tool } from '@future-agi/omega-sdk';
-import { diagnostician, humanReview, instructions, prompt, readDiagnosis } from './diagnosis.js';
-import { latest, references, type Failure } from './evidence.js';
+import { diagnostician, humanReview, instructions, prompt, readDiagnosis, triage } from './diagnosis.js';
+import { latest, type Failure } from './evidence.js';
 import { GitHubError } from './github-http.js';
 import type { GitHubActions } from './github.js';
 import { incidentKey } from './store.js';
@@ -63,7 +63,7 @@ async function poll(store: WatchStore, github: GitHubActions) {
   const plan = store.schedule();
   if (!plan.due) return plan;
   const role = agent({ id: 'watchtower', name: 'Watchtower', model: selector.id, tools: [],
-    instructions: 'Select the most recent run and attempt per workflow and branch.' });
+    instructions: 'Select the most recent run and attempt per repository, workflow and branch.' });
   let fault: unknown;
   const list = tool({ name: 'list_runs', description: 'List scoped runs', annotations: { readOnly: true },
     inputSchema: {}, async execute() {
@@ -116,8 +116,10 @@ async function poll(store: WatchStore, github: GitHubActions) {
 async function freshness(github: GitHubActions, failure: Failure) {
   try {
     const batch = await github.list();
-    const head = latest(batch.runs).find(run => run.workflow === failure.workflow && run.branch === failure.branch);
-    if (!head || head.number < failure.number) return 'unknown';
+    const head = latest(batch.runs).find(run => run.repoId === failure.repoId &&
+      run.workflow === failure.workflow && run.branch === failure.branch);
+    if (!head || head.number < failure.number ||
+        (head.number === failure.number && head.attempt < failure.attempt)) return 'unknown';
     if (!head.failed || incidentKey(head) !== incidentKey(failure)) return 'superseded';
     return await github.current(failure) ? 'current' : 'superseded';
   } catch (error) {
@@ -151,8 +153,8 @@ async function diagnoseOne(store: WatchStore, github: GitHubActions,
   if (!finishing) {
     const stopped = await recheck();
     if (stopped) return stopped;
-    if (!references(failure).length) {
-      const review = humanReview(failure, 'No supported log patterns');
+    const review = triage(failure, store.history(failure));
+    if (review) {
       store.finish(id, review);
       return review;
     }
@@ -166,7 +168,9 @@ async function diagnoseOne(store: WatchStore, github: GitHubActions,
   try {
     const output = await execute(store, id, workflow, role, model, [], afterDiagnosis);
     if (typeof output !== 'string') throw new Error('Missing diagnosis');
-    const result = readDiagnosis(failure, output);
+    // Rebuild history locally, including after resume. It is not part of the
+    // provider prompt, checkpointed instructions, or authority decision.
+    const result = readDiagnosis(failure, output, store.history(failure));
     const stopped = await recheck();
     if (stopped) return stopped;
     store.finish(id, result);

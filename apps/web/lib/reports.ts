@@ -1,6 +1,7 @@
 import type { Incident, Summary, Target } from './control.ts';
 import { morningFor, type Report } from './evidence.ts';
 import { Problem } from './errors.ts';
+import { legacyFinding, monitorHandover } from './nightfall.ts';
 import { synthetic } from './database.ts';
 import type { Identity } from './identity.ts';
 import { digest, missing, owned, transition, type Space, type Ticket } from './store.ts';
@@ -41,6 +42,7 @@ function validate(cmd: Ticket, raw: unknown, now: number) {
       (p) =>
         p.candidate ||
         p.verification.state !== 'not_started' ||
+        p.verification.phases.some((phase) => phase !== 'not_started') ||
         (p.ci?.run && p.ci.workflow !== cmd.target.workflowId) ||
         (p.ci?.status === 'passed' && (!p.head || p.ci.sha !== p.head || !p.ci.run)) ||
         (p.sonar?.status === 'passed' &&
@@ -54,12 +56,26 @@ function validate(cmd: Ticket, raw: unknown, now: number) {
     )
   )
     invalid();
+  // Absent is legacy. A malformed or contradictory handover must not downgrade.
+  const night =
+    raw && typeof raw === 'object' && 'handover' in raw
+      ? monitorHandover(raw, r, cmd.target, synthetic(), now)
+      : null;
   const report: Summary = {
+    ...(night && {
+      handover: night.handover,
+      revisionChanges: night.revisionChanges,
+      queue: r.queue,
+      candidates: [],
+      tirion: r.tirion,
+      config: r.config,
+    }),
     run: { ...run, finished: run.finished, elapsedMs: run.elapsedMs, stoppedBy: run.stoppedBy },
     activity,
     timing: r.timing,
     omega: r.omega,
-    observations: r.observations.map(({ head, completed, ci, sonar }) => ({
+    observations: r.observations.map(({ head, completed, ci, sonar, epoch, started }, index) => ({
+      ...(night && { binding: night.bindings[index].binding, epoch, started }),
       head,
       completed,
       ci,
@@ -74,7 +90,11 @@ function validate(cmd: Ticket, raw: unknown, now: number) {
       ref: kind?.startsWith('heartbeat') ? null : ref,
     })),
   };
-  return { report, issues: r.incidents };
+  return {
+    report,
+    issues: night ? r.incidents : r.incidents.map(legacyFinding),
+    findings: night?.findings,
+  };
 }
 type Archive = { source: string; target: Target; report: Summary; incidents: Incident[] };
 async function merge(
@@ -147,8 +167,19 @@ async function merge(
   return result;
 }
 export async function finish(space: Space, cmd: Ticket, raw: unknown) {
-  const { report, issues } = validate(cmd, raw, space.now);
+  const { report, issues, findings } = validate(cmd, raw, space.now);
   const incidents = await merge(space, cmd, issues, report);
+  // Keep tenant-scoped acknowledgement IDs distinct from original evidence IDs.
+  findings?.forEach(({ lastSeenAt, resolution }, index) => {
+    const item = issues[index];
+    Object.assign(incidents[index], {
+      sourceId: item.id,
+      priority: item.priority,
+      lastSeenRevision: item.lastSeenRevision,
+      lastSeen: lastSeenAt,
+      resolution,
+    });
+  });
   const archive: Archive = {
     source: synthetic()
       ? 'Synthetic inputs · native Omega'
@@ -169,6 +200,26 @@ export async function finish(space: Space, cmd: Ticket, raw: unknown) {
     report.run.status,
   );
 }
+function briefing(h: NonNullable<Summary['handover']>) {
+  const pointers = (refs: string[]) => refs.map((ref) => `\`${ref}\``).join(' ');
+  return [
+    '## Morning handover',
+    `${h.evidence} · ${h.health} · snapshot, not live`,
+    `Source handover ID: \`${h.id}\` · ${h.schema}. References are pointers into the full JSON download. Action IDs match incident sourceId.`,
+    `Snapshot: ${h.snapshotAt} · generated: ${h.generatedAt ?? 'not recorded'}`,
+    ...h.claims.map((c) => `- ${c.key}: ${c.text} ${pointers(c.refs)}`),
+    '## Review actions',
+    ...h.actions.map(
+      (a) =>
+        `- P${a.priority} · ${a.reason}: ${a.action} ${a.decision}. Dependency: \`${a.dependency}\` · source ID \`${a.incident}\` · \`${a.evidence}\``,
+    ),
+    '## Agent activity',
+    ...h.agents.map((a) => `- ${a.agent}: ${a.summary} ${pointers(a.refs)}`),
+    '## Evidence and limitations',
+    ...Object.entries(h.metrics).map(([key, value]) => `- ${key}: ${value ?? 'not established'}`),
+    ...h.limitations.map((text) => `- ${text}`),
+  ];
+}
 function markdown({ source, target, report: r, incidents }: Archive) {
   return [
     '# Morning Report',
@@ -177,16 +228,20 @@ function markdown({ source, target, report: r, incidents }: Archive) {
     `${r.run.started} → ${r.run.finished} · ${r.run.status} · ${r.run.stoppedBy}`,
     `Elapsed ${r.run.elapsedMs} ms · observed active (ms): ${r.timing.observedActiveMs ?? 'not sampled'}`,
     `Longest observed segment (ms): ${r.timing.longestSegmentMs ?? 'not sampled'}`,
+    ...(r.handover ? briefing(r.handover) : []),
     '## Activity',
     ...Object.entries(r.activity).map(([k, v]) => `- ${k}: ${v}`),
     `Omega: ${r.omega.checkpoints} checkpoints · ${r.omega.resumes} resumes · ${r.omega.recovered} recovered`,
     ...r.omega.workflows,
     '## Review · diagnosis and repair disabled',
-    ...incidents.map((i) => `- ${i.title} · ${i.reference ?? i.id} · ${i.final}: ${i.action}`),
+    ...incidents.map(
+      (i, index) =>
+        `- \`/incidents/${index}\` ${i.title} · \`${i.reference ?? i.id}\` · ${i.final}: ${i.action} · ${i.originalRevision}${i.sourceId ? ` · source ID \`${i.sourceId}\` · last seen ${i.lastSeen} · ${i.lastSeenRevision ?? 'unknown revision'}` : ''}${i.resolution ? ` · resolved ${i.resolution.at} · \`${i.resolution.reference}\`` : ''}`,
+    ),
     '## Observations',
     ...r.observations.map(
-      (o) =>
-        `- ${o.head ?? 'Unknown revision'} · CI ${o.ci?.run ?? '—'} ${o.ci?.status ?? 'unavailable'} · Sonar ${o.sonar?.analysis ?? '—'} ${o.sonar?.status ?? 'unavailable'} ${o.sonar?.gate ?? '—'}`,
+      (o, index) =>
+        `- \`/report/observations/${index}\` ${o.head ?? 'Unknown revision'} · CI ${o.ci?.workflow ?? '—'} run ${o.ci?.run ?? '—'} attempt ${o.ci?.attempt ?? '—'} ${o.ci?.status ?? 'unavailable'} · Sonar \`${o.sonar?.analysis ?? '—'}\` ${o.sonar?.status ?? 'unavailable'} ${o.sonar?.gate ?? '—'}${o.binding ? ` · binding: CI ${o.binding.ci}, Sonar ${o.binding.sonar} · completed ${o.completed ?? 'not recorded'}` : ''}`,
     ),
     '## Timeline',
     ...r.timing.interruptions.map((g) => `- ${g.at} ${g.reason}`),

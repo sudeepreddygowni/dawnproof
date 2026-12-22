@@ -93,6 +93,55 @@ export function monitoringEnabled() {
   );
 }
 
+// Reject integration-supplied owner or direct URLs before opening a socket. Pass
+// explicit options, not a second parser's interpretation of the original URL.
+function runtimeOptions() {
+  const raw = process.env.DATABASE_URL;
+  if (!raw || !/^postgres(ql)?:\/\//.test(raw) || !URL.canParse(raw)) return null;
+  const url = new URL(raw);
+  const localTest =
+    process.env.NODE_ENV === 'test' && !process.env.VERCEL && url.hostname === '127.0.0.1';
+  if (
+    url.username !== 'dawnproof_app' ||
+    !url.password ||
+    url.hash ||
+    (localTest
+      ? url.pathname !== '/postgres'
+      : url.pathname !== '/neondb' ||
+        (url.port && url.port !== '5432') ||
+        !/^ep-[a-z0-9-]+-pooler\.(?:c-[0-9]+\.)?[a-z0-9-]+\.aws\.neon\.tech$/.test(url.hostname))
+  )
+    return null;
+  for (const [key, value] of url.searchParams) {
+    if (
+      url.searchParams.getAll(key).length !== 1 ||
+      !(
+        (key === 'sslmode' && ['require', 'verify-full'].includes(value)) ||
+        (key === 'channel_binding' && value === 'require')
+      )
+    )
+      return null;
+  }
+  try {
+    return {
+      host: url.hostname,
+      port: Number(url.port || 5432),
+      database: url.pathname.slice(1),
+      username: 'dawnproof_app',
+      password: decodeURIComponent(url.password),
+      channel_binding: url.searchParams.has('channel_binding')
+        ? ('require' as const)
+        : ('prefer' as const),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function runtimeConfigured() {
+  return runtimeOptions() !== null;
+}
+
 let pool: ReturnType<typeof postgres> | undefined;
 function local<T>(fn: (db: Query) => Promise<T>) {
   const path = process.env.DAWNPROOF_TEST_DB;
@@ -141,9 +190,10 @@ export async function transaction<T>(fn: (db: Query) => Promise<T>): Promise<T> 
     );
     return job;
   }
-  const url = process.env.DATABASE_URL;
-  if (!url || !/^postgres(ql)?:\/\//.test(url)) throw new Error('Hosted storage unavailable');
-  pool ??= postgres(url, {
+  const options = runtimeOptions();
+  if (!options) throw new Error('Hosted storage unavailable');
+  pool ??= postgres({
+    ...options,
     max: 3,
     prepare: false,
     ssl: { rejectUnauthorized: true },
@@ -154,8 +204,17 @@ export async function transaction<T>(fn: (db: Query) => Promise<T>): Promise<T> 
     query_timeout: 10,
   });
   return (await pool.begin(async (sql) => {
-    const versions =
-      await sql`SELECT version, current_user AS role FROM schema_migrations ORDER BY version LIMIT 4`;
+    const versions = await sql`SELECT version, current_user AS role FROM public.schema_migrations
+        WHERE session_user = current_user AND EXISTS (
+          SELECT 1 FROM pg_catalog.pg_roles r WHERE r.rolname = current_user AND r.rolcanlogin
+          AND NOT (r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls OR r.rolinherit)
+          AND NOT EXISTS (SELECT FROM pg_catalog.pg_auth_members WHERE member = r.oid)
+          AND NOT has_schema_privilege(r.oid, 'public', 'CREATE')
+          AND NOT has_database_privilege(r.oid, current_database(), 'CREATE')
+          AND NOT has_table_privilege(r.oid, 'public.candidate_reviews', 'SELECT,INSERT,UPDATE,DELETE')
+          AND NOT has_table_privilege(r.oid, 'public.schema_migrations', 'INSERT,UPDATE,DELETE,TRUNCATE')
+          AND NOT has_table_privilege(r.oid, 'public.reports', 'UPDATE,DELETE,TRUNCATE')
+        ) ORDER BY version LIMIT 4`;
     if (
       versions.length !== 3 ||
       versions.some((r, i) => r.version !== i + 1 || r.role !== 'dawnproof_app')

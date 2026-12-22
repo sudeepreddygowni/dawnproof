@@ -10,8 +10,10 @@ function Lookup({
   access,
   branch,
   choose,
+  selectBranch,
 }: {
   access: Access;
+  selectBranch: (ref: string) => void;
   branch: string;
   choose: (id: string) => void;
 }) {
@@ -52,6 +54,16 @@ function Lookup({
           <p>
             Observed head · <code className="hashText">{result.revision}</code>
           </p>
+          <label>
+            Available branches (first 50 checked)
+            <select value={branch} onChange={(e) => selectBranch(e.target.value)}>
+              {result.branches.map((ref) => (
+                <option key={ref} value={ref}>
+                  {ref}
+                </option>
+              ))}
+            </select>
+          </label>
           <p>Active workflows (first 50 checked) · select to fill the ID</p>
           {result.workflows.map((w) => (
             <button key={w.id} className="btn" type="button" onClick={() => choose(String(w.id))}>
@@ -89,6 +101,10 @@ function Connect({ data, review, current }: View & { current?: Target }) {
     : (available.find((a) => a.repositoryId === selected) ?? available[0]);
   const title = current ? 'Save & test connection' : 'Connect repository';
   const sample = data.synthetic && access?.repository === 'acme/widgets';
+  function selectBranch(ref: string) {
+    editBranch(ref);
+    choose('');
+  }
   return (
     <div className={current ? 'stack' : 'box pad stack'}>
       {!current && (
@@ -169,7 +185,7 @@ function Connect({ data, review, current }: View & { current?: Target }) {
                 name="branch"
                 required
                 value={branch ?? current?.branch ?? access.branch}
-                onChange={(e) => editBranch(e.target.value)}
+                onChange={(e) => selectBranch(e.target.value)}
               />
             </label>
             <label>
@@ -206,6 +222,7 @@ function Connect({ data, review, current }: View & { current?: Target }) {
             access={access}
             branch={branch ?? current?.branch ?? access.branch}
             choose={choose}
+            selectBranch={selectBranch}
           />
           <p className="sub">
             Default branch: {access.branch}. Use a numeric Actions workflow ID, not a run ID. Enter

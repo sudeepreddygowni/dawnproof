@@ -1,4 +1,6 @@
 // Public DTOs only. No session, pairing, lease or runner secrets in snapshots.
+import type { Binding, Briefing } from './nightfall.ts';
+import type { Poll } from './evidence.ts';
 export type Target = {
   repository: string;
   repositoryId: number;
@@ -15,6 +17,7 @@ export type Access = {
 };
 export type Discovery = {
   revision: string;
+  branches: string[];
   workflows: { id: number; name: string }[];
   runs: {
     id: number;
@@ -36,6 +39,10 @@ export type Runner = {
 };
 export type Incident = {
   id: string;
+  sourceId?: string;
+  priority?: number;
+  lastSeenRevision?: string | null;
+  resolution?: { at: string; reference: string } | null;
   source: 'github' | 'sonar';
   title: string;
   severity: string | null;
@@ -53,21 +60,16 @@ export type Incident = {
   repository: string;
   branch: string;
 };
-export type Observation = {
-  head: string | null;
-  completed: string | null;
-  ci: { run: number | null; status: string; reason: string | null; sha: string | null } | null;
-  sonar: {
-    analysis: string | null;
-    analyzed: string | null;
-    revision: string | null;
-    status: string;
-    reason: string | null;
-    gate: string | null;
-    metrics: Record<string, number | null>;
-  } | null;
+export type Observation = Pick<Poll, 'head' | 'completed' | 'ci'> & {
+  binding?: Binding;
+  epoch?: string | null;
+  started?: string;
+  sonar:
+    | (Omit<NonNullable<Poll['sonar']>, 'metrics'> & { metrics: Record<string, number | null> })
+    | null;
 };
 export type Summary = {
+  handover?: Briefing;
   incidents?: Pick<Incident, 'id' | 'title' | 'final' | 'action'>[];
   run: {
     id: string;
@@ -139,6 +141,7 @@ export type Action =
   | { action: 'rotate' | 'revoke'; runner: string }
   | {
       action: 'start' | 'schedule';
+      target: Target;
       repositoryId: number;
       runner: string;
       name: string;

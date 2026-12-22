@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Empty, Facts } from '../ui';
 import {
   Budget,
@@ -13,9 +13,17 @@ import {
 } from './shared';
 import { shiftWindow } from './timing';
 
+export function capacityNotice(data: View['data']) {
+  if (data.shifts.length >= 30)
+    return 'Workspace history limit reached. Export reports and request more capacity.';
+  if (data.shifts.filter(active).length >= 10)
+    return 'Pending shift limit reached. Wait for a shift to finish or cancel one before scheduling another.';
+}
+
 function NewShift({ data, review }: View) {
   const [scheduled, schedule] = useState(false);
   const [error, warn] = useState('');
+  const request = useRef<{ intent: string; key: string } | null>(null);
   const online = data.runners.filter((r) => r.status === 'online');
   if (!data.monitoringEnabled)
     return (
@@ -23,6 +31,8 @@ function NewShift({ data, review }: View) {
         Monitoring is disabled. Pairing alone does not authorize an execution window.
       </p>
     );
+  const notice = capacityNotice(data);
+  if (notice) return <p className="notice">{notice}</p>;
   const authorized = data.repositories.filter((r) =>
     data.access.some((a) => a.repositoryId === r.repositoryId && a.repository === r.repository),
   );
@@ -43,7 +53,8 @@ function NewShift({ data, review }: View) {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
         const options = limits(form);
-        if (!options) return warn('Enter a valid IANA time zone, such as America/Chicago.');
+        if (!options || !/^[A-Za-z][\w/+.-]{0,63}$/.test(options.zone))
+          return warn('Enter a valid IANA time zone, such as America/Chicago.');
         const minutes = Number(form.get('duration'));
         const window = shiftWindow(scheduled ? text(form, 'start') : null, options.zone, minutes);
         if ('error' in window) return warn(window.error);
@@ -52,17 +63,44 @@ function NewShift({ data, review }: View) {
         const target = authorized.find((r) => r.repositoryId === Number(form.get('repository')));
         const runner = online.find((r) => r.id === form.get('runner'));
         if (!target || !runner) return warn('Choose an available repository and online runner.');
+        if (runner.expires <= end)
+          return warn(
+            `Runner authorization expires ${when(runner.expires, options.zone)}. Choose an earlier end or another runner.`,
+          );
+        const overlap = data.shifts.find(
+          (shift) =>
+            active(shift) &&
+            (shift.runner === runner.id || shift.target.repositoryId === target.repositoryId) &&
+            start < shift.end &&
+            end > shift.start,
+        );
+        if (overlap)
+          return warn(
+            `“${overlap.name}” overlaps this runner or repository. Choose another window or check shift history.`,
+          );
+        // Keep the same request key across re-reviews until the snapshot shows a new shift.
+        const intent = JSON.stringify([
+          name,
+          target,
+          runner.id,
+          scheduled ? start : null,
+          minutes,
+          options,
+        ]);
+        if (request.current?.intent !== intent)
+          request.current = { intent, key: crypto.randomUUID() };
         review(
           {
             action: scheduled ? 'schedule' : 'start',
             name,
             repositoryId: target.repositoryId,
+            target,
             runner: runner.id,
             start,
             end,
             limits: options,
             policy: 'monitor',
-            key: crypto.randomUUID(),
+            key: request.current.key,
           },
           title,
           <>
@@ -73,6 +111,7 @@ function NewShift({ data, review }: View) {
             <Facts
               rows={[
                 ['Shift', name],
+                ['Runner ID', runner.id],
                 ['Workflow', target.workflowId],
                 [
                   'SonarQube',
@@ -86,8 +125,9 @@ function NewShift({ data, review }: View) {
             />
             <Budget value={options} />
             <p className="sub">
-              No repair, model calls, publication or merge. Keep the runner online during this
-              window.
+              No diagnosis, repair, model calls, publication or merge. Keep the runner online.
+              {!data.synthetic &&
+                ' Its local target, window and request limit must also allow this shift.'}
             </p>
           </>,
         );
@@ -160,13 +200,14 @@ function NewShift({ data, review }: View) {
 export function Shifts({ data, review }: View) {
   return (
     <>
-      <NewShift data={data} review={review} />
+      <NewShift key={data.shifts.length} data={data} review={review} />
       <section className="stack">
         <h2>Shift history</h2>
         {!data.shifts.length && <Empty>No shifts yet. A confirmed request will appear here.</Empty>}
         {data.shifts.map((shift) => {
           const { id, name, target, runner, state, limits, start, end, events, report } = shift;
-          const queued = state === 'queued';
+          const queued = state === 'queued' || state === 'leased';
+          const last = events.at(-1);
           const title = queued ? 'Cancel shift' : 'Stop shift';
           return (
             <article className="box pad stack" key={id}>
@@ -205,6 +246,18 @@ export function Shifts({ data, review }: View) {
                   {when(start, limits.zone)} → {when(end, limits.zone)}
                 </p>
                 <Budget value={limits} />
+                {last && (
+                  <p className="sub">
+                    Last event · {last.kind} · {when(last.at, limits.zone)}
+                  </p>
+                )}
+                {report && (
+                  <p className="sub">
+                    Omega · {report.omega.checkpoints} checkpoints · {report.omega.resumes} resumes
+                    · {report.omega.recovered} recovered
+                  </p>
+                )}
+                {!report && !active(shift) && <p className="sub">No runner report received.</p>}
               </div>
               {state === 'interrupted' && (
                 <p className="notice">

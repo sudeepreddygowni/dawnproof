@@ -57,6 +57,8 @@ export type RepairRecord = {
   incident: string; outcome: string; supervisorId: string | null; durationMs: number | null;
   patch: string | null; checkpoints: number; resumed: number; workerStarted: boolean;
   simulated?: boolean; reproduced?: boolean; regression?: boolean | null; cases?: number | null;
+  feedback?: ReturnType<typeof import('./repair/plan.js').repairFeedback>;
+  checkMs?: number | null; planDigest?: string | null;
   worker?: { classification: string; session: string | null; provider: string | null; model: string | null;
     exit: number | null; started: string | null; ended: string | null; modelSteps: number | null;
     requests: number | null; inputTokens: number | null; outputTokens: number | null;
@@ -65,6 +67,7 @@ export type RepairRecord = {
 export type Poll = {
   epoch: string; started: number; slot?: number; completed: number | null; head?: string | null;
   ci?: Hosted; sonar?: Quality; decision?: boolean; repair?: RepairRecord;
+  patrol?: 'injected' | 'public' | 'mixed'; assessment?: import('./patrol.js').Assessment;
   seedCheck?: Hosted; reservation?: { authorizationRef: string; deadlineMs: number; attempt: string };
   verification?: ReturnType<typeof verify>; checkpoint?: AgentWorkflowCheckpoint;
 };
@@ -72,22 +75,39 @@ export type Night = {
   config: Window; started: number; finished: number | null; stop: 'window' | 'runtime' | 'shutdown' | 'once' | 'budget' | null;
   nextAt: number; cooldown: number; used: Counters; duplicates: number;
   beats?: Heartbeat[]; carried?: Incident[];
+  inputs?: 'public' | 'injected' | 'mixed' | 'offline';
+  reportAt?: number; // terminal snapshot generation, not subsequent render time
   monitor?: { target: Target; synthetic: boolean };
   incidents: Incident[]; polls: Poll[]; fixtureNamespace: string;
   events: { at: number; kind: string; ref: string | null }[];
 };
 
+function initializeNight(db: DatabaseSync) {
+  db.exec(`PRAGMA synchronous=FULL; PRAGMA journal_mode=DELETE; PRAGMA locking_mode=EXCLUSIVE;
+    BEGIN EXCLUSIVE;
+    CREATE TABLE IF NOT EXISTS nights(id TEXT PRIMARY KEY, body TEXT, digest TEXT) STRICT;
+    CREATE TABLE IF NOT EXISTS discoveries(key TEXT PRIMARY KEY, owner TEXT) STRICT;
+    COMMIT;`);
+}
+
+export async function initializePatrol(dir: string) {
+  const { SqliteOmegaDurableTaskJournalStore } = await import('@future-agi/omega-core');
+  const { closeSync, openSync } = await import('node:fs');
+  const path = join(dir, 'night.sqlite'), tools = join(dir, 'tools.sqlite');
+  for (const file of [path, tools]) closeSync(openSync(file, 'wx', 0o600));
+  using db = new DatabaseSync(path);
+  initializeNight(db);
+  const journal = await SqliteOmegaDurableTaskJournalStore.open(tools);
+  await journal.close();
+}
+
 export class NightStore {
   private readonly db: DatabaseSync;
   constructor(readonly namespace: string) {
-    if (namespace !== 'night' && !namespace.startsWith('test-') && !connectedNamespace(namespace)) throw new Error('Invalid scheduler namespace');
+    if (namespace !== 'night' && namespace !== 'patrol' && !namespace.startsWith('test-') && !connectedNamespace(namespace)) throw new Error('Invalid scheduler namespace');
     this.db = new DatabaseSync(join(stateDirectory(namespace), 'night.sqlite'));
     try {
-      this.db.exec(`PRAGMA synchronous=FULL; PRAGMA journal_mode=DELETE; PRAGMA locking_mode=EXCLUSIVE;
-        BEGIN EXCLUSIVE;
-        CREATE TABLE IF NOT EXISTS nights(id TEXT PRIMARY KEY, body TEXT, digest TEXT) STRICT;
-        CREATE TABLE IF NOT EXISTS discoveries(key TEXT PRIMARY KEY, owner TEXT) STRICT;
-        COMMIT;`);
+      initializeNight(this.db);
     } catch (error) { this.db.close(); throw error; }
   }
   [Symbol.dispose]() { this.db.close(); }
@@ -139,10 +159,14 @@ export class NightStore {
     }
     this.save(run, now, 'run.reconciled');
   }
-  start(config: Window, now: number, monitor?: Night['monitor']): Night {
+  start(config: Window, now: number, monitor?: Night['monitor'], inputs?: Night['inputs']): Night {
     const { start } = validateWindow(config);
     if (connectedNamespace(this.namespace) !== !!monitor || (monitor && config.mode !== 'monitor')) {
       throw new Error('Invalid monitor scope');
+    }
+    if (this.namespace === 'patrol' && (config.mode !== 'monitor' || inputs !== 'public' || config.limits.repairs ||
+        config.limits.diagnoses || config.limits.modelRequests || !config.id.startsWith('final-dawn-'))) {
+      throw new Error('Read-only patrol required');
     }
     const prior = this.read(config.id);
     if (prior) {
@@ -150,9 +174,15 @@ export class NightStore {
         throw new Error('Run policy changed');
       }
       if (prior.finished === null && (config.mode === 'monitor' || config.mode === 'live')) this.catchUp(prior, now);
+      if (prior.finished === null && inputs && prior.inputs !== 'mixed' && prior.inputs !== inputs) {
+        // A resumed older shift or a changed source must never upgrade to live evidence.
+        prior.inputs = 'mixed';
+        this.save(prior, now, 'inputs.mixed');
+      }
       return prior;
     }
     const run: Night = { config: structuredClone(config), ...(monitor && { monitor: structuredClone(monitor) }),
+      ...(inputs && { inputs }),
       started: now, finished: null, stop: null, nextAt: start,
       cooldown: 0, used: { ...zero }, duplicates: 0, incidents: [], polls: [], events: [],
       fixtureNamespace: this.namespace === 'night' ? `test-${randomUUID()}` : this.namespace };

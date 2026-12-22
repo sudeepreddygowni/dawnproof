@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { monitoringEnabled, pairingEnabled, synthetic } from './database.ts';
 import { Problem } from './errors.ts';
 import { bounded, discover, verifyTarget, type Identity } from './identity.ts';
@@ -46,6 +47,8 @@ async function enqueue(
     (a) => a.repositoryId === repositoryId && a.repository === target.repository,
   );
   if (!grant) throw new Problem(403, 'Refresh GitHub authorization.');
+  if (!isDeepStrictEqual(target, action.target))
+    conflict('Connection changed. Refresh the workspace and review the target again.');
   if (commands.filter(pending).length >= 10) conflict('Workspace pending shift limit reached.');
   const agent = runners.find((r) => r.id === runner) ?? missing();
   const start = action.action === 'start' ? now : action.start;

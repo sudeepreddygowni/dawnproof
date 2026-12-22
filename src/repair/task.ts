@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { validateDiagnosis, type Diagnosis } from '../diagnosis.js';
+import type { Diagnosis } from '../diagnosis.js';
 import type { Failure } from '../evidence.js';
 import { hash } from '../fixture.js';
 import { repository, repositoryId } from '../github-http.js';
@@ -21,7 +21,7 @@ export const reviewedSha256 = Object.freeze({
   [workflow]: '9b2b91933697653ceb74ee5a68ea940a94cfd651d89ba54caa9cf44360d84d55',
 } satisfies Record<keyof typeof blobs, string>);
 export const limits = Object.freeze({ maxRequests: 6, timeoutMs: 180_000, promptSeconds: 165 });
-export type Evidence = { failure: Failure; diagnosis: Diagnosis };
+export type Evidence = { failure: Failure; diagnosis: Omit<Diagnosis, 'assessment'> };
 export type Mode = 'fixture' | 'live';
 export type RepairTask = ReturnType<typeof buildTask>;
 
@@ -39,12 +39,18 @@ function historicalEvidence(mode: Mode, confidence: unknown): Evidence {
     jobs: [{ id: seed.job, steps: [4], log: { truncated: false, redactedLines: 15,
       observations: [170, 179].map(line => ({ line, signal: 'test', code: null, path: null })) } }],
   };
-  const diagnosis = validateDiagnosis(failure, JSON.stringify({
-    incident: incidentKey(failure), classification: 'test', contradictions: [],
-    support: [`job:${seed.job}:line:170:0`, `job:${seed.job}:line:179:1`],
-    // Only the offline recovery fixture exercises the alternate confidence.
+  // Preserve the reviewed v1 receipt and its digest. New triage output is not
+  // interchangeable with this historical authorization input.
+  const diagnosis: Evidence['diagnosis'] = {
+    incident: incidentKey(failure), classification: 'test',
+    hypothesis: 'A test expectation may disagree with the observed behavior.',
+    support: [`job:${seed.job}:line:170:0`, `job:${seed.job}:line:179:1`], contradictions: [],
     confidence: mode === 'fixture' && confidence === 'high' ? 'high' : 'medium',
-  }));
+    uncertainty: 'Pattern matches only. No reproduction or source inspection was performed.',
+    reproduction: [`Use an isolated checkout at ${failure.sha}.`,
+      `Review workflow ${failure.workflow}, attempt ${failure.attempt}; reproduce the cited failed steps without credentials.`],
+    paths: [], nextAction: 'reproduce_in_isolation', status: 'diagnosed', reasons: [],
+  };
   return { failure, diagnosis };
 }
 

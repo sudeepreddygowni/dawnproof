@@ -236,6 +236,13 @@ export async function snapshot(identity: Identity, page = 1): Promise<Snapshot> 
         report.omega.workflows = report.omega.workflows.slice(-20);
         report.timeline = report.timeline.slice(-80);
         report.observations = report.observations.slice(-20);
+        // Pointers describe the full authenticated JSON archive, never these sliced previews.
+        if (report.handover) {
+          report.handover.actions = report.handover.actions.slice(0, 50);
+          report.handover.portfolio.withheld = report.handover.portfolio.withheld.slice(0, 50);
+          delete report.queue;
+          delete report.revisionChanges;
+        }
         return [r.command, report];
       }),
     );

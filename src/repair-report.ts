@@ -35,6 +35,8 @@ export function tirionReport(live: boolean, polls: Poll[]) {
 // Project only the reviewed diff, not arbitrary strings even with a matching ledger hash.
 export function candidateReport(p: Poll, candidate: Local) {
   const patch = p.repair?.patch;
+  const feedback = p.repair?.feedback;
+  const label = (v: string) => /^[a-z_]{1,64}$/.test(v) && !/secret|token|password|bearer|gh[pours]_/i.test(v) ? v : null;
   return { candidateId: digest(candidate.candidateId) ? candidate.candidateId : null, simulated: candidate.simulated,
     sourceRevision: revision(candidate.sourceRevision) ? candidate.sourceRevision : null,
     candidateRevision: revision(candidate.candidateRevision) ? candidate.candidateRevision : null, status: candidate.status,
@@ -45,5 +47,9 @@ export function candidateReport(p: Poll, candidate: Local) {
     files: digest(candidate.digest) ? [source] : [], publication: candidate.simulated ? 'prohibited' : 'not_authorized_in_shift',
     patch: candidate.status === 'passed' && patch && patch.length <= 2048 && hash(patch) === candidate.digest &&
       candidate.digest === '120cfea84d79b236dfa385205bcf1f6e9321da87044cdf0a116e1e2dca65a1b4' ? patch : null,
-    durationMs: count(p.repair?.durationMs) };
+    durationMs: count(p.repair?.durationMs), checkMs: count(p.repair?.checkMs),
+    planDigest: digest(p.repair?.planDigest) ? p.repair.planDigest : null,
+    feedback: feedback ? { action: label(feedback.action), reason: label(feedback.reason), next: label(feedback.next),
+      retry: false, failedChecks: feedback.failedChecks.filter(c => ['strict-compile','currency-assertions','currency-boundaries'].includes(c)),
+      events: feedback.evidence.map(e => count(e.seq)) } : null };
 }

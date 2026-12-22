@@ -6,6 +6,7 @@ import type { Diagnosis } from './diagnosis.js';
 import type { Failure, Run } from './evidence.js';
 import { hash } from './fixture.js';
 import { GitHubError } from './github-http.js';
+import { clusters, watchSummary, type Precedent } from './investigation.js';
 import { stateDirectory } from './state-path.js';
 import { incidentKey } from './store.js';
 
@@ -143,6 +144,35 @@ export class WatchStore {
 
   known(id: string) { return !!this.db.prepare('SELECT 1 FROM failures WHERE id=?').get(id); }
 
+  // Read through the existing namespace ledger, never an installation-wide
+  // cache. Do not inherit another incident's verdict, prose, or permissions.
+  history(current: Failure): Precedent[] {
+    const signatures = new Set(clusters(current).map(group => group.signature));
+    if (!signatures.size) return [];
+    const now = this.now();
+    const rows = this.db.prepare(`SELECT id,body,digest FROM failures
+      WHERE created BETWEEN ? AND ? AND json_extract(body,'$.repoId')=?
+        AND json_extract(body,'$.workflow')=? AND json_extract(body,'$.branch')=?
+        AND (json_extract(body,'$.number') < ? OR (json_extract(body,'$.number')=?
+          AND json_extract(body,'$.runId')=? AND json_extract(body,'$.attempt') < ?))
+      ORDER BY created DESC, rowid DESC LIMIT 24`)
+      .all(now - 30 * 86_400_000, now, current.repoId, current.workflow, current.branch,
+        current.number, current.number, current.runId, current.attempt);
+    const matches: Precedent[] = [];
+    for (const row of rows) {
+      if (typeof row.body !== 'string' || hash(row.body) !== row.digest) throw new Error('Corrupt incident history');
+      const prior: Failure = JSON.parse(row.body);
+      const incident = incidentKey(prior);
+      if (incident !== row.id) throw new Error('History identity mismatch');
+      if (!prior.failed || prior.truncated || prior.jobs.some(job => !job.log || job.log.truncated)) continue;
+      const shared = clusters(prior).map(group => group.signature).filter(signature => signatures.has(signature));
+      if (shared.length) matches.push({ incident, relation: prior.sha === current.sha ? 'same_revision' : 'similar_symptom',
+        signatures: shared });
+      if (matches.length === 3) break;
+    }
+    return matches;
+  }
+
   next() {
     // A previous process may have paid for an answer but died before saving it.
     // Never silently make a second call in that window.
@@ -190,8 +220,11 @@ export class WatchStore {
       limits: this.db.prepare('SELECT * FROM limits').all(),
       polls: this.db.prepare('SELECT * FROM polls ORDER BY started DESC LIMIT 10').all(),
       incidents: this.db.prepare('SELECT id,state,body,diagnosis FROM failures ORDER BY created DESC LIMIT 20').all()
-        .map(row => ({ id: row.id, state: row.state, failure: JSON.parse(String(row.body)),
-          diagnosis: JSON.parse(String(row.diagnosis)) })),
+        .map(row => {
+          const failure: Failure = JSON.parse(String(row.body));
+          return { id: row.id, state: row.state, failure, watch: watchSummary(failure),
+            diagnosis: JSON.parse(String(row.diagnosis)) };
+        }),
       events: this.db.prepare('SELECT * FROM events ORDER BY seq DESC LIMIT 40').all(),
     };
   }
@@ -200,10 +233,12 @@ export class WatchStore {
     this.atomic(() => {
       for (const current of result.latest) {
         this.db.prepare(`UPDATE failures SET state='superseded' WHERE state IN ('pending','finishing','diagnosed','needs_human')
-          AND json_extract(body,'$.workflow')=? AND json_extract(body,'$.branch')=?
+          AND json_extract(body,'$.repoId')=? AND json_extract(body,'$.workflow')=? AND json_extract(body,'$.branch')=?
           AND (json_extract(body,'$.number') < ? OR (json_extract(body,'$.number')=? AND
-            (json_extract(body,'$.attempt') < ? OR json_extract(body,'$.sha') != ? OR ?=0)))`)
-          .run(current.workflow, current.branch, current.number, current.number, current.attempt, current.sha, Number(current.failed));
+            (json_extract(body,'$.attempt') < ? OR (json_extract(body,'$.attempt')=? AND
+              (json_extract(body,'$.sha') != ? OR ?=0)))))`)
+          .run(current.repoId, current.workflow, current.branch, current.number, current.number,
+            current.attempt, current.attempt, current.sha, Number(current.failed));
       }
       for (const { run, state } of result.skipped) {
         const raw = JSON.stringify({ ...run, jobs: [], truncated: true });

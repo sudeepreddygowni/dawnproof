@@ -1,0 +1,7 @@
+# SonarQube Cloud · public main baseline
+
+**PASS for public main only**, observed 21 December 2026 11:39–11:40 UTC. Anonymous `git ls-remote` for [Dawnproof](https://github.com/sudeepreddygowni/dawnproof) and the latest [main analysis](https://sonarcloud.io/api/project_analyses/search?project=sudeepreddygowni_dawnproof&branch=main&p=1&ps=1) agreed on `8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7`. Analysis `140d102e-0046-48c7-91cc-d1bb822723f9`, 2026-12-19 15:31:05 UTC. [Project](https://sonarcloud.io/summary/overall?id=sudeepreddygowni_dawnproof&branch=main) listed only `main` (LONG); timestamp matches. No local review branch or candidate result.
+
+- MCP gate by analysis ID: **OK**, all five new-code conditions OK. Reliability, security and maintainability each 1 (A), threshold 1; duplication 0.0% vs 3%; hotspots reviewed 100% vs 100%.
+- Branch measures, not immutable per-analysis metrics: 21,566 non-comment lines; all three overall ratings 1 (A); 0 bugs, vulnerabilities, smells, violations, duplicated lines (0.0%) and hotspots. New violations and hotspots 0. Open/confirmed searches returned 0 overall and 0 in the new-code period. No hotspot detail review inferred. Overall and new coverage values absent, not zero.
+- Recheck GitHub head, analysis revision, gate by ID and branch measures after any approved publication. Do not transfer this result to a candidate or the unpublished release.

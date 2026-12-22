@@ -1,0 +1,38 @@
+{
+  "schema": "dawnproof.patrol-manifest.v1",
+  "revision": "338d712b4a00e95558ff0a5b24b0a189ceabc62e",
+  "repository": "sudeepreddygowni/dawnproof",
+  "run": {
+    "id": "final-dawn-20261221",
+    "mode": "monitor",
+    "status": "review_required",
+    "started": "2026-12-21T17:28:11.423Z",
+    "finished": "2026-12-22T01:30:00.007Z",
+    "elapsedMs": 28908584,
+    "stoppedBy": "window",
+    "unattended": null,
+    "continuousMonitoring": true,
+    "provenance": "read_only_monitoring"
+  },
+  "report": "571d3189a7d6592009ff1a2a7efc0ceac498e88ea4889ea929223e7443bf0c9a",
+  "reportSchema": "dawnproof.morning.v2",
+  "generated": "2026-12-22T01:30:00.007Z",
+  "replayValidated": true,
+  "completed": 32,
+  "failed": 1,
+  "missed": 0,
+  "checkpoints": 352,
+  "resumes": 0,
+  "longestSegmentMs": 28799843,
+  "delivery": "disabled",
+  "unattendedAttestation": null,
+  "publicRelease": "requires human review",
+  "sha256": {
+    "report/morning-report.json": "d5049b5e3f896da01ef2554682e8844731f951678066101a5adaf79cc2babed6",
+    "run-log.jsonl": "ca81b8f7a84fac005fa747ce671f40a0fd53c182c4064852c25a1cd393ab8aed",
+    "slack.json": "632d9b60c0d9235bdf4290242140a6cd1fe98fb3a9495abb2e57057e7eaa1ee4",
+    "morning-report.html": "4740dccd00d1af00c3b5895197f6bcd82d6dd2c6961bbb2fc3f0f220a684fc5e",
+    "morning-report.md": "bb8566c0c2a689e28768f87157c657db11674bcce1a08e12d95d569c135207fb",
+    "public-briefing.md": "c154923dc88cd5b64008471a998b4e4e66006cca0ab46870b37ddb44c7b41740"
+  }
+}

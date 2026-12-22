@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'sha256-CUtmq69ODuEzeGezpjikHOv8oNs1zhp1cSO2ws6CcaI='; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Operation Final Dawn · Morning report · final-dawn-20261221</title><style>
+*{box-sizing:border-box}
+:root{--ink:#142f37;--sea:#17635d;--quiet:#4a6064;--line:#cdd8d5;--paper:#fcfbf7;--rust:#944218}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+header{background:var(--ink);color:#fffaf0;border-bottom:4px solid #edaa6b}
+header>div,main,nav,footer{width:min(62rem,90%);margin:auto}
+header>div{padding:2.7rem 0 2rem}
+.brand,small,h2 span,dt{font-size:.8rem;font-weight:650;letter-spacing:.05em;text-transform:uppercase}
+.brand{color:#ffca98;display:flex;gap:.75rem;align-items:center;letter-spacing:.16em}
+.brand:before{content:'';width:2.5rem;height:1.25rem;background:#ffbf86;border-radius:2rem 2rem 0 0;border-bottom:3px double var(--ink);box-shadow:0 2px #ffbf86}
+h1,h2,h3,p,ul,ol,dl{margin:0 0 1rem}
+h1,h2{font:normal clamp(1.65rem,4vw,2.35rem)/1.15 Georgia,serif;letter-spacing:-.025em}
+h1{font-size:clamp(2.2rem,6.5vw,4.4rem);margin:.9rem 0}
+h2{display:flex;gap:.8rem;align-items:baseline;margin-bottom:1.35rem}
+h2 span{color:var(--rust);letter-spacing:.12em}
+h3{font-size:1.12rem;margin-top:1.5rem;margin-bottom:.5rem}
+small{display:inline-block;padding:.25rem .6rem;border:1px solid #93c8c0;color:#d8f6ed;border-radius:.25rem}
+a,summary{cursor:pointer;color:var(--sea);font-weight:650;text-underline-offset:.22em}
+a:hover,summary:hover{text-decoration-thickness:.15em;color:var(--rust)}
+:focus-visible{outline:3px solid #a94a0b;outline-offset:4px}
+nav{display:flex;flex-wrap:wrap;gap:.3rem 1.4rem;padding:.7rem 0;font-size:.94rem}
+nav a{padding:.5rem 0}
+section,footer{padding:clamp(1.6rem,4vw,2.65rem) 0;border-top:1px solid var(--line)}
+section>:last-child,article>:last-child{margin-bottom:0}
+section p,li{max-width:80ch}
+.lead{font-size:clamp(1.15rem,3vw,1.5rem);line-height:1.4;max-width:56ch}
+.notice{background:#f9ebda;border-left:.24rem solid #b96129;padding:1rem;max-width:none}
+article{padding:1.3rem 0;border-top:1px solid var(--line)}
+article h3{margin-top:0}
+li+li{margin-top:.65rem}
+ul,ol{padding-left:1.45rem}
+li::marker{color:var(--sea)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));gap:1px;background:#e4eae7;border:1px solid var(--line);border-radius:.55rem;overflow:hidden}
+dl div{display:flex;flex-direction:column;justify-content:space-between;gap:.45rem;padding:1rem;background:white}
+dt,caption,footer{color:var(--quiet)}
+dd{margin:0;font-weight:600;line-height:1.35}
+#scorecard dd{color:var(--sea);font:600 1.6rem/1.2 system-ui,sans-serif}
+code{font-size:.9em;color:var(--sea)}
+details{border-top:1px solid var(--line);padding:.8rem 0}
+details[open] summary{margin-bottom:.9rem}
+table{width:100%;border-collapse:collapse;table-layout:fixed;margin:1.5rem 0 1rem;text-align:right}
+caption{text-align:left;padding-bottom:.75rem}
+th,td{padding:.58rem .7rem;border-bottom:1px solid var(--line)}
+th:first-child{width:40%;text-align:left}
+thead,tr:nth-child(even){background:#eaf1ed}
+@media(max-width:38rem){header>div{padding:1.6rem 0}dl{grid-template-columns:repeat(2,minmax(0,1fr))}dl div{padding:.75rem}dt{font-size:.75rem}th,td{padding:.55rem .12rem;font-size:.85rem}th:first-child{width:36%}}
+@media print{body{font-size:10pt;background:white}header,small,.brand{color:black;background:white}nav,footer{display:none}section,header>div{padding:1rem 0}h2,h3,summary{break-after:avoid}dl div,article,tr{break-inside:avoid}}
+</style></head>
+<body><header id="top"><div><div class="brand">Dawnproof · Morning report</div><h1>Operation Final Dawn</h1>
+<p>sudeepreddygowni/dawnproof / main · 2026-12-22T01:30:00.007Z</p>
+<small>Public read-only monitoring · public observations · no unattended attestation</small></div></header>
+<nav aria-label="Briefing shortcuts"><a href="#decision">Decision</a><a href="#operations">Failures</a><a href="#quality">Quality</a><a href="#actions">Actions (0)</a><a href="#evidence">Evidence</a></nav>
+<main><section id="decision" aria-labelledby="decision-title"><h2 id="decision-title"><span>01</span>Executive decision</h2><p class="lead"><strong>review required</strong> · observed checks passed</p>
+      <p>2026-12-21T17:28:11.423Z → 2026-12-22T01:30:00.007Z · 8h 1m 48.584s elapsed.</p>
+      <p>Last poll: observed checks passed. CI: passed. SonarQube: passed. This is not a current-head guarantee.</p>
+      <p class="notice"><strong>First action</strong> · Confirm the last completed poll and restore missing observations.</p>
+      <p>0 observed head changes; 0 new incidents, 0 carried, 0 open decisions. Candidates: 0. Local passes: 0 simulated, 0 live. Hosted passes: 0.</p>
+      <p>This snapshot does not qualify an unattended run or authorize a repair, publication or merge.</p></section>
+<section id="scorecard" aria-labelledby="scorecard-title"><h2 id="scorecard-title"><span>02</span>Scorecard</h2><dl><div><dt>Polls completed / scheduled</dt><dd>32 / 32</dd></div><div><dt>Planned slots</dt><dd>32</dd></div><div><dt>Collection failures</dt><dd>1</dd></div><div><dt>Missed slots</dt><dd>0</dd></div><div><dt>Repositories observed</dt><dd>1</dd></div><div><dt>Open decisions</dt><dd>0</dd></div><div><dt>New incidents</dt><dd>0</dd></div><div><dt>Carried unresolved</dt><dd>0</dd></div><div><dt>Repeated observations</dt><dd>0</dd></div><div><dt>Watchtower checkpoints</dt><dd>32</dd></div><div><dt>Diagnostician checkpoints</dt><dd>32</dd></div><div><dt>Policy assessments</dt><dd>32</dd></div><div><dt>Diagnosis reservations</dt><dd>0</dd></div><div><dt>Repair starts</dt><dd>0</dd></div><div><dt>Local passes</dt><dd>0</dd></div><div><dt>Hosted passes</dt><dd>0</dd></div><div><dt>Native checkpoints</dt><dd>352</dd></div><div><dt>Native resumes</dt><dd>0</dd></div><div><dt>Duplicates suppressed</dt><dd>0</dd></div><div><dt>Resolved with evidence</dt><dd>0</dd></div><div><dt>No longer observed</dt><dd>0</dd></div><div><dt>API reservations</dt><dd>404</dd></div><div><dt>Confirmed transport attempts</dt><dd>404</dd></div><div><dt>Responses</dt><dd>403</dd></div><div><dt>Actual network requests</dt><dd>404</dd></div><div><dt>API failures</dt><dd>1</dd></div><div><dt>Unconfirmed reservations</dt><dd>0</dd></div></dl></section>
+<section id="operations" aria-labelledby="operations-title"><h2 id="operations-title"><span>03</span>Operational failures</h2><p class="notice"><strong>Slack · disabled</strong> — No notification requested.</p>
+    <ul><li>1 collection failures, 0 unfinished polls, 0 missed slots and 0 continuity gaps. Coverage is incomplete.</li><li>1 API failures, including 1 network failures. 0 reservations lack a transport receipt.</li><li>Hosted CI: 0 failed, 1 unconfirmed. Inspect the corresponding poll receipts.</li><li>SonarQube: 0 failed, 1 unconfirmed. Inspect the corresponding poll receipts.</li></ul>
+    <p>No attested live grant. Live repair and publication disabled.</p></section>
+<section id="quality" aria-labelledby="quality-title"><h2 id="quality-title"><span>04</span>SonarQube quality gate</h2><p class="notice"><strong>Last gate · OK</strong> · sudeepreddygowni_dawnproof / main</p>
+    <dl><div><dt>Analysis ID</dt><dd>140d102e-0046-48c7-91cc-d1bb822723f9</dd></div><div><dt>Analyzed</dt><dd>2026-12-19T15:31:05.000Z</dd></div><div><dt>Collected</dt><dd>2026-12-22T01:15:05.135Z</dd></div><div><dt>Analysis age at collection</dt><dd>57h 44m 0.135s</dd></div></dl>
+    <p>Analyzed revision · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code></p>
+    <h3>Gate conditions</h3><ul><li>new_reliability_rating: OK · 1 (fails if above 1)</li><li>new_security_rating: OK · 1 (fails if above 1)</li><li>new_maintainability_rating: OK · 1 (fails if above 1)</li><li>new_duplicated_lines_density: OK · 0.0 (fails if above 3)</li><li>new_security_hotspots_reviewed: OK · 100.0 (fails if below 100)</li></ul>
+    <table><caption>First gate OK → last gate OK · first analysis 140d102e-0046-48c7-91cc-d1bb822723f9</caption>
+    <thead><tr><th scope="col">Measure</th><th scope="col">First</th><th scope="col">Last</th><th scope="col">Change</th></tr></thead>
+    <tbody><tr><th scope="row">Reliability</th><td>A (1)</td><td>A (1)</td><td>0</td></tr><tr><th scope="row">Security</th><td>A (1)</td><td>A (1)</td><td>0</td></tr><tr><th scope="row">Maintainability</th><td>A (1)</td><td>A (1)</td><td>0</td></tr><tr><th scope="row">Coverage</th><td>—</td><td>—</td><td>—</td></tr><tr><th scope="row">Duplication</th><td>0%</td><td>0%</td><td>0 pp</td></tr><tr><th scope="row">Open issues</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Bugs</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Vulnerabilities</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Security hotspots</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Code smells</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Violations</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">Non-comment lines</th><td>21566</td><td>21566</td><td>0</td></tr><tr><th scope="row">Lines to cover</th><td>—</td><td>—</td><td>—</td></tr><tr><th scope="row">Uncovered lines</th><td>—</td><td>—</td><td>—</td></tr></tbody></table>
+    <p>Only bound first and last polls are compared. A (1) is best, E (5) worst. Changes in percentages use percentage points (pp). A dash means unavailable, not zero. These measurements are not a security clearance.</p></section>
+<section id="workflows" aria-labelledby="workflows-title"><h2 id="workflows-title"><span>05</span>Workflows and recovery</h2><p>Last poll · <strong>CI passed · SonarQube passed</strong></p>
+    <p>Last poll revision · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code></p>
+    <dl><div><dt>Omega workflows</dt><dd>32</dd></div><div><dt>Checkpoints</dt><dd>352</dd></div><div><dt>Resumes</dt><dd>0</dd></div><div><dt>Recovery attempts</dt><dd>0</dd></div><div><dt>Recovered polls completed</dt><dd>0</dd></div><div><dt>Observed head changes</dt><dd>0</dd></div></dl>
+    <details><summary>Poll receipts (32)</summary><ol><li><strong>Poll 1 · 2026-12-21T17:30:00.003Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T17:30:02.830Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, unavailable persistent</li><li><strong>Poll 2 · 2026-12-21T17:45:00.003Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T17:45:02.475Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 3 · 2026-12-21T18:00:00.003Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T18:00:02.412Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 4 · 2026-12-21T18:15:00.002Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T18:15:02.569Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 5 · 2026-12-21T18:30:00.004Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T18:30:02.394Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 6 · 2026-12-21T18:45:00.001Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T18:45:02.394Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 7 · 2026-12-21T19:00:00.003Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T19:00:02.501Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 8 · 2026-12-21T19:15:00.002Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T19:15:02.473Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 9 · 2026-12-21T19:30:00.005Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T19:30:02.602Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 10 · 2026-12-21T19:45:00.002Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T19:45:02.594Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 11 · 2026-12-21T20:00:00.003Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T20:00:02.690Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 12 · 2026-12-21T20:15:00.004Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T20:15:02.572Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 13 · 2026-12-21T20:30:00.002Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T20:30:02.463Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 14 · 2026-12-21T20:45:00.001Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T20:45:02.339Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 15 · 2026-12-21T21:00:00.002Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T21:00:02.396Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 16 · 2026-12-21T21:15:00.002Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T21:15:02.982Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 17 · 2026-12-21T21:30:00.003Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T21:30:02.378Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 18 · 2026-12-21T21:45:00.002Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T21:45:02.477Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 19 · 2026-12-21T22:00:00.002Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T22:00:02.292Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 20 · 2026-12-21T22:15:00.002Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T22:15:02.676Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 21 · 2026-12-21T22:30:00.003Z</strong><br>Head · <code>unavailable</code>
+      <br>CI · unconfirmed · no receipt
+      <br>SonarQube · unconfirmed · no receipt
+      <br>Review route · refresh missing receipts · unavailable open, unavailable persistent</li><li><strong>Poll 22 · 2026-12-21T22:45:00.002Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T22:45:02.468Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, unavailable persistent</li><li><strong>Poll 23 · 2026-12-21T23:00:00.003Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T23:00:02.599Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 24 · 2026-12-21T23:15:00.004Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T23:15:02.502Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 25 · 2026-12-21T23:30:00.002Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T23:30:02.436Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 26 · 2026-12-21T23:45:00.003Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-21T23:45:02.634Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 27 · 2026-12-22T00:00:00.003Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-22T00:00:02.638Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 28 · 2026-12-22T00:15:00.004Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-22T00:15:02.935Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 29 · 2026-12-22T00:30:00.003Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-22T00:30:02.825Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 30 · 2026-12-22T00:45:00.002Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-22T00:45:02.520Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 31 · 2026-12-22T01:00:00.003Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-22T01:00:02.603Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li><li><strong>Poll 32 · 2026-12-22T01:15:00.003Z</strong><br>Head · <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code>
+      <br>CI · passed · workflow 457728724, run 50505253049, attempt 1 · collected 2026-12-22T01:15:03.029Z
+      <br>SonarQube · passed · analysis 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK
+      <br>Review route · continue observing · 0 open, 0 persistent</li></ol></details>
+    </section>
+<section id="agents" aria-labelledby="agents-title"><h2 id="agents-title"><span>06</span>Agent activity</h2><h3>Watchtower</h3><p>Scheduled intake: 0 discoveries; 0 duplicate observations suppressed. No log investigation implied. 32 checkpointed Omega intake decisions.</p><h3>Diagnostician</h3><p>0 new diagnoses. Scheduled monitoring does not run model investigations; historical labels are not root causes. 32 deterministic Omega review routes, not model diagnoses.</p><h3>Tirion</h3><p>Worker receipts: 0 live-mode, 0 stand-in. Tirion status: not launched.</p><h3>Verifier</h3><p>Local passes: 0. Rejections: 0. No hosted candidate claim.</p><h3>Reporter</h3><p>32 poll records and 1963 events. Deterministic projection; no narrative inference.</p>
+      <dl><div><dt>Model reservations</dt><dd>0</dd></div><div><dt>Worker requests</dt><dd>unavailable</dd></div><div><dt>Input tokens</dt><dd>unavailable</dd></div><div><dt>Output tokens</dt><dd>unavailable</dd></div><div><dt>Estimated cost (USD micros)</dt><dd>unavailable</dd></div><div><dt>Repair reservations</dt><dd>0</dd></div></dl>
+      <p>Routing decisions are not proof of root cause. Unavailable usage and cost are not zero.</p></section>
+<section id="repairs" aria-labelledby="repairs-title"><h2 id="repairs-title"><span>07</span>Repair verification</h2><dl><div><dt>Remotely verified repairs</dt><dd>0</dd></div><div><dt>Live local passes only</dt><dd>0</dd></div><div><dt>Simulated local passes</dt><dd>0</dd></div><div><dt>Candidates generated</dt><dd>0</dd></div><div><dt>Failed candidates</dt><dd>0</dd></div><div><dt>Rejected</dt><dd>0</dd></div><div><dt>Withheld</dt><dd>0</dd></div><div><dt>Quarantined</dt><dd>0</dd></div></dl>
+    <p>Branch checks do not verify unpublished patches. A local pass is not a hosted pass. Failed and rejected counts may overlap.</p>
+    </section>
+<section id="continuity" aria-labelledby="continuity-title"><h2 id="continuity-title"><span>08</span>Continuity</h2><p>Planned window · 2026-12-21T23:00:00+05:30 → 2026-12-22T07:00:00+05:30 (Asia/Kolkata)</p>
+    <p>Actual run · 2026-12-21T17:28:11.423Z → 2026-12-22T01:30:00.007Z</p>
+    <dl><div><dt>Target duration</dt><dd>8h 0m 0s</dd></div><div><dt>Elapsed time</dt><dd>8h 1m 48.584s</dd></div><div><dt>Observed active time</dt><dd>7h 59m 59.843s</dd></div><div><dt>Longest continuous segment</dt><dd>7h 59m 59.843s</dd></div><div><dt>Heartbeats</dt><dd>483</dd></div><div><dt>Interruptions</dt><dd>0</dd></div><div><dt>Poll interval</dt><dd>0h 15m 0s</dd></div><div><dt>Stopped by</dt><dd>window</dd></div><div><dt>Last heartbeat</dt><dd>2026-12-22T01:30:00.007Z</dd></div><div><dt>Runtime limit</dt><dd>8h 0m 0s</dd></div></dl>
+    <p>Active time excludes recorded gaps. Neither elapsed time nor heartbeats attest unattended operation or continuous coverage of the window.</p>
+    </section>
+<section id="actions" aria-labelledby="actions-title"><h2 id="actions-title"><span>09</span>Prioritized morning actions</h2><p>No open incident decisions. Missing evidence is not a pass.</p>
+    </section>
+<section id="evidence" aria-labelledby="evidence-title"><h2 id="evidence-title"><span>10</span>Provenance and limits</h2><p>Ledger replay validated. First seen means first observed in this monitor history; no legacy repairs imported.</p><dl><div><dt>Run ID</dt><dd>final-dawn-20261221</dd></div><div><dt>Mode</dt><dd>monitor</dd></div><div><dt>Input provenance</dt><dd>read_only_monitoring</dd></div><div><dt>Evidence through</dt><dd>2026-12-22T01:30:00.007Z</dd></div><div><dt>Generated at</dt><dd>2026-12-22T01:30:00.007Z</dd></div><div><dt>Report schema</dt><dd>dawnproof.morning.v2</dd></div><div><dt>Handover schema</dt><dd>dawnproof.handover.v2</dd></div></dl>
+    <p>Local runtime source SHA · <code>338d712b4a00e95558ff0a5b24b0a189ceabc62e</code></p><p>Handover ID · <code>571d3189a7d6592009ff1a2a7efc0ceac498e88ea4889ea929223e7443bf0c9a</code></p>
+    <p>Online references · <a rel="noreferrer noopener" href="https://github.com/sudeepreddygowni/dawnproof/commit/8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7">Observed commit</a> · <a rel="noreferrer noopener" href="https://github.com/sudeepreddygowni/dawnproof/actions/runs/50505253049/attempts/1">Workflow attempt</a> · <a rel="noreferrer noopener" href="https://sonarcloud.io/dashboard?id=sudeepreddygowni_dawnproof">Current SonarQube dashboard</a></p><h3>Limits of the evidence</h3><ul><li>No attested live grant. Live repair and publication disabled.</li><li>No candidate publication, remote verification or automatic merge in this workflow.</li><li>Containment and credential isolation are not established by this report.</li><li>Coverage is incomplete. Elapsed time does not measure continuous monitoring.</li></ul>
+    <details><summary>Reservations and limits</summary><ul><li>incidents: 0 / 20</li><li>diagnoses: 0 / 0</li><li>repairs: 0 / 0</li><li>modelRequests: 0 / 0</li><li>apiRequests: 404 / 480</li></ul></details>
+    <details><summary>Evidence index</summary><p>Paths refer to the validated Morning Report JSON.</p>
+      <ul><li>health: /observations/31</li><li>changes: /revisionChanges, /incidents, /queue</li><li>repair: /candidates, /observations, /tirion</li><li>coverage: /observations, /timeline, /timing, /run</li><li>first: /queue, /tirion, /observations, /timing, /run</li><li>Watchtower: /incidents, /timeline</li><li>Diagnostician: /config/used, /incidents, /observations, /timeline</li><li>Tirion: /tirion, /observations</li><li>Verifier: /candidates, /incidents</li><li>Reporter: /observations, /timeline</li></ul></details></section></main>
+<footer>End of report · <a href="#top">Back to top</a></footer></body></html>

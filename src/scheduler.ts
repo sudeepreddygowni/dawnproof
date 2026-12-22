@@ -57,6 +57,9 @@ function metered(run: Night, store: NightStore, now: () => number, signal: Abort
       throw error;
     }
     const received = now();
+    // Count returned responses separately from pre-dispatch reservations. The next
+    // synchronous save includes this receipt; a crash before it leaves usage uncertain.
+    run.events.push({ at: received, kind: 'api.response', ref: String(result.status) });
     const until = github ? githubRetryAt(result, received) : sonarRetryAt(result, received);
     const failure = !result.ok && result.status !== 304;
     if (until !== undefined) {
@@ -81,7 +84,10 @@ export async function schedule(config: Window, options: Options = {}): Promise<N
   }
   if (remote && !options.sources) throw new Error('Missing trusted monitoring sources');
   using store = new NightStore(options.namespace ?? 'night');
-  const run = store.start(config, now(), options.sources?.monitor);
+  const inputs = !remote ? 'offline' : options.sources?.monitor?.synthetic || options.now || options.pause ||
+    options.transport || options.monotonic || (options.sources !== mainSources && !options.sources?.monitor)
+    ? 'injected' : 'public';
+  const run = store.start(config, now(), options.sources?.monitor, inputs);
   if (run.finished !== null) return run;
   const deadline = Math.min(end, Math.max(start, run.started) + config.maxRuntimeMs);
   const continuous = drive === 'window' && remote;
@@ -92,6 +98,7 @@ export async function schedule(config: Window, options: Options = {}): Promise<N
   const stop = (reason: NonNullable<Night['stop']>) => {
     run.stop = reason;
     run.finished = now();
+    run.reportAt = now();
     if (continuous && run.finished >= deadline) {
       while (run.nextAt < deadline) {
         run.events.push({ at: run.finished, kind: 'poll.missed', ref: new Date(run.nextAt).toISOString() });
@@ -138,8 +145,12 @@ export async function schedule(config: Window, options: Options = {}): Promise<N
       if (options.pause && observer) observer.pulse();
       continue;
     }
-    const poll = unfinished ?? { epoch: due.nextEpochId, started: at, completed: null,
-      ...(continuous ? { slot: run.nextAt } : {}) };
+    // Persist the graph selection before its first effect. An unfinished v1
+    // poll must resume its original graph even after an application upgrade.
+    const poll: Night['polls'][number] = unfinished ?? { epoch: due.nextEpochId, started: at, completed: null,
+      ...(continuous ? { slot: run.nextAt } : {}),
+      ...(continuous && config.mode === 'monitor' && !run.monitor && { patrol: run.inputs === 'mixed' ? 'mixed' :
+        inputs === 'public' ? 'public' : 'injected' }) };
     if (continuous && !unfinished) run.nextAt += config.intervalMs;
     if (!unfinished) run.polls.push(poll);
     store.save(run, at, unfinished ? 'poll.recovered' : 'poll.scheduled', poll.epoch);

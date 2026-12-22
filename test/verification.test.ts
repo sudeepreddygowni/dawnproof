@@ -5,10 +5,10 @@ import { failedWorkflow, qualityIncidents, verify, type Hosted, type Local, type
 
 const at = Date.UTC(2026, 11, 20, 19);
 const sha = 'a'.repeat(40);
-const base = { branch: 'main', sha, collectedAt: new Date(at).toISOString(), status: 'passed', reason: 'synthetic' } as const;
-const ci: Hosted = { ...base, source: 'github', runId: 102, workflowId: 457728724, attempt: 1, seeded: false,
+const base = { branch: 'main', sha, collectedAt: new Date(at).toISOString(), status: 'passed' } as const;
+const ci: Hosted = { ...base, source: 'github', reason: 'required_checks_passed', runId: 102, workflowId: 457728724, attempt: 1, seeded: false,
   headSha: sha, workflowPath: '.github/workflows/ci.yml' };
-const sonar: Quality = { ...base, source: 'sonar', projectKey: 'sudeepreddygowni_dawnproof', organization: 'sudeepreddygowni',
+const sonar: Quality = { ...base, source: 'sonar', reason: 'gate_ok', projectKey: 'sudeepreddygowni_dawnproof', organization: 'sudeepreddygowni',
   analysisId: 'example', analyzedAt: new Date(at - 86_400_000).toISOString(), gate: 'OK', metrics: { ncloc: 10 }, issues: [] };
 const local: Local = { candidateId: '1'.repeat(64), candidateRevision: sha, sourceRevision: 'b'.repeat(40),
   status: 'passed', simulated: false, digest: 'd'.repeat(64), sourceHash: 'e'.repeat(64), testBlob: 'c'.repeat(40),
@@ -34,6 +34,15 @@ test('guardian requires three independent successes at the correct publication i
   assert.equal(verify(local, 'main', at, { ...ci, status: 'pending' }, sonar).state, 'ci_pending');
   assert.equal(verify(local, 'main', at, ci, { ...sonar, status: 'failed', gate: 'ERROR' }).state, 'sonar_failed');
   assert.equal(verify(local, 'main', at, { ...ci, status: 'failed' }, sonar).state, 'ci_failed');
+});
+
+test('a success label cannot override contradictory checkout or collector reasons', () => {
+  for (const change of [{ checkoutSha: local.sourceRevision }, { reason: 'required_checks_failed' }, { reason: 'unknown' }]) {
+    assert.equal(verify(local, 'main', at, { ...ci, ...change }, sonar).state, 'remote_unavailable');
+  }
+  for (const reason of ['gate_error', 'neutral_gate', 'unknown']) {
+    assert.equal(verify(local, 'main', at, ci, { ...sonar, reason }).state, 'remote_unavailable');
+  }
 });
 
 test('candidate verification needs explicit branch opt-in and exact checkout, not just a matching PR head', () => {

@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { AgentWorkflowCheckpoint } from '@future-agi/omega-core';
 import { hash } from '../fixture.js';
 import { stateDirectory } from '../state-path.js';
+import { repairFeedback } from './plan.js';
 import { attemptIdentity, canonicalTask, taskDigest, type RepairTask } from './task.js';
 
 export type Outcome = 'candidate_local_pass_remote_unverified' | 'reproduction_failed' | 'repair_failed' |
@@ -92,7 +93,7 @@ export class Ledger {
     if (!this.last('terminal')) this.add('terminal', { outcome });
     return this.report();
   }
-  report() {
+  report(override?: 'policy_rejected' | 'blocked') {
     const events = this.db.prepare('SELECT seq,at,kind,data,digest FROM events ORDER BY seq').all().map((row, index) => {
       if (row.seq !== index + 1 || typeof row.kind !== 'string' || typeof row.data !== 'string' ||
           row.digest !== hash(`${row.kind}:${row.data}`)) throw new Error('Corrupt repair event');
@@ -100,7 +101,8 @@ export class Ledger {
       const detail = row.kind === 'checkpoint' ? { id: data.cp.id, run: data.run, next: data.cp.nextNodeIds } : data;
       return { seq: row.seq, at: row.at, kind: row.kind, detail };
     });
-    return { seeded: true, simulated: this.task.mode === 'fixture',
-      outcome: this.last<{ outcome: Outcome }>('terminal')?.outcome ?? 'pending', events };
+    const outcome = override ?? this.last<{ outcome: Outcome }>('terminal')?.outcome ?? 'pending';
+    return { seeded: true, simulated: this.task.mode === 'fixture', outcome, events,
+      feedback: repairFeedback(outcome, events) };
   }
 }

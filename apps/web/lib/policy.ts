@@ -72,6 +72,7 @@ const intent = z.discriminatedUnion('action', [
   z.strictObject({ action: z.enum(['rotate', 'revoke']), runner: uuid }),
   z.strictObject({
     action: z.enum(['start', 'schedule']),
+    target,
     key: uuid,
     name,
     runner: uuid,

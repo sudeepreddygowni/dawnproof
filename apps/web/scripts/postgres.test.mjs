@@ -20,6 +20,13 @@ import { startGitHub, finishGitHub, identify } from '../lib/identity.ts';
 import { download } from '../lib/reports.ts';
 import { POST as webhook } from '../app/api/github/webhook/route.ts';
 import { GET as installed } from '../app/api/auth/installed/route.ts';
+import { GET as authStart } from '../app/api/auth/start/route.ts';
+import { GET as callback } from '../app/api/auth/callback/route.ts';
+import { GET as workspace, POST as control } from '../app/api/control/route.ts';
+import { POST as runnerRequest } from '../app/api/runner/route.ts';
+import { POST as logout } from '../app/api/logout/route.ts';
+
+const origin = 'https://control.example.invalid';
 
 async function freePort() {
   const server = createServer();
@@ -154,8 +161,34 @@ async function start(t) {
   assert.ok(state.absent && state.empty);
   await sql.begin(bootstrap);
   await assert.rejects(sql.begin(bootstrap), /precondition/);
-  await sql.unsafe(`ALTER ROLE dawnproof_app LOGIN PASSWORD '${password}'`);
-  process.env.DATABASE_URL = `postgresql://dawnproof_app:${password}@127.0.0.1:${port}/postgres?sslmode=require&channel_binding=require`;
+  // Reproduce the pre-redirect failure on a cold connection, not merely by
+  // changing a role underneath an already authenticated pool. Loopback only.
+  Object.assign(process.env, {
+    DATABASE_URL: `postgresql://dawnproof_app:${password}@127.0.0.1:${port}/postgres?sslmode=require&channel_binding=require`,
+    DAWNPROOF_ORIGIN: origin,
+    DAWNPROOF_GITHUB_CLIENT_ID: 'fixture',
+    DAWNPROOF_GITHUB_CLIENT_SECRET: 'fixture-only',
+    DAWNPROOF_GITHUB_APP_ID: '101',
+    DAWNPROOF_GITHUB_APP_SLUG: 'fixture',
+    DAWNPROOF_ALLOW_PAIRING: '0',
+    DAWNPROOF_ALLOW_MONITORING: '0',
+  });
+  const initial = randomBytes(32).toString('hex');
+  await sql.unsafe(`ALTER ROLE dawnproof_app PASSWORD '${initial}'`);
+  await sql.unsafe(`ALTER ROLE dawnproof_app PASSWORD '${password}'`);
+  const request = new Request(`${origin}/api/auth/start`);
+  const blocked = await authStart(request);
+  assert.equal(blocked.status, 503);
+  assert.equal(blocked.headers.has('location'), false);
+  assert.equal(blocked.headers.has('set-cookie'), false);
+  assert.equal((await sql`SELECT count(*)::int AS count FROM sessions`)[0].count, 0);
+  await sql`ALTER ROLE dawnproof_app LOGIN`;
+  const enabled = await authStart(request);
+  assert.equal(enabled.status, 303);
+  assert.equal(new URL(enabled.headers.get('location')).origin, 'https://github.com');
+  assert.equal((await sql`SELECT count(*)::int AS count FROM sessions WHERE owner='oauth'`)[0].count, 1);
+  await sql`DELETE FROM sessions WHERE owner='oauth'`;
+  t.diagnostic('Cold OAuth start: 503 with NOLOGIN and no challenge; 303 and one challenge after LOGIN');
   return sql;
 }
 
@@ -185,6 +218,28 @@ test('disposable PostgreSQL 18: migrations, runtime grants, rollback and workspa
     ),
     [1, 2, 3],
   );
+  // Exercise drift on the existing pooled session, not just at initial login.
+  // These changes are restricted to the disposable loopback cluster above.
+  for (const [drift, restore] of [
+    ['ALTER ROLE dawnproof_app INHERIT', 'ALTER ROLE dawnproof_app NOINHERIT'],
+    ['ALTER ROLE dawnproof_app NOLOGIN', 'ALTER ROLE dawnproof_app LOGIN'],
+    [
+      'GRANT CREATE ON SCHEMA public TO dawnproof_app',
+      'REVOKE CREATE ON SCHEMA public FROM dawnproof_app',
+    ],
+    [
+      'GRANT SELECT ON candidate_reviews TO dawnproof_app',
+      'REVOKE SELECT ON candidate_reviews FROM dawnproof_app',
+    ],
+    ['GRANT UPDATE ON reports TO dawnproof_app', 'REVOKE UPDATE ON reports FROM dawnproof_app'],
+  ]) {
+    await sql.unsafe(drift);
+    await assert.rejects(
+      transaction(async () => assert.fail('Privileged session reached application code')),
+      /Unsupported control schema or runtime role/,
+    );
+    await sql.unsafe(restore);
+  }
   const indexes = await sql`SELECT indexname FROM pg_indexes WHERE schemaname='public'`;
   for (const name of [
     'commands_history',
@@ -213,18 +268,8 @@ test('disposable PostgreSQL 18: migrations, runtime grants, rollback and workspa
 });
 
 async function controlChecks(t, sql) {
-  const origin = 'https://control.example.invalid';
   const secret = randomBytes(32).toString('hex');
   process.env.DAWNPROOF_GITHUB_WEBHOOK_SECRET = secret;
-  Object.assign(process.env, {
-    DAWNPROOF_ORIGIN: origin,
-    DAWNPROOF_GITHUB_CLIENT_ID: 'fixture',
-    DAWNPROOF_GITHUB_CLIENT_SECRET: 'fixture-only',
-    DAWNPROOF_GITHUB_APP_ID: '101',
-    DAWNPROOF_GITHUB_APP_SLUG: 'fixture',
-    DAWNPROOF_ALLOW_PAIRING: '1',
-    DAWNPROOF_ALLOW_MONITORING: '1',
-  });
   const target = {
     repository: 'acme/widgets',
     repositoryId: 42,
@@ -261,6 +306,12 @@ async function controlChecks(t, sql) {
         return Response.json(repo);
       case '/repos/acme/widgets/branches/main':
         return Response.json({ name: 'main', commit: { sha: 'a'.repeat(40) } });
+      case '/repos/acme/widgets/branches':
+        return Response.json([{ name: 'main' }, { name: 'release' }]);
+      case '/repos/acme/widgets/actions/workflows':
+        return Response.json({ workflows: [{ id: 123, name: 'CI', state: 'active' }] });
+      case '/repos/acme/widgets/actions/runs':
+        return Response.json({ workflow_runs: [] });
       case '/repos/acme/widgets/actions/workflows/123':
         return Response.json({ id: 123, state: 'active' });
       case '/api/components/show':
@@ -287,7 +338,63 @@ async function controlChecks(t, sql) {
     await assert.rejects(finishGitHub(request), { status: 403 });
     return identify(cookie(result));
   }
+  const signIn = await authStart(new Request(`${origin}/api/auth/start`));
+  const state = new URL(signIn.headers.get('location')).searchParams.get('state');
+  const host = new URL(origin).host;
+  const exchange = new Request(`${origin}/api/auth/callback?code=fixture&state=${state}`, {
+    headers: { host, cookie: cookie(signIn) },
+  });
+  const session = await callback(exchange);
+  assert.equal(session.headers.get('location'), `${origin}/console`);
+  assert.equal((await callback(exchange)).headers.get('location'), '/login?error=auth');
+  const headers = { host, origin, cookie: cookie(session), 'content-type': 'application/json' };
+  const read = () => workspace(new Request(`${origin}/api/control`, { headers }));
+  const post = (path, body) => new Request(origin + path, { method: 'POST', headers, body: JSON.stringify(body) });
+  const submit = (body) => control(post('/api/control', body));
+  const before = await (await read()).json();
+  assert.equal(before.pairingEnabled, false);
+  assert.equal(before.monitoringEnabled, false);
+  assert.equal(before.access[0].repositoryId, target.repositoryId);
+  const found = await submit({ action: 'discover', repositoryId: target.repositoryId, branch: 'main' });
+  assert.equal(found.status, 200);
+  const { discovery } = await found.json();
+  assert.deepEqual(discovery.branches, ['main', 'release']);
+  assert.equal(discovery.workflows[0].id, target.workflowId);
+  assert.equal((await submit({ action: 'connect', target })).status, 200);
+  const pairOnly = { action: 'pair', name: 'Pairing only' };
+  assert.equal((await submit(pairOnly)).status, 403);
+  process.env.DAWNPROOF_ALLOW_PAIRING = '1';
+  const issued = await submit(pairOnly);
+  assert.equal(issued.status, 200);
+  const registration = { action: 'pair', synthetic: false, code: (await issued.json()).code };
+  const message = (body, bearer) => runnerRequest(new Request(`${origin}/api/runner`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(bearer && { authorization: `Bearer ${bearer}` }) },
+    body: JSON.stringify(body),
+  }));
+  const enrolled = await message(registration);
+  assert.equal(enrolled.status, 200);
+  const idle = await enrolled.json();
+  assert.equal(idle.workspace, before.workspace);
+  assert.equal((await message(registration)).status, 401);
+  const beat = await message({
+    action: 'heartbeat', active: null, version: '0.1.0', synthetic: false,
+    capabilities: { monitoring: false, scheduling: false, omega: true, github: false,
+      sonar: false, repair: false, tirion: false, containment: false },
+  }, idle.credential);
+  assert.equal(beat.status, 200);
+  assert.deepEqual(await beat.json(), { command: null });
+  const after = await (await read()).json();
+  assert.equal(after.runners[0].id, idle.runner);
+  assert.equal(after.runners[0].status, 'degraded');
+  assert.equal(after.shifts.length, 0);
+  assert.equal((await submit({ action: 'revoke', runner: idle.runner })).status, 200);
+  assert.equal((await logout(post('/api/logout', {}))).status, 200);
+  assert.equal((await read()).status, 401);
   const firstIdentity = await login();
+  assert.deepEqual((await snapshot(firstIdentity)).repositories, [target]);
+  t.diagnostic('Route handlers: mock OAuth, replay rejected, public selection persisted, idle pairing gated, logout invalidated');
+  process.env.DAWNPROOF_ALLOW_MONITORING = '1';
   async function refresh(owner) {
     const current = await startGitHub(new Request(origin + '/api/auth/start'));
     const state = new URL(current.headers.get('location')).searchParams.get('state');
@@ -322,7 +429,9 @@ async function controlChecks(t, sql) {
   const bob = await login();
   assert.equal(bob.access.length, 0);
   await assert.rejects(act(bob, { action: 'connect', target }), { status: 403 });
-  await act(alice, { action: 'connect', target });
+  // The route already saved this connection. A fresh sign-in must retain it
+  // without forcing a second provider check inside the 15-second cooldown.
+  assert.deepEqual((await snapshot(alice)).repositories, [target]);
   const { code } = await act(alice, { action: 'pair', name: 'DB test' });
   const pair = () => dispatch(null, { action: 'pair', code, synthetic: false });
   const pairs = await Promise.allSettled([pair(), pair()]);
@@ -350,6 +459,7 @@ async function controlChecks(t, sql) {
   const limits = { zone: 'UTC', apiRequests: 90, intervalMs: 60000, incidents: 10 };
   const action = {
     action: 'start',
+    target,
     key: randomUUID(),
     runner,
     name: 'Test',

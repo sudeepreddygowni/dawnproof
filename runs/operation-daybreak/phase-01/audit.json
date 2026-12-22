@@ -1,0 +1,63 @@
+{
+  "phase": "01",
+  "runId": "final-dawn-20261221",
+  "engine": "338d712b4a00e95558ff0a5b24b0a189ceabc62e",
+  "reportId": "571d3189a7d6592009ff1a2a7efc0ceac498e88ea4889ea929223e7443bf0c9a",
+  "mode": "monitor",
+  "status": "review_required",
+  "provenance": "read_only_monitoring",
+  "integrity": {
+    "manifest": "manifest.json", "publicCopies": {"run-log.jsonl": "public-timeline.jsonl", "morning-report.html": "morning-report.html"},
+    "manifestSha256": "fe1e00699311e77c6996ad7e3e8b16f34e3e54fcaa4acd61e1e9136bf2a9b939",
+    "schemas": ["dawnproof.patrol-manifest.v1", "dawnproof.morning.v2", "dawnproof.handover.v2"],
+    "originalHashMatches": 6, "missing": [], "referenceDifferences": [],
+    "ledgerDigestMatched": true, "ledgerReplayValidated": true, "publicTimelineByteMatch": true,
+    "sqliteIntegrity": {"night": "ok", "tools": "ok"},
+    "malformedRows": 0, "duplicateRows": 0, "truncatedRows": 0, "sequenceErrors": 0,
+    "originalAttestation": null, "ownerStatement": "owner-attestation.json",
+    "sourceAuthenticated": false, "scope": "Local consistency against original manifest and immutable snapshot, not a signature"
+  },
+  "execution": {
+    "started": "2026-12-21T17:28:11.423Z", "finished": "2026-12-22T01:30:00.007Z",
+    "windowStart": "2026-12-21T23:00:00+05:30", "windowEnd": "2026-12-22T07:00:00+05:30",
+    "elapsedMs": 28908584, "windowMs": 28800000, "observedActiveMs": 28799843,
+    "longestSegmentMs": 28799843, "heartbeats": 483, "maxHeartbeatGapMs": 60007,
+    "interruptions": 0, "stoppedBy": "window"
+  },
+  "records": {"timelineEvents": 1963, "sequencedNonHeartbeatEvents": 1480, "heartbeatRows": 483, "pollSummaries": 32, "publicJsonlRows": 1995},
+  "scheduling": {
+    "intervalMs": 900000, "planned": 32, "scheduled": 32, "completed": 32,
+    "successfulCollections": 31, "failedCollections": 1, "missed": 0, "unfinished": 0,
+    "workflowCompletionPct": 100, "collectionSuccessPct": 96.875
+  },
+  "omega": {
+    "workflows": 32, "checkpoints": 352, "resumes": 0, "recoveredPolls": 0,
+    "recovery": "not_executed", "deterministicWatchtower": 32, "deterministicDiagnostician": 32,
+    "pollsWithEvidenceDigest": 31, "routes": {"continue_observing": 31, "refresh_missing_receipts": 1}
+  },
+  "network": {
+    "budget": 480, "reservations": 404, "confirmedAttempts": 404, "responses": 403,
+    "networkFailures": 1, "httpFailures": 0, "aborted": 0, "unconfirmedReservations": 0, "unused": 76
+  },
+  "engineering": {
+    "repository": "sudeepreddygowni/dawnproof", "branch": "main",
+    "observedRevisions": ["8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7"], "revisionChanges": 0,
+    "matchedPasses": 31, "unconfirmedPolls": 1,
+    "ci": {"workflow": 457728724, "run": 50505253049, "attempt": 1, "status": "passed"},
+    "sonar": {"project": "sudeepreddygowni_dawnproof", "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "analyzed": "2026-12-19T15:31:05.000Z", "gate": "OK", "coverage": null, "freshness": "historical_same_revision"},
+    "candidateVerification": "not_executed", "newIncidents": 0, "unresolvedIncidents": 0,
+    "modelRequests": 0, "aiDiagnoses": 0, "repairAttempts": 0, "genuineTirionRepairs": 0,
+    "generatedCandidates": 0, "verifiedCandidates": 0, "publishedCandidates": 0
+  },
+  "collectionFailure": {
+    "epoch": "final-dawn-20261221-20261221T223000Z", "pollIndex": 20,
+    "workflow": "workflow_run_ce70a94c-e938-4f60-be73-92737dc35dab",
+    "previousSuccessfulCompletion": "2026-12-21T22:15:05.028Z",
+    "at": "2026-12-21T22:30:00.052Z", "sequence": 1248, "classification": "api.network_failure",
+    "operation": "GitHub main branch head", "nextEvent": "head.unavailable", "nextSequence": 1249,
+    "httpStatus": null, "exception": null, "ci": "unconfirmed", "sonar": "unconfirmed",
+    "completed": "2026-12-21T22:30:00.098Z", "nextSuccessfulCompletion": "2026-12-21T22:45:04.616Z",
+    "cause": "Root cause unknown; transient connectivity interruption suspected."
+  },
+  "delivery": {"generated": ["html", "markdown", "json"], "slackPayloadGenerated": true, "slack": "disabled", "deliveries": 0, "receipt": null}
+}

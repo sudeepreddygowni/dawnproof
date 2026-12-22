@@ -11,10 +11,10 @@ const plan = planPublication(review);
 const { sha, branch } = plan;
 function receipts() {
   const collectedAt = new Date().toISOString();
-  const ci: CiEvidence = { source: 'github', status: 'passed', reason: 'synthetic', collectedAt,
+  const ci: CiEvidence = { source: 'github', status: 'passed', reason: 'required_checks_passed', collectedAt,
     branch, sha, headSha: sha, checkoutSha: sha, runId: 10, attempt: 2, runNumber: 3,
     workflowId: 457728724, workflowPath: '.github/workflows/ci.yml', seeded: false };
-  const sonar: SonarEvidence = { source: 'sonar', status: 'passed', reason: 'synthetic', collectedAt,
+  const sonar: SonarEvidence = { source: 'sonar', status: 'passed', reason: 'gate_ok', collectedAt,
     analyzedAt: collectedAt, projectKey, organization, analysisId: 'abc', gate: 'OK',
     branch, sha, metrics: { ncloc: 4 }, issues: [] };
   return { ci, sonar };

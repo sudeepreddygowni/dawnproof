@@ -35,8 +35,14 @@ const links = [
 ] as const;
 
 function subscribe(notify: () => void) {
-  window.addEventListener('hashchange', notify);
-  return () => window.removeEventListener('hashchange', notify);
+  function changed() {
+    // Keep Next's canonical URL in sync with native fragment links. A route
+    // refresh (including the first report download) must not restore Dashboard.
+    window.history.replaceState(null, '', window.location.href);
+    notify();
+  }
+  window.addEventListener('hashchange', changed);
+  return () => window.removeEventListener('hashchange', changed);
 }
 
 function useControl() {
@@ -188,6 +194,7 @@ function Workspace({ data, control }: { data: Snapshot; control: ReturnType<type
   const [notice, announce] = useState('');
   const [pairing, pair] = useState<{ code: string; expires: number }>();
   const main = useRef<HTMLElement>(null);
+  const lastStart = useRef<{ key: string; start: number } | null>(null);
   const { saving, send, refresh } = control;
   useEffect(() => {
     document.title = `dawnproof — ${title}`;
@@ -217,7 +224,12 @@ function Workspace({ data, control }: { data: Snapshot; control: ReturnType<type
     let { action } = pending;
     const now = Date.now();
     if (action !== 'logout' && action.action === 'start') {
-      action = { ...action, start: now, end: now + (action.end - action.start) };
+      // Retry an uncertain submission byte-for-byte. The server compares the
+      // request fingerprint and will not extend an already accepted window.
+      if (lastStart.current?.key !== action.key)
+        lastStart.current = { key: action.key, start: now };
+      const { start } = lastStart.current;
+      action = { ...action, start, end: start + (action.end - action.start) };
     }
     ask(undefined);
     const result = await send(action);

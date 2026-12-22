@@ -15,6 +15,7 @@ import {
   exchange,
   identify,
   loginMode,
+  signInFailure,
   verifyTarget,
 } from "../lib/identity.ts";
 
@@ -60,7 +61,8 @@ function environment(t: TestContext, mode: "local" | "mock") {
     Object.assign(process.env, {
       NODE_ENV: "production",
       DAWNPROOF_ORIGIN: hosted,
-      DATABASE_URL: "postgres://db.invalid/test",
+      DATABASE_URL:
+        "postgres://dawnproof_app:fixture@ep-test-pooler.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
       DAWNPROOF_GITHUB_CLIENT_ID: "fixture",
       DAWNPROOF_GITHUB_CLIENT_SECRET: "fixture-only",
       DAWNPROOF_GITHUB_APP_ID: "101",
@@ -134,6 +136,92 @@ test("a new login revokes prior access snapshots, retaining only stable account 
   );
   assert.equal(rows.length, 1);
   assert.equal(rows[0].login, "alice");
+});
+
+test("reject wrong roles, direct endpoints and connection overrides before OAuth or database access", async (t) => {
+  environment(t, "mock");
+  const valid = process.env.DATABASE_URL!;
+  assert.equal(loginMode(), "github");
+  const cell = valid.replace(".us-east-1.", ".c-12.us-east-1.");
+  process.env.DATABASE_URL = cell;
+  assert.equal(loginMode(), "github");
+  for (const url of [
+    cell.replace("dawnproof_app", "neondb_owner"),
+    cell.replace("-pooler", ""),
+    cell.replace(".c-12.", ".c-12.c-3."),
+    cell.replace(".c-12.", ".c-test."),
+    cell.replace(".c-12.", ".other."),
+    cell.replace(".tech/", ".tech.invalid/"),
+    valid.replace("dawnproof_app", "neondb_owner"),
+    valid.replace("-pooler", ""),
+    valid.replace("neondb", "postgres"),
+    valid.replace(".tech/", ".tech.invalid/"),
+    valid.replace("fixture", "%ff"),
+    valid.replace("require", "disable"),
+    ...[
+      "user=neondb_owner",
+      "%75ser=owner",
+      "host=elsewhere",
+      "options=role",
+      "sslmode=require",
+    ].map((q) => `${valid}&${q}`),
+    "postgres://db.invalid/test",
+    "postgres://%",
+    "postgres://dawnproof_app:fixture@127.0.0.1/postgres",
+  ]) {
+    process.env.DATABASE_URL = url;
+    assert.equal(loginMode(), "unavailable");
+    await assert.rejects(
+      transaction(async () => assert.fail()),
+      /^Error: Hosted storage unavailable$/,
+    );
+    assert.equal(
+      (await start(new Request(hosted + "/api/auth/start"))).status,
+      503,
+    );
+  }
+});
+
+test("auth start diagnostics never reflect credentials, SQL or request details", async (t) => {
+  environment(t, "mock");
+  const privateText = "fixture-sensitive-detail";
+  for (const [code, category] of [
+    ["28000", "storage_authentication"],
+    ["28P01", "storage_authentication"],
+    ["42501", "storage_privileges"],
+    ["42P01", "storage_schema"],
+    ["ENOTFOUND", "storage_connectivity"],
+    [privateText, "challenge_unavailable"],
+  ]) {
+    assert.equal(
+      signInFailure(Object.assign(new Error(privateText), { code })),
+      category,
+    );
+  }
+  assert.equal(
+    signInFailure(new Error("Unsupported control schema or runtime role")),
+    "storage_policy",
+  );
+  const logs: unknown[][] = [];
+  t.mock.method(console, "error", (...args: unknown[]) => logs.push(args));
+  process.env.VERCEL = "1";
+  delete process.env.DAWNPROOF_GITHUB_CLIENT_ID;
+  const request = new Request(`${hosted}/api/auth/start?code=${privateText}`);
+  const first = await start(request);
+  process.env.DATABASE_URL = privateText;
+  const second = await start(request);
+  assert.deepEqual(logs, [
+    ["auth.start.failed", "github_or_origin_configuration"],
+    ["auth.start.failed", "storage_configuration"],
+  ]);
+  assert.equal(first.status, 503);
+  assert.equal(second.status, 503);
+  assert.equal(second.headers.get("cache-control"), "no-store");
+  const text = await first.text();
+  assert.equal(await second.text(), text);
+  assert.ok(
+    !text.includes(privateText) && !text.includes("storage_configuration"),
+  );
 });
 
 test("each missing production setting independently disables auth, with no fallback or callback reflection", async (t) => {
@@ -382,6 +470,14 @@ test("authorized discovery bounds history, strips untrusted metadata and stops o
             ],
           });
         case 5:
+          return Response.json([
+            { name: "main" },
+            { name: "feature/safe", ignored: "private" },
+            { name: "../invalid" },
+            { name: "secret-token" },
+            { name: "feature/safe" },
+          ]);
+        case 6:
           return new Response("private error", {
             status: 403,
             headers: { "retry-after": "60" },
@@ -395,6 +491,7 @@ test("authorized discovery bounds history, strips untrusted metadata and stops o
   await assert.rejects(discover(identity, 42, "../other"), { status: 403 });
   assert.deepEqual(await discover(identity, 42, "main"), {
     revision,
+    branches: ["main", "feature/safe"],
     workflows: [{ id: 123, name: "CI" }],
     runs: [run],
   });
@@ -405,7 +502,8 @@ test("authorized discovery bounds history, strips untrusted metadata and stops o
       status: 429,
       message: /^GitHub rate limit/,
     });
-  assert.equal(calls.length, 6);
+  assert.match(calls[4], /branches\?per_page=50$/);
+  assert.equal(calls.length, 7);
 });
 
 test("mock connect rechecks exact public repo, encoded branch and active workflow with no token", async (t) => {
@@ -450,7 +548,9 @@ test("mock connect rechecks exact public repo, encoded branch and active workflo
   );
   await assert.rejects(
     verifyTarget(identity, { ...selection, branch: "../other" }),
-    { status: 403 },
+    {
+      status: 403,
+    },
   );
   for (const invalid of [
     "a..b",
@@ -471,7 +571,9 @@ test("mock connect rechecks exact public repo, encoded branch and active workflo
   ]) {
     await assert.rejects(
       verifyTarget(identity, { ...selection, branch: invalid }),
-      { status: 403 },
+      {
+        status: 403,
+      },
     );
   }
   assert.equal(requests, 0);

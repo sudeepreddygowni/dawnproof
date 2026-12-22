@@ -7,8 +7,9 @@ import type { ReportAvailability } from './control-contract.js';
 import { NightStore, validateWindow, type Window } from './night-state.js';
 import { mainSources } from './night-sources.js';
 import { schedule, type Options } from './scheduler.js';
-import { report, type Morning } from './reporter.js';
+import { report, validateReport, type Morning } from './reporter.js';
 import { markdown } from './markdown.js';
+import { deliverSlack } from './slack.js';
 
 const minute = 60_000;
 const ist = (ms: number) => new Date(ms + 330 * minute).toISOString().replace('Z', '+05:30');
@@ -48,6 +49,11 @@ export function exportNight(data: Morning, namespace: string): ReportAvailabilit
   if (!data.run.finished || !data.run.stoppedBy || !data.run.continuousMonitoring || data.heartbeats.at(-1)?.state !== 'terminal') {
     throw new Error('Only a terminal continuous run can be exported');
   }
+  // Re-read the committed snapshot before writing any projection, including on replay.
+  using store = new NightStore(namespace);
+  const snapshot = store.read(data.run.id);
+  if (!snapshot) throw new Error('Missing report snapshot');
+  data = validateReport(snapshot, data);
   const dir = join(stateDirectory(namespace), `report-${data.run.id}`);
   mkdirSync(dir, { mode: 0o700, recursive: true });
   const stat = lstatSync(dir);
@@ -84,4 +90,15 @@ export async function continuous(args: string[], options: Options = {}) {
   const data = report(run);
   exportNight(data, namespace);
   return data;
+}
+
+// Only the continuous CLI opts into notification. Connected runners, saved
+// report views and ordinary exports must never post a message on their own.
+export async function continuousBriefing(args: string[], options: Options = {}) {
+  const data = await continuous(args, options);
+  const name = `report-${data.run.id}`;
+  const directory = join(stateDirectory(options.namespace ?? 'night'), name);
+  const slack = await deliverSlack(data, directory);
+  return { run: data.run, activity: data.activity, slack: slack.state,
+    directory: `${process.env.DAWNPROOF_STATE_ROOT ? '<private-root>' : '.omega/dawnproof'}/night/${name}` };
 }
