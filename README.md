@@ -70,8 +70,8 @@ For an optional local dashboard, run `cd apps/web`, `npm ci --ignore-scripts`, t
 
 ## Limits and AI disclosure
 
-- **Live repair is frozen.** No genuine Tirion-generated candidate, hosted repair verification or automatic merge is claimed. The [seeded CI failure](runs/stage-04/seeded-ci.json) and [controlled recovery evidence](runs/operation-first-light/recovery-demonstration.md) are separate experiments.
+- **Live repair is frozen.** The [Ubuntu diagnostic](runs/operation-final-dawn/ubuntu-diagnostic.md) failed before worker spawn: the runner could not construct Tirion’s required sandbox. Monitoring remains read-only and requires a matching runtime seal and state pin. No genuine Tirion-generated candidate, hosted repair verification or automatic merge is claimed. The [seeded CI failure](runs/stage-04/seeded-ci.json) and [controlled recovery evidence](runs/operation-first-light/recovery-demonstration.md) are separate experiments.
 - **Slack was disabled** for this shift. The [owner-only integration](runs/operation-final-dawn/slack.md) requires a pinned private destination and run-specific consent. Do not replay a shift to send a message.
-- **Development tools:** Tirion with OpenAI models assisted coding and review, including isolated subagent work. ChatGPT assisted planning, architecture, research and technical review. Separate Groq `openai/gpt-oss-20b` diagnosis experiments used seeded evidence. None of these are counted as overnight model activity.
+- **Development tools:** Tirion with OpenAI models assisted coding and review, including isolated subagent work. Antigravity assisted with Omega recovery and worker reliability tests. ChatGPT assisted planning, architecture, research and technical review. Separate Groq `openai/gpt-oss-20b` diagnosis experiments used seeded evidence. None of these are counted as overnight model activity.
 
 [Architecture and security](docs/daybreak.md) · [Monitor runbook](runs/operation-final-dawn/runtime.md) · [Contributing](CONTRIBUTING.md)
