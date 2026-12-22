@@ -159,7 +159,7 @@ export async function pollWorkflow(store: NightStore, run: Night, poll: Poll, op
     const runtime = new OmegaRuntime({ tools, providers, autoTracing: false });
     const runner = new AgentWorkflowRunner({ runtime, agents: review?.agents ?? [], durability: 'sync',
       maxSupersteps: workflow.nodes.length, superstepBudget: 'cumulative',
-      journal: { store: journal, runId: hash(`${input}:${run.events.length}`) },
+      journal: { store: journal, runId: hash(input) },
       onCheckpoint(checkpoint, context) {
         if (checkpoint.phase === 'failed') return;
         if (!poll.checkpoint) store.save(run, now(), 'omega.workflow', context.workflowRunId);
