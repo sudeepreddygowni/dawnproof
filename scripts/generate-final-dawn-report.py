@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 P1 = ROOT / 'runs/operation-daybreak/phase-01'
-OUT = ROOT / 'runs/operation-daybreak/final-dawn-morning-report-redesigned.html'
+OUT = ROOT / 'runs/operation-daybreak/dawnproof-morning-report-2026-12-22.html'
 
 
 def require(condition, message):
@@ -410,7 +410,7 @@ page = f'''<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Dawnproof · Morning Report · {esc(audit["runId"])}</title>
+<title>Dawnproof — Morning Report | December 22, 2026</title>
 <style>
 :root {{
   color-scheme: dark;
@@ -834,7 +834,7 @@ footer {{
       </div>
 
       <div class="sealed-note">
-        <strong>Redesigned presentation artifact · original sealed report preserved untouched.</strong>
+        <strong>Standalone presentation report · original sealed report preserved untouched.</strong>
         Source SHA-256 verified against <code>phase-01/SHA256SUMS</code> (6/6 matches; manifest <code>{esc(audit["integrity"]["manifestSha256"])}</code>).
         No events, repairs, model calls, or runs were fabricated or added.
       </div>
@@ -1319,7 +1319,7 @@ footer {{
 <footer>
   <div class="wrap row">
     <div>
-      <strong>dawnproof</strong> · Operation Final Dawn · Redesigned presentation artifact for <code>{esc(audit["runId"])}</code><br>
+      <strong>dawnproof</strong> · Operation Final Dawn · Morning Report for <code>{esc(audit["runId"])}</code><br>
       <span class="sub">Original sealed report: <code>runs/operation-daybreak/phase-01/morning-report.html</code> (untouched).</span>
     </div>
     <a href="#top">Back to top ↑</a>
