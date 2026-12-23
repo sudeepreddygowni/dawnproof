@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Dawnproof — Morning Report | December 22, 2026</title>
+<style>
+:root {
+  color-scheme: dark;
+  --canvas: #0b0e14;
+  --rail: #10141c;
+  --panel: #151a23;
+  --raised: #1c222d;
+  --line: #272d38;
+  --rule: #3b4350;
+  --ink: #f4f5f7;
+  --dim: #a1aabb;
+  --quiet: #929baa;
+  --accent: #f5b96b;
+  --fill: #f5b96b;
+  --on: #15100b;
+  --good: #4bc99b;
+  --bad: #f87171;
+  --info: #7ca5fa;
+  --warn: #e8b85c;
+  --ease: cubic-bezier(0.2, 0.8, 0.1, 1);
+  --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --tint: color-mix(in srgb, var(--accent) 9%, var(--rail));
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --canvas: #f4f6fa;
+  --rail: #ffffff;
+  --panel: #ffffff;
+  --raised: #ebeff5;
+  --line: #d4dae3;
+  --rule: #abb5c2;
+  --ink: #101723;
+  --dim: #475469;
+  --quiet: #55627a;
+  --accent: #8d4a00;
+  --fill: #8d4a00;
+  --on: #ffffff;
+  --good: #006443;
+  --bad: #b72432;
+  --info: #2458b0;
+  --warn: #815500;
+  --tint: #fff2dc;
+}
+* { box-sizing: border-box; border-radius: 0; margin: 0; }
+html { scroll-padding-top: 84px; scroll-behavior: smooth; }
+body {
+  font: 400 15px/1.55 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.25s, color 0.25s;
+}
+a { color: var(--accent); text-underline-offset: 4px; text-decoration: none; }
+a:hover { text-decoration: underline; }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--info); outline-offset: 3px; }
+.mono { font: 400 12.5px/1.5 var(--mono); letter-spacing: -0.015em; }
+code { font: 400 12px/1.5 var(--mono); overflow-wrap: anywhere; word-break: break-word; }
+.over { font: 500 11px/1.2 var(--mono); color: var(--quiet); text-transform: uppercase; letter-spacing: 0.1em; }
+.sub { font-size: 13px; color: var(--dim); }
+.muted { color: var(--dim); }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.accent { color: var(--accent); }
+.info { color: var(--info); }
+.warn { color: var(--warn); }
+.break { overflow-wrap: anywhere; word-break: break-word; }
+h1, h2, h3, strong { font-weight: 500; line-height: 1.16; letter-spacing: -0.025em; }
+h1 { font-size: clamp(36px, 5.2vw, 68px); letter-spacing: -0.05em; line-height: 0.98; }
+h2 { font-size: clamp(21px, 2.2vw, 28px); letter-spacing: -0.03em; }
+h3 { font-size: 16px; }
+.wrap { width: min(1280px, 100%); margin: auto; padding-inline: clamp(16px, 3vw, 40px); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.inline { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Header */
+.top {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--rail); border-bottom: 1px solid var(--line);
+}
+.top nav {
+  min-height: 64px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding-block: 8px;
+}
+.logo {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 20px; font-weight: 500; letter-spacing: -0.04em;
+  color: var(--ink); margin-right: auto; text-decoration: none;
+}
+.logo:hover { color: var(--accent); text-decoration: none; }
+.nav-links { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.nav-links a {
+  color: var(--dim); padding: 6px 10px; font-size: 13.5px;
+  border: 1px solid transparent;
+}
+.nav-links a:hover { color: var(--ink); background: var(--raised); text-decoration: none; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 36px; padding: 0 12px; font-size: 13px; font-weight: 500;
+  border: 1px solid var(--rule); color: var(--ink); background: var(--panel);
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+.btn:hover { background: var(--ink); color: var(--canvas); border-color: var(--ink); }
+.btn.active { background: var(--fill); color: var(--on); border-color: var(--fill); }
+
+/* Tags */
+.tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  font: 500 11.5px/1.2 var(--mono); padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, currentColor 38%, transparent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  white-space: nowrap;
+}
+
+/* Hero */
+.hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  padding: clamp(32px, 4vw, 56px) 0 40px;
+  border-bottom: 1px solid var(--line);
+}
+.hero::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(ellipse 68% 58% at 85% 18%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 65%);
+}
+.masthead {
+  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 28px; align-items: end; padding-bottom: 26px;
+  border-bottom: 2px solid var(--ink);
+}
+.hero-meta {
+  display: grid; gap: 8px; justify-items: end; text-align: right;
+}
+.sealed-note {
+  font: 400 12px/1.45 var(--mono); color: var(--dim);
+  border-left: 2px solid var(--accent); background: var(--tint);
+  padding: 10px 14px; margin-top: 20px;
+}
+.hero-card {
+  margin-top: 26px; background: var(--panel);
+  border: 1px solid var(--rule); box-shadow: 6px 6px 0 var(--tint);
+}
+.kpis {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+  background: var(--line); gap: 1px;
+}
+.kpi {
+  background: var(--panel); padding: 18px 20px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.kpi .val {
+  font-size: clamp(22px, 2.2vw, 30px); font-weight: 500;
+  letter-spacing: -0.04em; line-height: 1.1;
+}
+.kpi .lbl { font-size: 12.5px; color: var(--dim); }
+.kpi .hint { font: 400 11.5px/1.3 var(--mono); color: var(--quiet); }
+.verdict-bar {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 1px; background: var(--line); border-top: 1px solid var(--line);
+}
+.verdict-bar > div { background: var(--panel); padding: 18px 20px; }
+.notice {
+  border-left: 3px solid var(--accent); background: var(--tint);
+  padding: 14px 18px;
+}
+.notice.bad-notice { border-left-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--panel)); }
+.notice.good-notice { border-left-color: var(--good); background: color-mix(in srgb, var(--good) 8%, var(--panel)); }
+
+/* Sections */
+main { padding-bottom: 64px; }
+section {
+  padding: clamp(32px, 4vw, 52px) 0;
+  border-bottom: 1px solid var(--line);
+}
+.sec-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; margin-bottom: 22px;
+}
+.sec-head h2 { display: flex; align-items: baseline; gap: 12px; }
+.sec-num { font: 500 12px/1 var(--mono); color: var(--accent); letter-spacing: 0.1em; }
+.panel {
+  background: var(--panel); border: 1px solid var(--line); min-width: 0;
+}
+.panel-head {
+  padding: 14px 20px; border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.panel-body { padding: 20px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.stack { display: grid; gap: 20px; }
+
+/* Charts */
+.chart-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.chart { width: 100%; height: auto; display: block; }
+.chart-wide { min-width: 680px; }
+.chart-sub-wide { min-width: 460px; }
+.svg-axis { font: 400 10.5px var(--mono); fill: var(--quiet); }
+.svg-sub { font: 400 9.5px var(--mono); fill: var(--dim); }
+.svg-note { font: 400 10.5px var(--mono); fill: var(--accent); }
+.svg-warn { font: 500 10px var(--mono); fill: var(--warn); }
+.svg-bad { font: 600 10.5px var(--mono); fill: var(--bad); }
+.svg-bad-sub { font: 500 9.5px var(--mono); fill: var(--bad); }
+.poll-bar { cursor: pointer; transition: opacity 0.15s; }
+.poll-bar:hover, .poll-bar:focus { opacity: 0.72; outline: none; }
+.poll-inspector {
+  margin-top: 14px; padding: 14px 16px;
+  border: 1px solid var(--rule); background: var(--rail);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;
+  font-size: 13px;
+}
+.poll-inspector strong { display: block; font: 400 12px var(--mono); color: var(--quiet); margin-bottom: 3px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font: 400 11.5px var(--mono); color: var(--dim); }
+.legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+
+/* Horizontal bars */
+.hbar-list { display: grid; gap: 14px; }
+.hbar-row {
+  display: grid; grid-template-columns: minmax(190px, 1.4fr) minmax(120px, 2fr) 54px;
+  gap: 14px; align-items: center;
+}
+.hbar-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hbar-meta .muted { font-size: 12px; }
+.hbar-track { height: 12px; background: var(--raised); border: 1px solid var(--line); position: relative; }
+.hbar-fill { display: block; height: 100%; }
+.hbar-val { text-align: right; font-weight: 500; }
+
+/* Agent pipeline */
+.pipeline {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1px; background: var(--line); border: 1px solid var(--line);
+}
+.agent-card {
+  background: var(--panel); padding: 18px; display: flex; flex-direction: column; gap: 10px;
+}
+.agent-card .stat { font-size: 26px; font-weight: 500; letter-spacing: -0.04em; line-height: 1.05; }
+.agent-card p { font-size: 13px; color: var(--dim); }
+.agent-step {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap;
+}
+.agent-step .over { font-size: 10px; letter-spacing: 0.06em; white-space: nowrap; }
+.agent-step .tag { font-size: 10px; padding: 3px 6px; white-space: nowrap; }
+.checkpoint-strip {
+  display: grid; grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 16px;
+}
+.cp-node {
+  background: var(--rail); padding: 10px 8px; font: 400 11px/1.3 var(--mono);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.cp-node .n { color: var(--accent); font-size: 10px; }
+.cp-node.cp-fail { background: color-mix(in srgb, var(--bad) 12%, var(--rail)); border-top: 2px solid var(--bad); }
+.cp-node.cp-ok { border-top: 2px solid var(--good); }
+
+/* Scorecard hairline grid */
+.score-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+  gap: 1px; background: var(--line); border: 1px solid var(--line);
+}
+.score-cell {
+  background: var(--panel); padding: 14px 16px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+}
+.score-cell dt { font-size: 12px; color: var(--dim); }
+.score-cell dd { font-size: 22px; font-weight: 500; letter-spacing: -0.03em; }
+
+/* Gate cards */
+.gate-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 1px; background: var(--line); border: 1px solid var(--line);
+}
+.gate-card { background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.gate-val { font-size: 24px; font-weight: 500; color: var(--good); line-height: 1.1; }
+.gate-name { font-size: 11.5px; color: var(--dim); }
+
+/* Timeline failure triptych */
+.triptych {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px; background: var(--line); border: 1px solid var(--line);
+}
+.triptych > div { background: var(--panel); padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+.triptych .fail-col { background: color-mix(in srgb, var(--bad) 8%, var(--panel)); }
+
+/* Tables */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); background: var(--panel); }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13.5px; }
+th, td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th {
+  background: var(--rail); font: 500 11.5px/1.2 var(--mono);
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--quiet);
+  white-space: nowrap;
+}
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--raised); }
+tr.fail-row { background: color-mix(in srgb, var(--bad) 9%, var(--panel)); }
+tr.fail-row:hover { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); }
+td small { display: block; color: var(--dim); font-size: 11.5px; margin-top: 2px; }
+.small-col { min-width: 280px; }
+
+/* Key-value facts */
+.facts { display: grid; }
+.facts > div {
+  display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr);
+  gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); align-items: baseline;
+}
+.facts > div:first-child { border-top: 0; padding-top: 0; }
+.facts dt { font-size: 13px; color: var(--dim); }
+.facts dd { font: 400 12.5px/1.5 var(--mono); overflow-wrap: anywhere; }
+
+/* Details */
+details { border: 1px solid var(--line); background: var(--panel); }
+summary {
+  list-style: none; cursor: pointer; padding: 14px 18px;
+  display: flex; align-items: center; justify-content: space-between;
+  font-weight: 500; font-size: 14px;
+}
+summary::-webkit-details-marker { display: none; }
+summary::after { content: '+'; font: 400 18px/1 var(--mono); color: var(--accent); }
+details[open] > summary { border-bottom: 1px solid var(--line); }
+details[open] > summary::after { content: '−'; }
+.details-body { padding: 16px 18px; }
+ul.clean { padding-left: 18px; display: grid; gap: 6px; font-size: 14px; color: var(--dim); }
+ul.clean li::marker { color: var(--accent); }
+
+/* Progress bars */
+.budget-bar { height: 10px; background: var(--raised); border: 1px solid var(--line); margin-top: 6px; }
+.budget-fill { height: 100%; background: var(--accent); }
+
+footer {
+  background: var(--rail); border-top: 1px solid var(--line);
+  padding: 28px 0; font-size: 13px; color: var(--dim);
+}
+
+@media (max-width: 1060px) {
+  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .checkpoint-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .masthead, .verdict-bar, .grid-2, .triptych { grid-template-columns: 1fr; }
+  .hero-meta { justify-items: start; text-align: left; }
+}
+@media (max-width: 680px) {
+  .top nav { flex-wrap: nowrap; gap: 6px; min-height: 52px; padding-block: 6px; }
+  .nav-links { display: none; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-3, .pipeline { grid-template-columns: 1fr; }
+  .checkpoint-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hbar-row { grid-template-columns: 1fr 48px; }
+  .hbar-track { grid-column: 1 / -1; order: 3; }
+  .facts > div { grid-template-columns: 1fr; gap: 2px; }
+  th, td { padding: 9px 10px; font-size: 12px; }
+  .small-col { min-width: 220px; }
+  .hero-card { box-shadow: 4px 4px 0 var(--tint); }
+}
+@media print {
+  :root, :root[data-theme='light'] {
+    --canvas: #fff; --rail: #fff; --panel: #fff; --raised: #f3f4f6;
+    --line: #cbd5e1; --rule: #64748b; --ink: #000; --dim: #334155; --quiet: #475569;
+    --accent: #7a3e00; --fill: #7a3e00; --on: #fff; --good: #065f46; --bad: #991b1b;
+    --info: #1e40af; --warn: #7a3e00; --tint: #fff7ed; color-scheme: light;
+  }
+  .top .btn, .nav-links, .filter-bar { display: none !important; }
+  .top { position: static; }
+  .hero-card { box-shadow: none; }
+  section { padding: 18px 0; break-inside: auto; }
+  .panel, .table-wrap, .pipeline, .triptych, .gate-grid, tr { break-inside: avoid; }
+  details > .details-body { display: block !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<header class="top" id="top">
+  <nav class="wrap" aria-label="Report navigation">
+    <a class="logo" href="#top">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <path fill="currentColor" fill-rule="evenodd" style="color:var(--accent)" d="M2.584 22A14 14 0 0 1 23.079 5.921L13 16 8.5 11.5 5.5 14.5 13 22Z M13 22L26.387 8.613A14 14 0 0 1 29.416 22Z M2 24H30V28H2Z"/>
+      </svg>
+      dawnproof
+    </a>
+    <div class="nav-links">
+      <a href="#charts">Charts</a>
+      <a href="#agents">Agents</a>
+      <a href="#failure">04:00 Failure</a>
+      <a href="#scorecard">Scorecard</a>
+      <a href="#quality">Quality Gate</a>
+      <a href="#polls">Polls (32)</a>
+      <a href="#evidence">Evidence</a>
+    </div>
+    <button type="button" class="btn" id="themeBtn" aria-label="Toggle light or dark theme">Light</button>
+    <button type="button" class="btn" id="printBtn">Print</button>
+  </nav>
+</header>
+
+<main>
+  <!-- 01 HERO / EXECUTIVE SUMMARY -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap">
+      <div class="masthead">
+        <div>
+          <div class="inline" style="margin-bottom:14px">
+            <span class="over">Operation Final Dawn · Morning Handover</span>
+            <span class="tag warn">review_required</span>
+            <span class="tag info">read_only_monitoring</span>
+          </div>
+          <h1 id="hero-title">Morning Report</h1>
+          <p class="muted" style="margin-top:12px;font-size:17px;max-width:56ch">
+            Genuine completed 8-hour monitoring shift on <code class="mono">sudeepreddygowni/dawnproof</code> / <code class="mono">main</code>.
+            Every number, timestamp, checkpoint ID, and hash is sourced directly from the sealed Phase 01 ledger snapshot.
+          </p>
+        </div>
+        <div class="hero-meta">
+          <span class="over">Run ID</span>
+          <span class="mono" style="font-size:16px;color:var(--accent)">final-dawn-20261221</span>
+          <span class="over" style="margin-top:6px">Scheduled Window (Asia/Kolkata)</span>
+          <span class="mono">2026-12-21T23:00:00+05:30 → 2026-12-22T07:00:00+05:30</span>
+          <span class="over" style="margin-top:6px">Actual Run (UTC)</span>
+          <span class="mono">2026-12-21T17:28:11.423Z → 2026-12-22T01:30:00.007Z</span>
+        </div>
+      </div>
+
+      <div class="sealed-note">
+        <strong>Standalone presentation report · original sealed report preserved untouched.</strong>
+        Source SHA-256 verified against <code>phase-01/SHA256SUMS</code> (6/6 matches; manifest <code>fe1e00699311e77c6996ad7e3e8b16f34e3e54fcaa4acd61e1e9136bf2a9b939</code>).
+        No events, repairs, model calls, or runs were fabricated or added.
+      </div>
+
+      <div class="hero-card">
+        <div class="kpis">
+          <div class="kpi">
+            <span class="lbl">Workflows completed</span>
+            <span class="val good">32 / 32</span>
+            <span class="hint">100% scheduled</span>
+          </div>
+          <div class="kpi">
+            <span class="lbl">Complete collections</span>
+            <span class="val warn">31 / 32</span>
+            <span class="hint">96.875% · 1 net fail</span>
+          </div>
+          <div class="kpi">
+            <span class="lbl">Omega checkpoints</span>
+            <span class="val accent">352</span>
+            <span class="hint">0 resumes · 11/poll</span>
+          </div>
+          <div class="kpi">
+            <span class="lbl">Observed active</span>
+            <span class="val">7h 59m 59.8s</span>
+            <span class="hint">28,799,843 ms · 483 beats</span>
+          </div>
+          <div class="kpi">
+            <span class="lbl">API reservations</span>
+            <span class="val">404 / 480</span>
+            <span class="hint">403 ok · 76 unused</span>
+          </div>
+          <div class="kpi">
+            <span class="lbl">Repairs / LLM calls</span>
+            <span class="val">0 / 0</span>
+            <span class="hint">Tirion not launched</span>
+          </div>
+        </div>
+        <div class="verdict-bar">
+          <div>
+            <div class="over" style="margin-bottom:6px">01 · Executive Decision</div>
+            <p style="font-size:15px">
+              <strong>review required</strong> · observed checks passed on last poll (CI: <span class="good">passed</span>, SonarQube: <span class="good">passed</span>).
+              8h 1m 48.584s elapsed (stopped by <code class="mono">window</code>). 0 observed head changes, 0 new incidents, 0 carried, 0 open decisions.
+              Candidates: 0 (0 simulated, 0 live local passes, 0 hosted passes). This is <strong>not</strong> a current-head guarantee and does not qualify an unattended run or authorize repair, publication, or merge.
+            </p>
+          </div>
+          <div>
+            <div class="notice">
+              <div class="over accent" style="margin-bottom:4px">First action</div>
+              <p style="font-size:14px">Confirm the last completed poll and restore missing observations (Poll 21 at 04:00 IST / 22:30Z). Obtain fresh CI &amp; SonarQube receipts on any proposed release SHA before merging.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 CHARTS -->
+  <section id="charts" aria-labelledby="charts-title">
+    <div class="wrap stack">
+      <div class="sec-head">
+        <h2><span class="sec-num">02</span>Overnight Telemetry &amp; Timeline</h2>
+        <div class="legend">
+          <span><i style="background:var(--good)"></i>Complete collection (31)</span>
+          <span><i style="background:var(--bad)"></i>Network failure / unconfirmed (1)</span>
+          <span><i style="background:var(--tint);border:1px solid var(--rule)"></i>Owner-reported unattended interval</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Scheduled Poll Duration &amp; Status (32 Slots · 15m Interval)</h3>
+            <span class="sub">Click or hover any bar to inspect exact UTC/IST timestamps, duration, receipts, and workflow ID.</span>
+          </div>
+          <span class="mono muted">min 95 ms · max 11,098 ms · 0 missed slots</span>
+        </div>
+        <div class="panel-body">
+          <div class="chart-scroll"><svg viewBox="0 0 960 276" class="chart chart-wide" role="img" aria-label="Bar chart of duration and outcome for all 32 scheduled overnight polls. Poll 21 at 04:00 IST failed at 95 milliseconds due to a network failure; all other 31 polls passed."><rect x="101.2" y="42" width="838.8" height="188" fill="var(--tint)" opacity="0.55"/><line x1="101.2" y1="24" x2="101.2" y2="42" stroke="var(--accent)" stroke-width="1" stroke-dasharray="2 2"/><text x="107.2" y="32" class="svg-note">Owner-reported unattended interval (~23:30–07:00 IST · testimony only)</text><line x1="48" y1="230.0" x2="940" y2="230.0" stroke="var(--line)" stroke-width="1"/><text x="40" y="234.0" text-anchor="end" class="svg-axis">0s</text><line x1="48" y1="183.0" x2="940" y2="183.0" stroke="var(--line)" stroke-width="1"/><text x="40" y="187.0" text-anchor="end" class="svg-axis">3s</text><line x1="48" y1="136.0" x2="940" y2="136.0" stroke="var(--line)" stroke-width="1"/><text x="40" y="140.0" text-anchor="end" class="svg-axis">6s</text><line x1="48" y1="89.0" x2="940" y2="89.0" stroke="var(--line)" stroke-width="1"/><text x="40" y="93.0" text-anchor="end" class="svg-axis">9s</text><line x1="48" y1="42.0" x2="940" y2="42.0" stroke="var(--line)" stroke-width="1"/><text x="40" y="46.0" text-anchor="end" class="svg-axis">12s</text><rect class="poll-bar" data-poll="1" x="50.5" y="153.2" width="22.9" height="76.8" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 1: passed, 4903 milliseconds"><title>Poll 1 (index 0) · 23:00:00 IST (2026-12-21T17:30:00.003Z)
+Duration: 4903 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><text x="61.9" y="256" text-anchor="middle" class="svg-axis">23:00</text><text x="61.9" y="270" text-anchor="middle" class="svg-sub">#1</text><rect class="poll-bar" data-poll="2" x="78.4" y="172.9" width="22.9" height="57.1" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 2: passed, 3642 milliseconds"><title>Poll 2 (index 1) · 23:15:00 IST (2026-12-21T17:45:00.003Z)
+Duration: 3642 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="3" x="106.2" y="156.7" width="22.9" height="73.3" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 3: passed, 4680 milliseconds"><title>Poll 3 (index 2) · 23:30:00 IST (2026-12-21T18:00:00.003Z)
+Duration: 4680 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="4" x="134.1" y="56.1" width="22.9" height="173.9" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 4: passed, 11098 milliseconds"><title>Poll 4 (index 3) · 23:45:00 IST (2026-12-21T18:15:00.002Z)
+Duration: 11098 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="5" x="162.0" y="167.4" width="22.9" height="62.6" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 5: passed, 3995 milliseconds"><title>Poll 5 (index 4) · 00:00:00 IST (2026-12-21T18:30:00.004Z)
+Duration: 3995 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><text x="173.4" y="256" text-anchor="middle" class="svg-axis">00:00</text><text x="173.4" y="270" text-anchor="middle" class="svg-sub">#5</text><rect class="poll-bar" data-poll="6" x="189.9" y="162.2" width="22.9" height="67.8" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 6: passed, 4327 milliseconds"><title>Poll 6 (index 5) · 00:15:00 IST (2026-12-21T18:45:00.001Z)
+Duration: 4327 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="7" x="217.8" y="165.7" width="22.9" height="64.3" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 7: passed, 4106 milliseconds"><title>Poll 7 (index 6) · 00:30:00 IST (2026-12-21T19:00:00.003Z)
+Duration: 4106 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="8" x="245.6" y="149.9" width="22.9" height="80.1" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 8: passed, 5112 milliseconds"><title>Poll 8 (index 7) · 00:45:00 IST (2026-12-21T19:15:00.002Z)
+Duration: 5112 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="9" x="273.5" y="151.2" width="22.9" height="78.8" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 9: passed, 5027 milliseconds"><title>Poll 9 (index 8) · 01:00:00 IST (2026-12-21T19:30:00.005Z)
+Duration: 5027 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><text x="284.9" y="256" text-anchor="middle" class="svg-axis">01:00</text><text x="284.9" y="270" text-anchor="middle" class="svg-sub">#9</text><rect class="poll-bar" data-poll="10" x="301.4" y="165.4" width="22.9" height="64.6" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 10: passed, 4124 milliseconds"><title>Poll 10 (index 9) · 01:15:00 IST (2026-12-21T19:45:00.002Z)
+Duration: 4124 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="11" x="329.2" y="153.7" width="22.9" height="76.3" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 11: passed, 4873 milliseconds"><title>Poll 11 (index 10) · 01:30:00 IST (2026-12-21T20:00:00.003Z)
+Duration: 4873 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="12" x="357.1" y="150.6" width="22.9" height="79.4" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 12: passed, 5067 milliseconds"><title>Poll 12 (index 11) · 01:45:00 IST (2026-12-21T20:15:00.004Z)
+Duration: 5067 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="13" x="385.0" y="154.4" width="22.9" height="75.6" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 13: passed, 4828 milliseconds"><title>Poll 13 (index 12) · 02:00:00 IST (2026-12-21T20:30:00.002Z)
+Duration: 4828 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><text x="396.4" y="256" text-anchor="middle" class="svg-axis">02:00</text><text x="396.4" y="270" text-anchor="middle" class="svg-sub">#13</text><rect class="poll-bar" data-poll="14" x="412.9" y="161.6" width="22.9" height="68.4" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 14: passed, 4363 milliseconds"><title>Poll 14 (index 13) · 02:15:00 IST (2026-12-21T20:45:00.001Z)
+Duration: 4363 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="15" x="440.8" y="160.3" width="22.9" height="69.7" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 15: passed, 4450 milliseconds"><title>Poll 15 (index 14) · 02:30:00 IST (2026-12-21T21:00:00.002Z)
+Duration: 4450 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="16" x="468.6" y="154.2" width="22.9" height="75.8" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 16: passed, 4838 milliseconds"><title>Poll 16 (index 15) · 02:45:00 IST (2026-12-21T21:15:00.002Z)
+Duration: 4838 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="17" x="496.5" y="161.9" width="22.9" height="68.1" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 17: passed, 4349 milliseconds"><title>Poll 17 (index 16) · 03:00:00 IST (2026-12-21T21:30:00.003Z)
+Duration: 4349 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><text x="507.9" y="256" text-anchor="middle" class="svg-axis">03:00</text><text x="507.9" y="270" text-anchor="middle" class="svg-sub">#17</text><rect class="poll-bar" data-poll="18" x="524.4" y="151.8" width="22.9" height="78.2" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 18: passed, 4990 milliseconds"><title>Poll 18 (index 17) · 03:15:00 IST (2026-12-21T21:45:00.002Z)
+Duration: 4990 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="19" x="552.2" y="163.2" width="22.9" height="66.8" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 19: passed, 4263 milliseconds"><title>Poll 19 (index 18) · 03:30:00 IST (2026-12-21T22:00:00.002Z)
+Duration: 4263 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="20" x="580.1" y="151.3" width="22.9" height="78.7" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 20: passed, 5026 milliseconds"><title>Poll 20 (index 19) · 03:45:00 IST (2026-12-21T22:15:00.002Z)
+Duration: 5026 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect x="606.0" y="42" width="26.9" height="188" fill="var(--bad)" opacity="0.10"/><line x1="619.4" y1="76" x2="619.4" y2="218.0" stroke="var(--bad)" stroke-dasharray="3 3" stroke-width="1"/><text x="619.4" y="58" text-anchor="middle" class="svg-bad">Poll 21</text><text x="619.4" y="71" text-anchor="middle" class="svg-bad-sub">95 ms · net fail</text><rect class="poll-bar" data-poll="21" x="608.0" y="224.0" width="22.9" height="6.0" fill="var(--bad)" tabindex="0" role="button" aria-label="Inspect Poll 21: unconfirmed, 95 milliseconds"><title>Poll 21 (index 20) · 04:00:00 IST (2026-12-21T22:30:00.003Z)
+Duration: 95 ms · CI: unconfirmed · Sonar: unconfirmed
+Route: refresh_missing_receipts</title></rect><text x="619.4" y="256" text-anchor="middle" class="svg-bad-sub">04:00</text><text x="619.4" y="270" text-anchor="middle" class="svg-sub">#21</text><rect class="poll-bar" data-poll="22" x="635.9" y="157.7" width="22.9" height="72.3" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 22: passed, 4614 milliseconds"><title>Poll 22 (index 21) · 04:15:00 IST (2026-12-21T22:45:00.002Z)
+Duration: 4614 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="23" x="663.8" y="149.5" width="22.9" height="80.5" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 23: passed, 5137 milliseconds"><title>Poll 23 (index 22) · 04:30:00 IST (2026-12-21T23:00:00.003Z)
+Duration: 5137 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="24" x="691.6" y="151.4" width="22.9" height="78.6" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 24: passed, 5015 milliseconds"><title>Poll 24 (index 23) · 04:45:00 IST (2026-12-21T23:15:00.004Z)
+Duration: 5015 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="25" x="719.5" y="162.3" width="22.9" height="67.7" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 25: passed, 4321 milliseconds"><title>Poll 25 (index 24) · 05:00:00 IST (2026-12-21T23:30:00.002Z)
+Duration: 4321 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><text x="730.9" y="256" text-anchor="middle" class="svg-axis">05:00</text><text x="730.9" y="270" text-anchor="middle" class="svg-sub">#25</text><rect class="poll-bar" data-poll="26" x="747.4" y="155.0" width="22.9" height="75.0" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 26: passed, 4790 milliseconds"><title>Poll 26 (index 25) · 05:15:00 IST (2026-12-21T23:45:00.003Z)
+Duration: 4790 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="27" x="775.2" y="153.4" width="22.9" height="76.6" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 27: passed, 4891 milliseconds"><title>Poll 27 (index 26) · 05:30:00 IST (2026-12-22T00:00:00.003Z)
+Duration: 4891 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="28" x="803.1" y="150.6" width="22.9" height="79.4" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 28: passed, 5071 milliseconds"><title>Poll 28 (index 27) · 05:45:00 IST (2026-12-22T00:15:00.004Z)
+Duration: 5071 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="29" x="831.0" y="160.2" width="22.9" height="69.8" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 29: passed, 4455 milliseconds"><title>Poll 29 (index 28) · 06:00:00 IST (2026-12-22T00:30:00.003Z)
+Duration: 4455 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><text x="842.4" y="256" text-anchor="middle" class="svg-axis">06:00</text><text x="842.4" y="270" text-anchor="middle" class="svg-sub">#29</text><rect class="poll-bar" data-poll="30" x="858.9" y="153.3" width="22.9" height="76.7" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 30: passed, 4896 milliseconds"><title>Poll 30 (index 29) · 06:15:00 IST (2026-12-22T00:45:00.002Z)
+Duration: 4896 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="31" x="886.8" y="160.4" width="22.9" height="69.6" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 31: passed, 4441 milliseconds"><title>Poll 31 (index 30) · 06:30:00 IST (2026-12-22T01:00:00.003Z)
+Duration: 4441 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><rect class="poll-bar" data-poll="32" x="914.6" y="147.9" width="22.9" height="82.1" fill="var(--good)" tabindex="0" role="button" aria-label="Inspect Poll 32: passed, 5243 milliseconds"><title>Poll 32 (index 31) · 06:45:00 IST (2026-12-22T01:15:00.003Z)
+Duration: 5243 ms · CI: passed · Sonar: passed
+Route: continue_observing</title></rect><text x="926.1" y="256" text-anchor="middle" class="svg-axis">06:45</text><text x="926.1" y="270" text-anchor="middle" class="svg-sub">#32</text></svg></div>
+          <div class="poll-inspector" id="pollInspector" aria-live="polite">
+            <div><strong>Selected Poll</strong><span id="piTitle" class="mono">Poll 21 (index 20) · 04:00:00 IST</span></div>
+            <div><strong>Status &amp; Duration</strong><span id="piStatus" class="mono bad">unconfirmed · 95 ms</span></div>
+            <div><strong>CI / SonarQube</strong><span id="piChecks" class="mono">CI unconfirmed · Sonar unconfirmed</span></div>
+            <div><strong>Omega Route</strong><span id="piRoute" class="mono">refresh_missing_receipts</span></div>
+            <div style="grid-column:1 / -1"><strong>Workflow Run ID</strong><span id="piWf" class="mono break">workflow_run_ce70a94c-e938-4f60-be73-92737dc35dab</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Cumulative API Request Budget</h3>
+            <span class="mono accent">404 / 480 (84.2%)</span>
+          </div>
+          <div class="panel-body">
+            <div class="chart-scroll"><svg viewBox="0 0 520 220" class="chart chart-sub-wide" role="img" aria-label="Cumulative API request reservations across 483 heartbeats, rising from 0 to 404 of the 480 request budget with 76 unused."><line x1="44" y1="186.0" x2="504" y2="186.0" stroke="var(--line)" stroke-width="1"/><text x="38" y="190.0" text-anchor="end" class="svg-axis">0</text><line x1="44" y1="144.5" x2="504" y2="144.5" stroke="var(--line)" stroke-width="1"/><text x="38" y="148.5" text-anchor="end" class="svg-axis">120</text><line x1="44" y1="103.0" x2="504" y2="103.0" stroke="var(--line)" stroke-width="1"/><text x="38" y="107.0" text-anchor="end" class="svg-axis">240</text><line x1="44" y1="61.5" x2="504" y2="61.5" stroke="var(--line)" stroke-width="1"/><text x="38" y="65.5" text-anchor="end" class="svg-axis">360</text><line x1="44" y1="20.0" x2="504" y2="20.0" stroke="var(--line)" stroke-width="1"/><text x="38" y="24.0" text-anchor="end" class="svg-axis">480</text><line x1="44" y1="20" x2="504" y2="20" stroke="var(--warn)" stroke-dasharray="4 3" stroke-width="1"/><text x="50" y="32" class="svg-warn">Budget ceiling · 480</text><polygon points="44,186 44.0,186.0 45.0,186.0 45.9,181.5 46.9,181.5 47.8,181.5 48.8,181.5 49.7,181.5 50.7,181.5 51.6,181.5 52.6,181.5 53.5,181.5 54.5,181.5 55.5,181.5 56.4,181.5 57.4,181.5 58.3,181.5 59.3,181.5 60.2,177.0 61.2,177.0 62.1,177.0 63.1,177.0 64.0,177.0 65.0,177.0 66.0,177.0 66.9,177.0 67.9,177.0 68.8,177.0 69.8,177.0 70.7,177.0 71.7,177.0 72.6,177.0 73.6,177.0 74.6,172.5 75.5,172.5 76.5,172.5 77.4,172.5 78.4,172.5 79.3,172.5 80.3,172.5 81.2,172.5 82.2,172.5 83.1,172.5 84.1,172.5 85.1,172.5 86.0,172.5 87.0,172.5 87.9,172.5 88.9,168.0 89.8,168.0 90.8,168.0 91.7,168.0 92.7,168.0 93.6,168.0 94.6,168.0 95.6,168.0 96.5,168.0 97.5,168.0 98.4,168.0 99.4,168.0 100.3,168.0 101.3,168.0 102.2,168.0 103.2,163.5 104.1,163.5 105.1,163.5 106.1,163.5 107.0,163.5 108.0,163.5 108.9,163.5 109.9,163.5 110.8,163.5 111.8,163.5 112.7,163.5 113.7,163.5 114.7,163.5 115.6,163.5 116.6,163.5 117.5,159.0 118.5,159.0 119.4,159.0 120.4,159.0 121.3,159.0 122.3,159.0 123.2,159.0 124.2,159.0 125.2,159.0 126.1,159.0 127.1,159.0 128.0,159.0 129.0,159.0 129.9,159.0 130.9,159.0 131.8,154.5 132.8,154.5 133.7,154.5 134.7,154.5 135.7,154.5 136.6,154.5 137.6,154.5 138.5,154.5 139.5,154.5 140.4,154.5 141.4,154.5 142.3,154.5 143.3,154.5 144.2,154.5 145.2,154.5 146.2,150.0 147.1,150.0 148.1,150.0 149.0,150.0 150.0,150.0 150.9,150.0 151.9,150.0 152.8,150.0 153.8,150.0 154.8,150.0 155.7,150.0 156.7,150.0 157.6,150.0 158.6,150.0 159.5,150.0 160.5,145.5 161.4,145.5 162.4,145.5 163.3,145.5 164.3,145.5 165.3,145.5 166.2,145.5 167.2,145.5 168.1,145.5 169.1,145.5 170.0,145.5 171.0,145.5 171.9,145.5 172.9,145.5 173.8,145.5 174.8,141.0 175.8,141.0 176.7,141.0 177.7,141.0 178.6,141.0 179.6,141.0 180.5,141.0 181.5,141.0 182.4,141.0 183.4,141.0 184.3,141.0 185.3,141.0 186.3,141.0 187.2,141.0 188.2,141.0 189.1,136.5 190.1,136.5 191.0,136.5 192.0,136.5 192.9,136.5 193.9,136.5 194.9,136.5 195.8,136.5 196.8,136.5 197.7,136.5 198.7,136.5 199.6,136.5 200.6,136.5 201.5,136.5 202.5,136.5 203.4,132.1 204.4,132.1 205.4,132.1 206.3,132.1 207.3,132.1 208.2,132.1 209.2,132.1 210.1,132.1 211.1,132.1 212.0,132.1 213.0,132.1 213.9,132.1 214.9,132.1 215.9,132.1 216.8,132.1 217.8,127.6 218.7,127.6 219.7,127.6 220.6,127.6 221.6,127.6 222.5,127.6 223.5,127.6 224.4,127.6 225.4,127.6 226.4,127.6 227.3,127.6 228.3,127.6 229.2,127.6 230.2,127.6 231.1,127.6 232.1,123.1 233.0,123.1 234.0,123.1 235.0,123.1 235.9,123.1 236.9,123.1 237.8,123.1 238.8,123.1 239.7,123.1 240.7,123.1 241.6,123.1 242.6,123.1 243.5,123.1 244.5,123.1 245.5,123.1 246.4,118.6 247.4,118.6 248.3,118.6 249.3,118.6 250.2,118.6 251.2,118.6 252.1,118.6 253.1,118.6 254.0,118.6 255.0,118.6 256.0,118.6 256.9,118.6 257.9,118.6 258.8,118.6 259.8,118.6 260.7,114.1 261.7,114.1 262.6,114.1 263.6,114.1 264.5,114.1 265.5,114.1 266.5,114.1 267.4,114.1 268.4,114.1 269.3,114.1 270.3,114.1 271.2,114.1 272.2,114.1 273.1,114.1 274.1,114.1 275.1,109.6 276.0,109.6 277.0,109.6 277.9,109.6 278.9,109.6 279.8,109.6 280.8,109.6 281.7,109.6 282.7,109.6 283.6,109.6 284.6,109.6 285.6,109.6 286.5,109.6 287.5,109.6 288.4,109.6 289.4,105.1 290.3,105.1 291.3,105.1 292.2,105.1 293.2,105.1 294.1,105.1 295.1,105.1 296.1,105.1 297.0,105.1 298.0,105.1 298.9,105.1 299.9,105.1 300.8,105.1 301.8,105.1 302.7,105.1 303.7,100.6 304.6,100.6 305.6,100.6 306.6,100.6 307.5,100.6 308.5,100.6 309.4,100.6 310.4,100.6 311.3,100.6 312.3,100.6 313.2,100.6 314.2,100.6 315.2,100.6 316.1,100.6 317.1,100.6 318.0,96.1 319.0,96.1 319.9,96.1 320.9,96.1 321.8,96.1 322.8,96.1 323.7,96.1 324.7,96.1 325.7,96.1 326.6,96.1 327.6,96.1 328.5,96.1 329.5,96.1 330.4,96.1 331.4,96.1 332.3,95.7 333.3,95.7 334.2,95.7 335.2,95.7 336.2,95.7 337.1,95.7 338.1,95.7 339.0,95.7 340.0,95.7 340.9,95.7 341.9,95.7 342.8,95.7 343.8,95.7 344.7,95.7 345.7,95.7 346.7,91.2 347.6,91.2 348.6,91.2 349.5,91.2 350.5,91.2 351.4,91.2 352.4,91.2 353.3,91.2 354.3,91.2 355.3,91.2 356.2,91.2 357.2,91.2 358.1,91.2 359.1,91.2 360.0,91.2 361.0,86.7 361.9,86.7 362.9,86.7 363.8,86.7 364.8,86.7 365.8,86.7 366.7,86.7 367.7,86.7 368.6,86.7 369.6,86.7 370.5,86.7 371.5,86.7 372.4,86.7 373.4,86.7 374.3,86.7 375.3,82.2 376.3,82.2 377.2,82.2 378.2,82.2 379.1,82.2 380.1,82.2 381.0,82.2 382.0,82.2 382.9,82.2 383.9,82.2 384.8,82.2 385.8,82.2 386.8,82.2 387.7,82.2 388.7,82.2 389.6,77.8 390.6,77.8 391.5,77.8 392.5,77.8 393.4,77.8 394.4,77.8 395.4,77.8 396.3,77.8 397.3,77.8 398.2,77.8 399.2,77.8 400.1,77.8 401.1,77.8 402.0,77.8 403.0,77.8 403.9,73.3 404.9,73.3 405.9,73.3 406.8,73.3 407.8,73.3 408.7,73.3 409.7,73.3 410.6,73.3 411.6,73.3 412.5,73.3 413.5,73.3 414.4,73.3 415.4,73.3 416.4,73.3 417.3,73.3 418.3,68.8 419.2,68.8 420.2,68.8 421.1,68.8 422.1,68.8 423.0,68.8 424.0,68.8 424.9,68.8 425.9,68.8 426.9,68.8 427.8,68.8 428.8,68.8 429.7,68.8 430.7,68.8 431.6,68.8 432.6,64.3 433.5,64.3 434.5,64.3 435.5,64.3 436.4,64.3 437.4,64.3 438.3,64.3 439.3,64.3 440.2,64.3 441.2,64.3 442.1,64.3 443.1,64.3 444.0,64.3 445.0,64.3 446.0,64.3 446.9,59.8 447.9,59.8 448.8,59.8 449.8,59.8 450.7,59.8 451.7,59.8 452.6,59.8 453.6,59.8 454.5,59.8 455.5,59.8 456.5,59.8 457.4,59.8 458.4,59.8 459.3,59.8 460.3,59.8 461.2,55.3 462.2,55.3 463.1,55.3 464.1,55.3 465.0,55.3 466.0,55.3 467.0,55.3 467.9,55.3 468.9,55.3 469.8,55.3 470.8,55.3 471.7,55.3 472.7,55.3 473.6,55.3 474.6,55.3 475.6,50.8 476.5,50.8 477.5,50.8 478.4,50.8 479.4,50.8 480.3,50.8 481.3,50.8 482.2,50.8 483.2,50.8 484.1,50.8 485.1,50.8 486.1,50.8 487.0,50.8 488.0,50.8 488.9,50.8 489.9,46.3 490.8,46.3 491.8,46.3 492.7,46.3 493.7,46.3 494.6,46.3 495.6,46.3 496.6,46.3 497.5,46.3 498.5,46.3 499.4,46.3 500.4,46.3 501.3,46.3 502.3,46.3 503.2,46.3 504.0,46.3 504,186" fill="var(--accent)" opacity="0.14"/><polyline points="44.0,186.0 45.0,186.0 45.9,181.5 46.9,181.5 47.8,181.5 48.8,181.5 49.7,181.5 50.7,181.5 51.6,181.5 52.6,181.5 53.5,181.5 54.5,181.5 55.5,181.5 56.4,181.5 57.4,181.5 58.3,181.5 59.3,181.5 60.2,177.0 61.2,177.0 62.1,177.0 63.1,177.0 64.0,177.0 65.0,177.0 66.0,177.0 66.9,177.0 67.9,177.0 68.8,177.0 69.8,177.0 70.7,177.0 71.7,177.0 72.6,177.0 73.6,177.0 74.6,172.5 75.5,172.5 76.5,172.5 77.4,172.5 78.4,172.5 79.3,172.5 80.3,172.5 81.2,172.5 82.2,172.5 83.1,172.5 84.1,172.5 85.1,172.5 86.0,172.5 87.0,172.5 87.9,172.5 88.9,168.0 89.8,168.0 90.8,168.0 91.7,168.0 92.7,168.0 93.6,168.0 94.6,168.0 95.6,168.0 96.5,168.0 97.5,168.0 98.4,168.0 99.4,168.0 100.3,168.0 101.3,168.0 102.2,168.0 103.2,163.5 104.1,163.5 105.1,163.5 106.1,163.5 107.0,163.5 108.0,163.5 108.9,163.5 109.9,163.5 110.8,163.5 111.8,163.5 112.7,163.5 113.7,163.5 114.7,163.5 115.6,163.5 116.6,163.5 117.5,159.0 118.5,159.0 119.4,159.0 120.4,159.0 121.3,159.0 122.3,159.0 123.2,159.0 124.2,159.0 125.2,159.0 126.1,159.0 127.1,159.0 128.0,159.0 129.0,159.0 129.9,159.0 130.9,159.0 131.8,154.5 132.8,154.5 133.7,154.5 134.7,154.5 135.7,154.5 136.6,154.5 137.6,154.5 138.5,154.5 139.5,154.5 140.4,154.5 141.4,154.5 142.3,154.5 143.3,154.5 144.2,154.5 145.2,154.5 146.2,150.0 147.1,150.0 148.1,150.0 149.0,150.0 150.0,150.0 150.9,150.0 151.9,150.0 152.8,150.0 153.8,150.0 154.8,150.0 155.7,150.0 156.7,150.0 157.6,150.0 158.6,150.0 159.5,150.0 160.5,145.5 161.4,145.5 162.4,145.5 163.3,145.5 164.3,145.5 165.3,145.5 166.2,145.5 167.2,145.5 168.1,145.5 169.1,145.5 170.0,145.5 171.0,145.5 171.9,145.5 172.9,145.5 173.8,145.5 174.8,141.0 175.8,141.0 176.7,141.0 177.7,141.0 178.6,141.0 179.6,141.0 180.5,141.0 181.5,141.0 182.4,141.0 183.4,141.0 184.3,141.0 185.3,141.0 186.3,141.0 187.2,141.0 188.2,141.0 189.1,136.5 190.1,136.5 191.0,136.5 192.0,136.5 192.9,136.5 193.9,136.5 194.9,136.5 195.8,136.5 196.8,136.5 197.7,136.5 198.7,136.5 199.6,136.5 200.6,136.5 201.5,136.5 202.5,136.5 203.4,132.1 204.4,132.1 205.4,132.1 206.3,132.1 207.3,132.1 208.2,132.1 209.2,132.1 210.1,132.1 211.1,132.1 212.0,132.1 213.0,132.1 213.9,132.1 214.9,132.1 215.9,132.1 216.8,132.1 217.8,127.6 218.7,127.6 219.7,127.6 220.6,127.6 221.6,127.6 222.5,127.6 223.5,127.6 224.4,127.6 225.4,127.6 226.4,127.6 227.3,127.6 228.3,127.6 229.2,127.6 230.2,127.6 231.1,127.6 232.1,123.1 233.0,123.1 234.0,123.1 235.0,123.1 235.9,123.1 236.9,123.1 237.8,123.1 238.8,123.1 239.7,123.1 240.7,123.1 241.6,123.1 242.6,123.1 243.5,123.1 244.5,123.1 245.5,123.1 246.4,118.6 247.4,118.6 248.3,118.6 249.3,118.6 250.2,118.6 251.2,118.6 252.1,118.6 253.1,118.6 254.0,118.6 255.0,118.6 256.0,118.6 256.9,118.6 257.9,118.6 258.8,118.6 259.8,118.6 260.7,114.1 261.7,114.1 262.6,114.1 263.6,114.1 264.5,114.1 265.5,114.1 266.5,114.1 267.4,114.1 268.4,114.1 269.3,114.1 270.3,114.1 271.2,114.1 272.2,114.1 273.1,114.1 274.1,114.1 275.1,109.6 276.0,109.6 277.0,109.6 277.9,109.6 278.9,109.6 279.8,109.6 280.8,109.6 281.7,109.6 282.7,109.6 283.6,109.6 284.6,109.6 285.6,109.6 286.5,109.6 287.5,109.6 288.4,109.6 289.4,105.1 290.3,105.1 291.3,105.1 292.2,105.1 293.2,105.1 294.1,105.1 295.1,105.1 296.1,105.1 297.0,105.1 298.0,105.1 298.9,105.1 299.9,105.1 300.8,105.1 301.8,105.1 302.7,105.1 303.7,100.6 304.6,100.6 305.6,100.6 306.6,100.6 307.5,100.6 308.5,100.6 309.4,100.6 310.4,100.6 311.3,100.6 312.3,100.6 313.2,100.6 314.2,100.6 315.2,100.6 316.1,100.6 317.1,100.6 318.0,96.1 319.0,96.1 319.9,96.1 320.9,96.1 321.8,96.1 322.8,96.1 323.7,96.1 324.7,96.1 325.7,96.1 326.6,96.1 327.6,96.1 328.5,96.1 329.5,96.1 330.4,96.1 331.4,96.1 332.3,95.7 333.3,95.7 334.2,95.7 335.2,95.7 336.2,95.7 337.1,95.7 338.1,95.7 339.0,95.7 340.0,95.7 340.9,95.7 341.9,95.7 342.8,95.7 343.8,95.7 344.7,95.7 345.7,95.7 346.7,91.2 347.6,91.2 348.6,91.2 349.5,91.2 350.5,91.2 351.4,91.2 352.4,91.2 353.3,91.2 354.3,91.2 355.3,91.2 356.2,91.2 357.2,91.2 358.1,91.2 359.1,91.2 360.0,91.2 361.0,86.7 361.9,86.7 362.9,86.7 363.8,86.7 364.8,86.7 365.8,86.7 366.7,86.7 367.7,86.7 368.6,86.7 369.6,86.7 370.5,86.7 371.5,86.7 372.4,86.7 373.4,86.7 374.3,86.7 375.3,82.2 376.3,82.2 377.2,82.2 378.2,82.2 379.1,82.2 380.1,82.2 381.0,82.2 382.0,82.2 382.9,82.2 383.9,82.2 384.8,82.2 385.8,82.2 386.8,82.2 387.7,82.2 388.7,82.2 389.6,77.8 390.6,77.8 391.5,77.8 392.5,77.8 393.4,77.8 394.4,77.8 395.4,77.8 396.3,77.8 397.3,77.8 398.2,77.8 399.2,77.8 400.1,77.8 401.1,77.8 402.0,77.8 403.0,77.8 403.9,73.3 404.9,73.3 405.9,73.3 406.8,73.3 407.8,73.3 408.7,73.3 409.7,73.3 410.6,73.3 411.6,73.3 412.5,73.3 413.5,73.3 414.4,73.3 415.4,73.3 416.4,73.3 417.3,73.3 418.3,68.8 419.2,68.8 420.2,68.8 421.1,68.8 422.1,68.8 423.0,68.8 424.0,68.8 424.9,68.8 425.9,68.8 426.9,68.8 427.8,68.8 428.8,68.8 429.7,68.8 430.7,68.8 431.6,68.8 432.6,64.3 433.5,64.3 434.5,64.3 435.5,64.3 436.4,64.3 437.4,64.3 438.3,64.3 439.3,64.3 440.2,64.3 441.2,64.3 442.1,64.3 443.1,64.3 444.0,64.3 445.0,64.3 446.0,64.3 446.9,59.8 447.9,59.8 448.8,59.8 449.8,59.8 450.7,59.8 451.7,59.8 452.6,59.8 453.6,59.8 454.5,59.8 455.5,59.8 456.5,59.8 457.4,59.8 458.4,59.8 459.3,59.8 460.3,59.8 461.2,55.3 462.2,55.3 463.1,55.3 464.1,55.3 465.0,55.3 466.0,55.3 467.0,55.3 467.9,55.3 468.9,55.3 469.8,55.3 470.8,55.3 471.7,55.3 472.7,55.3 473.6,55.3 474.6,55.3 475.6,50.8 476.5,50.8 477.5,50.8 478.4,50.8 479.4,50.8 480.3,50.8 481.3,50.8 482.2,50.8 483.2,50.8 484.1,50.8 485.1,50.8 486.1,50.8 487.0,50.8 488.0,50.8 488.9,50.8 489.9,46.3 490.8,46.3 491.8,46.3 492.7,46.3 493.7,46.3 494.6,46.3 495.6,46.3 496.6,46.3 497.5,46.3 498.5,46.3 499.4,46.3 500.4,46.3 501.3,46.3 502.3,46.3 503.2,46.3 504.0,46.3" fill="none" stroke="var(--accent)" stroke-width="2"/><line x1="332.1" y1="20" x2="332.1" y2="186" stroke="var(--bad)" stroke-dasharray="3 3" stroke-width="1"/><line x1="332.1" y1="95.7" x2="320.1" y2="73.7" stroke="var(--bad)" stroke-width="1"/><circle cx="332.1" cy="95.7" r="4" fill="var(--bad)" stroke="var(--panel)" stroke-width="1.5"/><text x="318.1" y="70.7" text-anchor="end" class="svg-bad-sub">04:00 · 1 req failed</text><circle cx="504.0" cy="46.3" r="4" fill="var(--accent)" stroke="var(--panel)" stroke-width="1.5"/><text x="44" y="210" class="svg-axis">22:58 IST</text><text x="274.0" y="210" text-anchor="middle" class="svg-axis">03:00 IST</text><text x="504" y="210" text-anchor="end" class="svg-axis">07:00 IST</text></svg></div>
+            <p class="sub" style="margin-top:10px">Pre-dispatch reservations rose steadily (~13 GETs per complete poll) and paused flat at Poll 21 where only 1 head GET was reserved before failing. <strong>76 unused · 0 unconfirmed reservations.</strong></p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Heartbeat Continuity (482 Intervals)</h3>
+            <span class="mono good">0 interruptions</span>
+          </div>
+          <div class="panel-body">
+            <div class="chart-scroll"><svg viewBox="0 0 520 220" class="chart chart-sub-wide" role="img" aria-label="Heartbeat interval stability across 482 gaps: minimum 47.855 seconds, average 59.976 seconds, maximum 60.007 seconds, zero interruptions."><line x1="44" y1="186.0" x2="504" y2="186.0" stroke="var(--line)" stroke-width="1"/><text x="38" y="190.0" text-anchor="end" class="svg-axis">0s</text><line x1="44" y1="130.7" x2="504" y2="130.7" stroke="var(--line)" stroke-width="1"/><text x="38" y="134.7" text-anchor="end" class="svg-axis">25s</text><line x1="44" y1="75.3" x2="504" y2="75.3" stroke="var(--line)" stroke-width="1"/><text x="38" y="79.3" text-anchor="end" class="svg-axis">50s</text><line x1="44" y1="20.0" x2="504" y2="20.0" stroke="var(--line)" stroke-width="1"/><text x="38" y="24.0" text-anchor="end" class="svg-axis">75s</text><line x1="44" y1="31.1" x2="504" y2="31.1" stroke="var(--bad)" stroke-dasharray="4 3" stroke-width="1"/><text x="500" y="27.1" text-anchor="end" class="svg-bad-sub">70s gap threshold</text><line x1="44" y1="53.2" x2="504" y2="53.2" stroke="var(--good)" stroke-dasharray="2 4" stroke-width="1" opacity="0.6"/><polyline points="44.0,53.2 45.0,53.2 45.9,53.2 46.9,53.2 47.8,53.2 48.8,53.2 49.7,53.2 50.7,53.2 51.7,53.2 52.6,53.2 53.6,53.2 54.5,53.2 55.5,53.2 56.4,53.2 57.4,53.2 58.3,53.2 59.3,53.2 60.3,53.2 61.2,53.2 62.2,53.2 63.1,53.2 64.1,53.2 65.0,53.2 66.0,53.2 67.0,53.2 67.9,53.2 68.9,53.2 69.8,53.2 70.8,53.2 71.7,53.2 72.7,53.2 73.6,53.2 74.6,53.2 75.6,53.2 76.5,53.2 77.5,53.2 78.4,53.2 79.4,53.2 80.3,53.2 81.3,53.2 82.3,53.2 83.2,53.2 84.2,53.2 85.1,53.2 86.1,53.2 87.0,53.2 88.0,53.2 88.9,53.2 89.9,53.2 90.9,53.2 91.8,53.2 92.8,53.2 93.7,53.2 94.7,53.2 95.6,53.2 96.6,53.2 97.6,53.2 98.5,53.2 99.5,53.2 100.4,53.2 101.4,53.2 102.3,53.2 103.3,53.2 104.2,53.2 105.2,53.2 106.2,53.2 107.1,53.2 108.1,53.2 109.0,53.2 110.0,53.2 110.9,53.2 111.9,53.2 112.9,53.2 113.8,53.2 114.8,53.2 115.7,53.2 116.7,53.2 117.6,53.2 118.6,53.2 119.6,53.2 120.5,53.2 121.5,53.2 122.4,53.2 123.4,53.2 124.3,53.2 125.3,53.2 126.2,53.2 127.2,53.2 128.2,53.2 129.1,53.2 130.1,53.2 131.0,53.2 132.0,53.2 132.9,53.2 133.9,53.2 134.9,53.2 135.8,53.2 136.8,53.2 137.7,53.2 138.7,53.2 139.6,53.2 140.6,53.2 141.5,53.2 142.5,53.2 143.5,53.2 144.4,53.2 145.4,53.2 146.3,53.2 147.3,53.2 148.2,53.2 149.2,53.2 150.2,53.2 151.1,53.2 152.1,53.2 153.0,53.2 154.0,53.2 154.9,53.2 155.9,53.2 156.8,53.2 157.8,53.2 158.8,53.2 159.7,53.2 160.7,53.2 161.6,53.2 162.6,53.2 163.5,53.2 164.5,53.2 165.5,53.2 166.4,53.2 167.4,53.2 168.3,53.2 169.3,53.2 170.2,53.2 171.2,53.2 172.1,53.2 173.1,53.2 174.1,53.2 175.0,53.2 176.0,53.2 176.9,53.2 177.9,53.2 178.8,53.2 179.8,53.2 180.8,53.2 181.7,53.2 182.7,53.2 183.6,53.2 184.6,53.2 185.5,53.2 186.5,53.2 187.5,53.2 188.4,53.2 189.4,53.2 190.3,53.2 191.3,53.2 192.2,53.2 193.2,53.2 194.1,53.2 195.1,53.2 196.1,53.2 197.0,53.2 198.0,53.2 198.9,53.2 199.9,53.2 200.8,53.2 201.8,53.2 202.8,53.2 203.7,53.2 204.7,53.2 205.6,53.2 206.6,53.2 207.5,53.2 208.5,53.2 209.4,53.2 210.4,53.2 211.4,53.2 212.3,53.2 213.3,53.2 214.2,53.2 215.2,53.2 216.1,53.2 217.1,53.2 218.1,53.2 219.0,53.2 220.0,53.2 220.9,53.2 221.9,53.2 222.8,53.2 223.8,53.2 224.7,53.2 225.7,53.2 226.7,53.2 227.6,53.2 228.6,53.2 229.5,53.2 230.5,53.2 231.4,53.2 232.4,53.2 233.4,53.2 234.3,53.2 235.3,53.2 236.2,53.2 237.2,53.2 238.1,53.2 239.1,53.2 240.0,53.2 241.0,53.2 242.0,53.2 242.9,53.2 243.9,53.2 244.8,53.2 245.8,53.2 246.7,53.2 247.7,53.2 248.7,53.2 249.6,53.2 250.6,53.2 251.5,53.2 252.5,53.2 253.4,53.2 254.4,53.2 255.4,53.2 256.3,53.2 257.3,53.2 258.2,53.2 259.2,53.2 260.1,53.2 261.1,53.2 262.0,53.2 263.0,53.2 264.0,53.2 264.9,53.2 265.9,53.2 266.8,53.2 267.8,53.2 268.7,53.2 269.7,53.2 270.7,53.2 271.6,53.2 272.6,53.2 273.5,53.2 274.5,53.2 275.4,53.2 276.4,53.2 277.3,53.2 278.3,53.2 279.3,53.2 280.2,53.2 281.2,53.2 282.1,53.2 283.1,53.2 284.0,53.2 285.0,53.2 286.0,53.2 286.9,53.2 287.9,53.2 288.8,53.2 289.8,53.2 290.7,53.2 291.7,53.2 292.6,53.2 293.6,53.2 294.6,53.2 295.5,53.2 296.5,53.2 297.4,53.2 298.4,53.2 299.3,53.2 300.3,53.2 301.3,53.2 302.2,53.2 303.2,53.2 304.1,53.2 305.1,53.2 306.0,53.2 307.0,53.2 308.0,53.2 308.9,53.2 309.9,53.2 310.8,53.2 311.8,53.2 312.7,53.2 313.7,53.2 314.6,53.2 315.6,53.2 316.6,53.2 317.5,53.2 318.5,53.2 319.4,53.2 320.4,53.2 321.3,53.2 322.3,53.2 323.3,53.2 324.2,53.2 325.2,53.2 326.1,53.2 327.1,53.2 328.0,53.2 329.0,53.2 329.9,53.2 330.9,53.2 331.9,53.2 332.8,53.2 333.8,53.2 334.7,53.2 335.7,53.2 336.6,53.2 337.6,53.2 338.6,53.2 339.5,53.2 340.5,53.2 341.4,53.2 342.4,53.2 343.3,53.2 344.3,53.2 345.2,53.2 346.2,53.2 347.2,53.2 348.1,53.2 349.1,53.2 350.0,53.2 351.0,53.2 351.9,53.2 352.9,53.2 353.9,53.2 354.8,53.2 355.8,53.2 356.7,53.2 357.7,53.2 358.6,53.2 359.6,53.2 360.5,53.2 361.5,53.2 362.5,53.2 363.4,53.2 364.4,53.2 365.3,53.2 366.3,53.2 367.2,53.2 368.2,53.2 369.2,53.2 370.1,53.2 371.1,53.2 372.0,53.2 373.0,53.2 373.9,53.2 374.9,53.2 375.9,53.2 376.8,53.2 377.8,53.2 378.7,53.2 379.7,53.2 380.6,53.2 381.6,53.2 382.5,53.2 383.5,53.2 384.5,53.2 385.4,53.2 386.4,53.2 387.3,53.2 388.3,53.2 389.2,53.2 390.2,53.2 391.2,53.2 392.1,53.2 393.1,53.2 394.0,53.2 395.0,53.2 395.9,53.2 396.9,53.2 397.8,53.2 398.8,53.2 399.8,53.2 400.7,53.2 401.7,53.2 402.6,53.2 403.6,53.2 404.5,53.2 405.5,53.2 406.5,53.2 407.4,53.2 408.4,53.2 409.3,53.2 410.3,53.2 411.2,53.2 412.2,53.2 413.1,53.2 414.1,53.2 415.1,53.2 416.0,53.2 417.0,53.2 417.9,53.2 418.9,53.2 419.8,53.2 420.8,53.2 421.8,53.2 422.7,53.2 423.7,53.2 424.6,53.2 425.6,53.2 426.5,53.2 427.5,53.2 428.4,53.2 429.4,53.2 430.4,53.2 431.3,53.2 432.3,53.2 433.2,53.2 434.2,53.2 435.1,53.2 436.1,53.2 437.1,53.2 438.0,53.2 439.0,53.2 439.9,53.2 440.9,53.2 441.8,53.2 442.8,53.2 443.8,53.2 444.7,53.2 445.7,53.2 446.6,53.2 447.6,53.2 448.5,53.2 449.5,53.2 450.4,53.2 451.4,53.2 452.4,53.2 453.3,53.2 454.3,53.2 455.2,53.2 456.2,53.2 457.1,53.2 458.1,53.2 459.1,53.2 460.0,53.2 461.0,53.2 461.9,53.2 462.9,53.2 463.8,53.2 464.8,53.2 465.7,53.2 466.7,53.2 467.7,53.2 468.6,53.2 469.6,53.2 470.5,53.2 471.5,53.2 472.4,53.2 473.4,53.2 474.4,53.2 475.3,53.2 476.3,53.2 477.2,53.2 478.2,53.2 479.1,53.2 480.1,53.2 481.0,53.2 482.0,53.2 483.0,53.2 483.9,53.2 484.9,53.2 485.8,53.2 486.8,53.2 487.7,53.2 488.7,53.2 489.7,53.2 490.6,53.2 491.6,53.2 492.5,53.2 493.5,53.2 494.4,53.2 495.4,53.2 496.3,53.2 497.3,53.2 498.3,53.2 499.2,53.2 500.2,53.2 501.1,53.2 502.1,53.2 503.0,53.2 504.0,80.1" fill="none" stroke="var(--info)" stroke-width="1.6"/><text x="44" y="210" class="svg-axis">Beat 1→2</text><text x="274.0" y="210" text-anchor="middle" class="svg-axis">max 60.007s · avg 59.976s · min 47.855s</text><text x="504" y="210" text-anchor="end" class="svg-axis">482→483</text></svg></div>
+            <p class="sub" style="margin-top:10px">Across 483 heartbeats, measured active time was <strong>28,799,843 ms</strong> (157 ms short of 8h). Longest gap: <strong>60.007 s</strong> (well below the 70 s execution-gap threshold). Heartbeats alone do not attest unattended operation.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Public Timeline Record Distribution (1,995 JSONL Rows)</h3>
+          <span class="mono muted">1,480 sequenced · 483 heartbeats · 32 poll summaries · 0 malformed/duplicate/truncated</span>
+        </div>
+        <div class="panel-body">
+          <div class="hbar-list">
+            <div class="hbar-row"><div class="hbar-meta"><span class="mono">heartbeat</span><span class="muted">60s cadence + terminal pulse</span></div><div class="hbar-track"><span class="hbar-fill" style="width:100.00%;background:var(--info)"></span></div><div class="hbar-val mono">483</div></div>
+<div class="hbar-row"><div class="hbar-meta"><span class="mono">api.reserved</span><span class="muted">Pre-dispatch GET reservations</span></div><div class="hbar-track"><span class="hbar-fill" style="width:83.64%;background:var(--accent)"></span></div><div class="hbar-val mono">404</div></div>
+<div class="hbar-row"><div class="hbar-meta"><span class="mono">api.response</span><span class="muted">HTTP responses received</span></div><div class="hbar-track"><span class="hbar-fill" style="width:83.44%;background:var(--good)"></span></div><div class="hbar-val mono">403</div></div>
+<div class="hbar-row"><div class="hbar-meta"><span class="mono">omega.checkpoint</span><span class="muted">11 sync checkpoints × 32 polls</span></div><div class="hbar-track"><span class="hbar-fill" style="width:72.88%;background:var(--accent)"></span></div><div class="hbar-val mono">352</div></div>
+<div class="hbar-row"><div class="hbar-meta"><span class="mono">poll lifecycle (×8)</span><span class="muted">32 each across 8 record types</span></div><div class="hbar-track"><span class="hbar-fill" style="width:53.00%;background:var(--quiet)"></span></div><div class="hbar-val mono">256</div></div>
+<div class="hbar-row"><div class="hbar-meta"><span class="mono">collection receipts (×3)</span><span class="muted">31 each (Poll 21 unconfirmed)</span></div><div class="hbar-track"><span class="hbar-fill" style="width:19.25%;background:var(--good)"></span></div><div class="hbar-val mono">93</div></div>
+<div class="hbar-row"><div class="hbar-meta"><span class="mono">api.network_failure / head.unavailable</span><span class="muted">1 each · Poll 21 (seq 1248–1249)</span></div><div class="hbar-track"><span class="hbar-fill" style="width:0.80%;background:var(--bad)"></span></div><div class="hbar-val mono">2</div></div>
+<div class="hbar-row"><div class="hbar-meta"><span class="mono">run.started / run.window</span><span class="muted">Shift start and window stop</span></div><div class="hbar-track"><span class="hbar-fill" style="width:0.80%;background:var(--quiet)"></span></div><div class="hbar-val mono">2</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 AGENT ACTIVITY & CHECKPOINTS -->
+  <section id="agents" aria-labelledby="agents-title">
+    <div class="wrap stack">
+      <div class="sec-head">
+        <h2><span class="sec-num">03</span>Agent Activity &amp; Omega Checkpoints</h2>
+        <span class="tag info">deterministic patrol · 0 LLM calls</span>
+      </div>
+
+      <div class="pipeline">
+        <div class="agent-card">
+          <div class="agent-step"><span class="over">01 · Intake</span><span class="tag accent">active</span></div>
+          <h3>Watchtower</h3>
+          <div class="stat accent">32</div>
+          <p>Checkpointed Omega intake decisions. 0 discoveries, 0 duplicates suppressed. No log investigation implied.</p>
+        </div>
+        <div class="agent-card">
+          <div class="agent-step"><span class="over">02 · Routing</span><span class="tag accent">deterministic</span></div>
+          <h3>Diagnostician</h3>
+          <div class="stat accent">32</div>
+          <p>31 <code>continue_observing</code>, 1 <code>refresh_missing_receipts</code>. 0 model diagnoses or reservations.</p>
+        </div>
+        <div class="agent-card">
+          <div class="agent-step"><span class="over">03 · Repair</span><span class="tag muted">not launched</span></div>
+          <h3>Tirion</h3>
+          <div class="stat muted">0</div>
+          <p>0 live-mode, 0 stand-in worker receipts. Repair and publication remain disabled without attested grant.</p>
+        </div>
+        <div class="agent-card">
+          <div class="agent-step"><span class="over">04 · Checks</span><span class="tag muted">obs only</span></div>
+          <h3>Verifier</h3>
+          <div class="stat">32</div>
+          <p>Observation verification records only. 0 local passes, 0 rejections, 0 hosted candidate claims.</p>
+        </div>
+        <div class="agent-card">
+          <div class="agent-step"><span class="over">05 · Briefing</span><span class="tag good">validated</span></div>
+          <h3>Reporter</h3>
+          <div class="stat good">1,963</div>
+          <p>Timeline events &amp; 32 poll records. Deterministic projection; Slack payload generated, delivery disabled.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Inside One Omega Workflow Run (11 Synchronous Checkpoints × 32 Polls = 352)</h3>
+            <span class="sub">Actual path executed during Poll 21 (<code>index: 20</code>) showing how the network failure propagated safely without a false pass.</span>
+          </div>
+          <span class="mono">0 resumes · 0 recovered polls</span>
+        </div>
+        <div class="panel-body">
+          <div class="checkpoint-strip">
+            <div class="cp-node cp-ok"><span class="n">CP 1</span><span>input</span><span class="muted">seq 1246</span></div>
+            <div class="cp-node cp-fail"><span class="n">CP 2</span><span>head</span><span class="bad">unavailable</span></div>
+            <div class="cp-node cp-ok"><span class="n">CP 3</span><span>hosted</span><span class="muted">skipped</span></div>
+            <div class="cp-node cp-ok"><span class="n">CP 4</span><span>quality</span><span class="muted">skipped</span></div>
+            <div class="cp-node cp-ok"><span class="n">CP 5</span><span>discover</span><span class="muted">seq 1253</span></div>
+            <div class="cp-node cp-ok"><span class="n">CP 6</span><span>repair</span><span class="muted">no-op</span></div>
+            <div class="cp-node cp-ok"><span class="n">CP 7</span><span>guardian</span><span class="muted">seq 1256</span></div>
+            <div class="cp-node cp-ok"><span class="n">CP 8</span><span>watchtower</span><span class="muted">seq 1258</span></div>
+            <div class="cp-node cp-ok"><span class="n">CP 9</span><span>diagnostician</span><span class="bad">refresh</span></div>
+            <div class="cp-node cp-ok"><span class="n">CP 10</span><span>output</span><span class="muted">committed</span></div>
+            <div class="cp-node cp-ok"><span class="n">CP 11</span><span>finished</span><span class="muted">95 ms</span></div>
+          </div>
+          <div class="notice" style="margin-top:16px">
+            <strong>Usage &amp; cost transparency:</strong> Unavailable usage and cost are <em>not</em> zero. Model reservations: <strong>0</strong> · Repair reservations: <strong>0</strong> · Worker requests: <strong>unavailable</strong> · Input tokens: <strong>unavailable</strong> · Output tokens: <strong>unavailable</strong> · Estimated cost (USD micros): <strong>unavailable</strong>. Routing decisions are not proof of root cause.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 04:00 IST NETWORK FAILURE -->
+  <section id="failure" aria-labelledby="failure-title">
+    <div class="wrap stack">
+      <div class="sec-head">
+        <h2><span class="sec-num">04</span>The 04:00 IST Collection Failure</h2>
+        <span class="tag bad">Poll 21 (index 20) · seq 1248–1249</span>
+      </div>
+
+      <div class="triptych">
+        <div>
+          <span class="over good">Before · Poll 20 (index 19)</span>
+          <h3>03:45 IST · Complete Pass</h3>
+          <span class="mono muted">Completed 2026-12-21T22:15:05.028Z</span>
+          <p class="sub">Branch head matched <code>8e36dde…</code>. GitHub Actions <code>50505253049</code> passed; SonarQube gate <code>OK</code>. Routed to <code>continue_observing</code>.</p>
+        </div>
+        <div class="fail-col">
+          <span class="over bad">Failure · Poll 21 (index 20)</span>
+          <h3>04:00 IST · Head Unavailable (95 ms)</h3>
+          <span class="mono bad">2026-12-21T22:30:00.052Z → 22:30:00.098Z</span>
+          <p class="sub"><strong>seq 1248:</strong> <code>api.network_failure</code> on GitHub main branch head (<code>httpStatus: null</code>, <code>exception: null</code>).<br><strong>seq 1249:</strong> <code>head.unavailable</code>. Both CI &amp; Sonar stayed <strong>unconfirmed</strong>; Watchtower routed to <code>refresh_missing_receipts</code> instead of reporting a false pass.</p>
+        </div>
+        <div>
+          <span class="over good">After · Poll 22 (index 21)</span>
+          <h3>04:15 IST · Self-Recovered on Schedule</h3>
+          <span class="mono muted">Completed 2026-12-21T22:45:04.616Z</span>
+          <p class="sub">Next scheduled slot collected both checks normally on the same revision. <strong>0 manual restarts, 0 Omega resumes, 0 missed slots.</strong></p>
+        </div>
+      </div>
+
+      <div class="notice bad-notice">
+        <strong>Root cause statement (verbatim from <code>audit.json</code>):</strong> Root cause unknown; transient connectivity interruption suspected.
+        No causal link between the overnight charger disconnect (noted in <code>owner-attestation.json</code>) and this network failure is established.
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Seq</th><th>UTC Timestamp</th><th>Event</th><th>Omega Workflow / Checkpoint ID</th></tr></thead>
+          <tbody><tr class=""><td class="mono">1244</td><td class="mono">2026-12-21T22:30:00.003Z</td><td><span class="tag muted">poll.scheduled</span></td><td class="mono break">—</td></tr>
+<tr class=""><td class="mono">1245</td><td class="mono">2026-12-21T22:30:00.026Z</td><td><span class="tag accent">omega.workflow</span></td><td class="mono break">workflow_run_ce70a94c-e938-4f60-be73-92737dc35dab</td></tr>
+<tr class=""><td class="mono">1246</td><td class="mono">2026-12-21T22:30:00.031Z</td><td><span class="tag accent">omega.checkpoint</span></td><td class="mono break">workflow_checkpoint_d7b22e7e-94b6-4677-a1fb-3eb941191b3f</td></tr>
+<tr class=""><td class="mono">1247</td><td class="mono">2026-12-21T22:30:00.038Z</td><td><span class="tag muted">api.reserved</span></td><td class="mono break">—</td></tr>
+<tr class="fail-row"><td class="mono">1248</td><td class="mono">2026-12-21T22:30:00.052Z</td><td><span class="tag bad">api.network_failure</span></td><td class="mono break">—</td></tr>
+<tr class="fail-row"><td class="mono">1249</td><td class="mono">2026-12-21T22:30:00.055Z</td><td><span class="tag bad">head.unavailable</span></td><td class="mono break">—</td></tr>
+<tr class=""><td class="mono">1250</td><td class="mono">2026-12-21T22:30:00.059Z</td><td><span class="tag accent">omega.checkpoint</span></td><td class="mono break">workflow_checkpoint_e4292ff5-4869-477e-bca6-394b4eb28630</td></tr>
+<tr class=""><td class="mono">1251</td><td class="mono">2026-12-21T22:30:00.064Z</td><td><span class="tag accent">omega.checkpoint</span></td><td class="mono break">workflow_checkpoint_3c6598ee-bf1e-4db8-afd4-05424b54b0af</td></tr>
+<tr class=""><td class="mono">1252</td><td class="mono">2026-12-21T22:30:00.067Z</td><td><span class="tag accent">omega.checkpoint</span></td><td class="mono break">workflow_checkpoint_7b0b8b95-cb59-4e86-878a-6b67eb628cc1</td></tr>
+<tr class=""><td class="mono">1253</td><td class="mono">2026-12-21T22:30:00.071Z</td><td><span class="tag muted">discovery.committed</span></td><td class="mono break">—</td></tr>
+<tr class=""><td class="mono">1254</td><td class="mono">2026-12-21T22:30:00.074Z</td><td><span class="tag accent">omega.checkpoint</span></td><td class="mono break">workflow_checkpoint_ce54302e-a59e-472c-ba3f-bca9e3dda09c</td></tr>
+<tr class=""><td class="mono">1255</td><td class="mono">2026-12-21T22:30:00.078Z</td><td><span class="tag accent">omega.checkpoint</span></td><td class="mono break">workflow_checkpoint_0e70ef09-6bf5-40fe-ae1c-fbcfe03af72f</td></tr>
+<tr class=""><td class="mono">1256</td><td class="mono">2026-12-21T22:30:00.081Z</td><td><span class="tag muted">verification.recorded</span></td><td class="mono break">—</td></tr>
+<tr class=""><td class="mono">1257</td><td class="mono">2026-12-21T22:30:00.084Z</td><td><span class="tag accent">omega.checkpoint</span></td><td class="mono break">workflow_checkpoint_113f88b1-84df-4d15-8202-bcbd1d7c9085</td></tr>
+<tr class=""><td class="mono">1258</td><td class="mono">2026-12-21T22:30:00.088Z</td><td><span class="tag accent">patrol.watchtower</span></td><td class="mono break">workflow_checkpoint_dd3a19f8-56f0-4ba5-9cfd-21fad9a8beb0</td></tr>
+<tr class=""><td class="mono">1259</td><td class="mono">2026-12-21T22:30:00.088Z</td><td><span class="tag accent">omega.checkpoint</span></td><td class="mono break">workflow_checkpoint_dd3a19f8-56f0-4ba5-9cfd-21fad9a8beb0</td></tr>
+<tr class=""><td class="mono">1260</td><td class="mono">2026-12-21T22:30:00.091Z</td><td><span class="tag accent">patrol.diagnostician</span></td><td class="mono break">workflow_checkpoint_6b84f036-a3ca-4d6f-8dd3-137a8207217d</td></tr>
+<tr class=""><td class="mono">1261</td><td class="mono">2026-12-21T22:30:00.091Z</td><td><span class="tag accent">omega.checkpoint</span></td><td class="mono break">workflow_checkpoint_6b84f036-a3ca-4d6f-8dd3-137a8207217d</td></tr>
+<tr class=""><td class="mono">1262</td><td class="mono">2026-12-21T22:30:00.093Z</td><td><span class="tag accent">omega.checkpoint</span></td><td class="mono break">workflow_checkpoint_ba601eb4-2301-4c3e-8ef7-7a52d9a48d49</td></tr>
+<tr class=""><td class="mono">1263</td><td class="mono">2026-12-21T22:30:00.096Z</td><td><span class="tag accent">omega.checkpoint</span></td><td class="mono break">workflow_checkpoint_f0b267cd-35cf-497c-9fa2-92ed185f07a6</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 SCORECARD -->
+  <section id="scorecard" aria-labelledby="scorecard-title">
+    <div class="wrap stack">
+      <div class="sec-head">
+        <h2><span class="sec-num">05</span>Complete Scorecard (27 Original Metrics)</h2>
+        <span class="mono muted">Preserved verbatim from sealed report</span>
+      </div>
+      <dl class="score-grid">
+        <div class="score-cell"><dt>Polls completed / scheduled</dt><dd class="good">32 / 32</dd></div><div class="score-cell"><dt>Planned slots</dt><dd class="">32</dd></div><div class="score-cell"><dt>Collection failures</dt><dd class="bad">1</dd></div><div class="score-cell"><dt>Missed slots</dt><dd class="good">0</dd></div><div class="score-cell"><dt>Repositories observed</dt><dd class="">1</dd></div><div class="score-cell"><dt>Open decisions</dt><dd class="">0</dd></div><div class="score-cell"><dt>New incidents</dt><dd class="">0</dd></div><div class="score-cell"><dt>Carried unresolved</dt><dd class="">0</dd></div><div class="score-cell"><dt>Repeated observations</dt><dd class="">0</dd></div><div class="score-cell"><dt>Watchtower checkpoints</dt><dd class="accent">32</dd></div><div class="score-cell"><dt>Diagnostician checkpoints</dt><dd class="accent">32</dd></div><div class="score-cell"><dt>Policy assessments</dt><dd class="accent">32</dd></div><div class="score-cell"><dt>Diagnosis reservations</dt><dd class="">0</dd></div><div class="score-cell"><dt>Repair starts</dt><dd class="">0</dd></div><div class="score-cell"><dt>Local passes</dt><dd class="">0</dd></div><div class="score-cell"><dt>Hosted passes</dt><dd class="">0</dd></div><div class="score-cell"><dt>Native checkpoints</dt><dd class="accent">352</dd></div><div class="score-cell"><dt>Native resumes</dt><dd class="">0</dd></div><div class="score-cell"><dt>Duplicates suppressed</dt><dd class="">0</dd></div><div class="score-cell"><dt>Resolved with evidence</dt><dd class="">0</dd></div><div class="score-cell"><dt>No longer observed</dt><dd class="">0</dd></div><div class="score-cell"><dt>API reservations</dt><dd class="">404</dd></div><div class="score-cell"><dt>Confirmed transport attempts</dt><dd class="">404</dd></div><div class="score-cell"><dt>Responses</dt><dd class="good">403</dd></div><div class="score-cell"><dt>Actual network requests</dt><dd class="">404</dd></div><div class="score-cell"><dt>API failures</dt><dd class="bad">1</dd></div><div class="score-cell"><dt>Unconfirmed reservations</dt><dd class="good">0</dd></div>
+      </dl>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head"><h3>Operational Status Summary</h3><span class="tag warn">Slack · disabled</span></div>
+          <div class="panel-body">
+            <ul class="clean">
+              <li>1 collection failure, 0 unfinished polls, 0 missed slots, and 0 continuity gaps. Coverage is incomplete.</li>
+              <li>1 API failure, including 1 network failure. 0 HTTP failures, 0 aborted, 0 reservations lack a transport receipt.</li>
+              <li>Hosted CI: 0 failed, 1 unconfirmed (workflow <code>457728724</code>, run <code>50505253049</code>, attempt <code>1</code>).</li>
+              <li>SonarQube: 0 failed, 1 unconfirmed. Slack payload generated (<code>true</code>), delivery disabled, 0 deliveries, receipt <code>null</code>.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Reservations &amp; Limits</h3><span class="mono muted">no repair/model budget</span></div>
+          <div class="panel-body stack" style="gap:12px">
+            <div>
+              <div class="row"><span class="mono">apiRequests</span><span class="mono">404 / 480 (76 unused)</span></div>
+              <div class="budget-bar"><div class="budget-fill" style="width:84.17%"></div></div>
+            </div>
+            <div>
+              <div class="row"><span class="mono">incidents</span><span class="mono">0 / 20</span></div>
+              <div class="budget-bar"><div class="budget-fill" style="width:0%"></div></div>
+            </div>
+            <div class="row mono muted"><span>diagnoses: 0 / 0</span><span>repairs: 0 / 0</span><span>modelRequests: 0 / 0</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 SONARQUBE QUALITY GATE -->
+  <section id="quality" aria-labelledby="quality-title">
+    <div class="wrap stack">
+      <div class="sec-head">
+        <h2><span class="sec-num">06</span>SonarQube Quality Gate</h2>
+        <div class="inline"><span class="tag good">Last gate · OK</span><span class="tag warn">historical_same_revision</span></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="mono">sudeepreddygowni_dawnproof / main</span>
+          <span class="mono">revision: <code>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</code></span>
+        </div>
+        <div class="panel-body">
+          <dl class="facts">
+            <div><dt>Analysis ID</dt><dd>140d102e-0046-48c7-91cc-d1bb822723f9</dd></div>
+            <div><dt>Analyzed at</dt><dd>2026-12-19T15:31:05.000Z</dd></div>
+            <div><dt>Collected at (last poll)</dt><dd>2026-12-22T01:15:05.135Z</dd></div>
+            <div><dt>Analysis age at collection</dt><dd>57h 44m 0.135s <span class="warn">(historical baseline from Dec 19, not a candidate scan)</span></dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="gate-grid"><div class="gate-card"><div class="row"><span class="tag good">OK</span><span class="sub">fails if above 1</span></div><div class="gate-val mono">1</div><div class="mono break gate-name">new_reliability_rating</div></div>
+<div class="gate-card"><div class="row"><span class="tag good">OK</span><span class="sub">fails if above 1</span></div><div class="gate-val mono">1</div><div class="mono break gate-name">new_security_rating</div></div>
+<div class="gate-card"><div class="row"><span class="tag good">OK</span><span class="sub">fails if above 1</span></div><div class="gate-val mono">1</div><div class="mono break gate-name">new_maintainability_rating</div></div>
+<div class="gate-card"><div class="row"><span class="tag good">OK</span><span class="sub">fails if above 3</span></div><div class="gate-val mono">0.0</div><div class="mono break gate-name">new_duplicated_lines_density</div></div>
+<div class="gate-card"><div class="row"><span class="tag good">OK</span><span class="sub">fails if below 100</span></div><div class="gate-val mono">100.0</div><div class="mono break gate-name">new_security_hotspots_reviewed</div></div></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Measure (first → last)</th><th>First</th><th>Last</th><th>Change</th></tr></thead>
+          <tbody><tr><th scope="row">Reliability</th><td class="mono">A (1)</td><td class="mono">A (1)</td><td class="mono">0</td></tr>
+<tr><th scope="row">Security</th><td class="mono">A (1)</td><td class="mono">A (1)</td><td class="mono">0</td></tr>
+<tr><th scope="row">Maintainability</th><td class="mono">A (1)</td><td class="mono">A (1)</td><td class="mono">0</td></tr>
+<tr><th scope="row">Coverage</th><td class="mono">—</td><td class="mono">—</td><td class="mono">—</td></tr>
+<tr><th scope="row">Duplication</th><td class="mono">0%</td><td class="mono">0%</td><td class="mono">0 pp</td></tr>
+<tr><th scope="row">Open issues</th><td class="mono">0</td><td class="mono">0</td><td class="mono">0</td></tr>
+<tr><th scope="row">Bugs</th><td class="mono">0</td><td class="mono">0</td><td class="mono">0</td></tr>
+<tr><th scope="row">Vulnerabilities</th><td class="mono">0</td><td class="mono">0</td><td class="mono">0</td></tr>
+<tr><th scope="row">Security hotspots</th><td class="mono">0</td><td class="mono">0</td><td class="mono">0</td></tr>
+<tr><th scope="row">Code smells</th><td class="mono">0</td><td class="mono">0</td><td class="mono">0</td></tr>
+<tr><th scope="row">Violations</th><td class="mono">0</td><td class="mono">0</td><td class="mono">0</td></tr>
+<tr><th scope="row">Non-comment lines</th><td class="mono">21566</td><td class="mono">21566</td><td class="mono">0</td></tr>
+<tr><th scope="row">Lines to cover</th><td class="mono">—</td><td class="mono">—</td><td class="mono">—</td></tr>
+<tr><th scope="row">Uncovered lines</th><td class="mono">—</td><td class="mono">—</td><td class="mono">—</td></tr></tbody>
+        </table>
+      </div>
+      <p class="sub">Only bound first and last polls are compared. A (1) is best, E (5) worst. Changes in percentages use percentage points (pp). A dash (<code>—</code>) means unavailable, <strong>not zero</strong>. These measurements are not a security clearance.</p>
+    </div>
+  </section>
+
+  <!-- 07 ALL 32 POLL RECEIPTS -->
+  <section id="polls" aria-labelledby="polls-title">
+    <div class="wrap stack">
+      <div class="sec-head">
+        <h2><span class="sec-num">07</span>All 32 Poll Receipts</h2>
+        <div class="inline filter-bar" role="group" aria-label="Filter poll receipts">
+          <button type="button" class="btn active" data-filter="all">All (32)</button>
+          <button type="button" class="btn" data-filter="passed">Passed (31)</button>
+          <button type="button" class="btn" data-filter="failed">Failed (1)</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="pollsTable">
+          <thead>
+            <tr>
+              <th>Poll</th>
+              <th>Scheduled (IST / UTC)</th>
+              <th>Duration</th>
+              <th>CI</th>
+              <th>Sonar</th>
+              <th>Review Route</th>
+              <th>Head, Receipts, Workflow &amp; Handoff</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="" data-status="passed" id="poll-row-1"><td class="mono"><strong>1</strong> <span class="muted">(idx 0)</span></td><td class="mono">23:00:00 IST<small>2026-12-21T17:30:00.003Z</small></td><td class="mono">4903 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · unavailable persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T17:30:02.830Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_50aeec4c-02d9-4a18-b155-ddfe6ab32ae2</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-2"><td class="mono"><strong>2</strong> <span class="muted">(idx 1)</span></td><td class="mono">23:15:00 IST<small>2026-12-21T17:45:00.003Z</small></td><td class="mono">3642 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T17:45:02.475Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_25292c4e-a24a-47a2-aef8-4f9c746826ad</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-3"><td class="mono"><strong>3</strong> <span class="muted">(idx 2)</span></td><td class="mono">23:30:00 IST<small>2026-12-21T18:00:00.003Z</small></td><td class="mono">4680 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T18:00:02.412Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_0f3b84d4-78c1-401f-80f8-9dbcbca446f9</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-4"><td class="mono"><strong>4</strong> <span class="muted">(idx 3)</span></td><td class="mono">23:45:00 IST<small>2026-12-21T18:15:00.002Z</small></td><td class="mono">11098 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T18:15:02.569Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_9ddfac0f-d594-44ce-96bf-3c63327860c9</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-5"><td class="mono"><strong>5</strong> <span class="muted">(idx 4)</span></td><td class="mono">00:00:00 IST<small>2026-12-21T18:30:00.004Z</small></td><td class="mono">3995 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T18:30:02.394Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_f243b190-6d67-46c2-9211-e12487c6e160</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-6"><td class="mono"><strong>6</strong> <span class="muted">(idx 5)</span></td><td class="mono">00:15:00 IST<small>2026-12-21T18:45:00.001Z</small></td><td class="mono">4327 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T18:45:02.394Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_eb45504b-7daa-46aa-9a9f-2c9821166cda</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-7"><td class="mono"><strong>7</strong> <span class="muted">(idx 6)</span></td><td class="mono">00:30:00 IST<small>2026-12-21T19:00:00.003Z</small></td><td class="mono">4106 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T19:00:02.501Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_23b673b7-b1ec-442a-b4ba-e92605746303</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-8"><td class="mono"><strong>8</strong> <span class="muted">(idx 7)</span></td><td class="mono">00:45:00 IST<small>2026-12-21T19:15:00.002Z</small></td><td class="mono">5112 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T19:15:02.473Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_cd1070c4-6c13-4573-a37b-c346232b3c79</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-9"><td class="mono"><strong>9</strong> <span class="muted">(idx 8)</span></td><td class="mono">01:00:00 IST<small>2026-12-21T19:30:00.005Z</small></td><td class="mono">5027 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T19:30:02.602Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_c447f601-81e0-4846-9433-026c4d3471ae</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-10"><td class="mono"><strong>10</strong> <span class="muted">(idx 9)</span></td><td class="mono">01:15:00 IST<small>2026-12-21T19:45:00.002Z</small></td><td class="mono">4124 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T19:45:02.594Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_8381fb0d-eafe-4940-8429-51f9e4db40d8</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-11"><td class="mono"><strong>11</strong> <span class="muted">(idx 10)</span></td><td class="mono">01:30:00 IST<small>2026-12-21T20:00:00.003Z</small></td><td class="mono">4873 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T20:00:02.690Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_ac544f51-b2b1-412a-a316-f79af771e10c</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-12"><td class="mono"><strong>12</strong> <span class="muted">(idx 11)</span></td><td class="mono">01:45:00 IST<small>2026-12-21T20:15:00.004Z</small></td><td class="mono">5067 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T20:15:02.572Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_72fb99aa-d229-4a1a-a1a7-1ac0a277970f</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-13"><td class="mono"><strong>13</strong> <span class="muted">(idx 12)</span></td><td class="mono">02:00:00 IST<small>2026-12-21T20:30:00.002Z</small></td><td class="mono">4828 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T20:30:02.463Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_bac599e2-472f-42bf-9486-7377c20b9213</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-14"><td class="mono"><strong>14</strong> <span class="muted">(idx 13)</span></td><td class="mono">02:15:00 IST<small>2026-12-21T20:45:00.001Z</small></td><td class="mono">4363 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T20:45:02.339Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_b8565717-0caa-4b21-b6fc-4184198c5a53</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-15"><td class="mono"><strong>15</strong> <span class="muted">(idx 14)</span></td><td class="mono">02:30:00 IST<small>2026-12-21T21:00:00.002Z</small></td><td class="mono">4450 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T21:00:02.396Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_99dd9156-44f7-4b36-9f82-c3be14bfd154</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-16"><td class="mono"><strong>16</strong> <span class="muted">(idx 15)</span></td><td class="mono">02:45:00 IST<small>2026-12-21T21:15:00.002Z</small></td><td class="mono">4838 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T21:15:02.982Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_693f7c10-b303-4ec8-993e-86171eb5228f</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-17"><td class="mono"><strong>17</strong> <span class="muted">(idx 16)</span></td><td class="mono">03:00:00 IST<small>2026-12-21T21:30:00.003Z</small></td><td class="mono">4349 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T21:30:02.378Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_7c022cde-7efc-436f-8f1b-21a57ed6c61e</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-18"><td class="mono"><strong>18</strong> <span class="muted">(idx 17)</span></td><td class="mono">03:15:00 IST<small>2026-12-21T21:45:00.002Z</small></td><td class="mono">4990 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T21:45:02.477Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_ed3f181b-034a-4985-843d-c6856e4dd946</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-19"><td class="mono"><strong>19</strong> <span class="muted">(idx 18)</span></td><td class="mono">03:30:00 IST<small>2026-12-21T22:00:00.002Z</small></td><td class="mono">4263 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T22:00:02.292Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_8e445e9d-301a-41c9-b3ea-69feb733afc0</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-20"><td class="mono"><strong>20</strong> <span class="muted">(idx 19)</span></td><td class="mono">03:45:00 IST<small>2026-12-21T22:15:00.002Z</small></td><td class="mono">5026 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T22:15:02.676Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_46faee82-9d6d-4662-99db-cd825c992afa</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="fail-row" data-status="failed" id="poll-row-21"><td class="mono"><strong>21</strong> <span class="muted">(idx 20)</span></td><td class="mono">04:00:00 IST<small>2026-12-21T22:30:00.003Z</small></td><td class="mono">95 ms</td><td><span class="tag bad">unconfirmed</span></td><td><span class="tag bad">unconfirmed</span></td><td class="mono">refresh missing receipts<small>unavailable open · unavailable persistent</small></td><td class="mono break small-col">unavailable<small>unconfirmed · no receipt</small><small>unconfirmed · no receipt</small><small>wf: workflow_run_ce70a94c-e938-4f60-be73-92737dc35dab</small></td></tr><tr class="" data-status="passed" id="poll-row-22"><td class="mono"><strong>22</strong> <span class="muted">(idx 21)</span></td><td class="mono">04:15:00 IST<small>2026-12-21T22:45:00.002Z</small></td><td class="mono">4614 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · unavailable persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T22:45:02.468Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_5cf78ba2-725f-46d2-b41d-8a0256765911</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-23"><td class="mono"><strong>23</strong> <span class="muted">(idx 22)</span></td><td class="mono">04:30:00 IST<small>2026-12-21T23:00:00.003Z</small></td><td class="mono">5137 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T23:00:02.599Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_b99cd2d2-dd5a-4300-981a-01fceec88dd4</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-24"><td class="mono"><strong>24</strong> <span class="muted">(idx 23)</span></td><td class="mono">04:45:00 IST<small>2026-12-21T23:15:00.004Z</small></td><td class="mono">5015 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T23:15:02.502Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_6b542046-9128-4f0f-832d-27d5c4f7dd54</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-25"><td class="mono"><strong>25</strong> <span class="muted">(idx 24)</span></td><td class="mono">05:00:00 IST<small>2026-12-21T23:30:00.002Z</small></td><td class="mono">4321 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T23:30:02.436Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_be960888-4c33-4496-96a4-f2de9265acb9</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-26"><td class="mono"><strong>26</strong> <span class="muted">(idx 25)</span></td><td class="mono">05:15:00 IST<small>2026-12-21T23:45:00.003Z</small></td><td class="mono">4790 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-21T23:45:02.634Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_06463081-3d0e-4b9d-9734-e8d1fbe7733c</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-27"><td class="mono"><strong>27</strong> <span class="muted">(idx 26)</span></td><td class="mono">05:30:00 IST<small>2026-12-22T00:00:00.003Z</small></td><td class="mono">4891 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-22T00:00:02.638Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_f5386125-16e0-4737-ab25-69006dbe0cc6</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-28"><td class="mono"><strong>28</strong> <span class="muted">(idx 27)</span></td><td class="mono">05:45:00 IST<small>2026-12-22T00:15:00.004Z</small></td><td class="mono">5071 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-22T00:15:02.935Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_9def8c01-d82d-4a8d-8e5f-c94a80e23493</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-29"><td class="mono"><strong>29</strong> <span class="muted">(idx 28)</span></td><td class="mono">06:00:00 IST<small>2026-12-22T00:30:00.003Z</small></td><td class="mono">4455 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-22T00:30:02.825Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_c4c6cb40-e42d-4650-875a-cbaccc8b1304</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-30"><td class="mono"><strong>30</strong> <span class="muted">(idx 29)</span></td><td class="mono">06:15:00 IST<small>2026-12-22T00:45:00.002Z</small></td><td class="mono">4896 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-22T00:45:02.520Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_005f7843-4e0f-4766-bce6-825d47b02033</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-31"><td class="mono"><strong>31</strong> <span class="muted">(idx 30)</span></td><td class="mono">06:30:00 IST<small>2026-12-22T01:00:00.003Z</small></td><td class="mono">4441 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-22T01:00:02.603Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_f40cddab-f37c-4afb-8d6c-3f7aab8863b9</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr><tr class="" data-status="passed" id="poll-row-32"><td class="mono"><strong>32</strong> <span class="muted">(idx 31)</span></td><td class="mono">06:45:00 IST<small>2026-12-22T01:15:00.003Z</small></td><td class="mono">5243 ms</td><td><span class="tag good">passed</span></td><td><span class="tag good">passed</span></td><td class="mono">continue observing<small>0 open · 0 persistent</small></td><td class="mono break small-col">8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7<small>passed · wf 457728724 · run 50505253049 · att 1 · collected 2026-12-22T01:15:03.029Z</small><small>passed · 140d102e-0046-48c7-91cc-d1bb822723f9 · gate OK</small><small>wf: workflow_run_23b97d12-19b1-4cf1-a91f-08e267480641</small><small>handoff: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945</small></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 CONTINUITY & REPAIR VERIFICATION -->
+  <section id="continuity" aria-labelledby="continuity-title">
+    <div class="wrap stack">
+      <div class="sec-head">
+        <h2><span class="sec-num">08</span>Continuity &amp; Repair Verification</h2>
+        <span class="tag good">stoppedBy: window</span>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head"><h3>Continuity Metrics</h3><span class="mono muted">483 heartbeats</span></div>
+          <div class="panel-body">
+            <dl class="facts">
+              <div><dt>Planned window</dt><dd>2026-12-21T23:00:00+05:30 → 2026-12-22T07:00:00+05:30 (Asia/Kolkata)</dd></div>
+              <div><dt>Actual run</dt><dd>2026-12-21T17:28:11.423Z → 2026-12-22T01:30:00.007Z</dd></div>
+              <div><dt>Target duration</dt><dd>8h 0m 0s (28,800,000 ms)</dd></div>
+              <div><dt>Elapsed time</dt><dd>8h 1m 48.584s (28,908,584 ms)</dd></div>
+              <div><dt>Observed active time</dt><dd>7h 59m 59.843s (28,799,843 ms)</dd></div>
+              <div><dt>Longest continuous segment</dt><dd>7h 59m 59.843s (28,799,843 ms)</dd></div>
+              <div><dt>Heartbeat gaps</dt><dd>min 47.855s · avg 59.976s · max 60.007s</dd></div>
+              <div><dt>Interruptions</dt><dd>0</dd></div>
+              <div><dt>Poll interval</dt><dd>0h 15m 0s (900,000 ms)</dd></div>
+              <div><dt>Last heartbeat</dt><dd>2026-12-22T01:30:00.007Z</dd></div>
+              <div><dt>Runtime limit</dt><dd>8h 0m 0s</dd></div>
+            </dl>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Repair Verification (Genuine Shift)</h3><span class="tag muted">0 candidates</span></div>
+          <div class="panel-body stack">
+            <dl class="score-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+              <div class="score-cell"><dt>Remotely verified repairs</dt><dd>0</dd></div>
+              <div class="score-cell"><dt>Live local passes only</dt><dd>0</dd></div>
+              <div class="score-cell"><dt>Simulated local passes</dt><dd>0</dd></div>
+              <div class="score-cell"><dt>Candidates generated</dt><dd>0</dd></div>
+              <div class="score-cell"><dt>Failed candidates</dt><dd>0</dd></div>
+              <div class="score-cell"><dt>Rejected</dt><dd>0</dd></div>
+              <div class="score-cell"><dt>Withheld</dt><dd>0</dd></div>
+              <div class="score-cell"><dt>Quarantined</dt><dd>0</dd></div>
+            </dl>
+            <p class="sub">Branch checks do not verify unpublished patches. A local pass is not a hosted pass. Failed and rejected counts may overlap. <strong>No genuine Tirion repair ran during this overnight shift.</strong></p>
+            <div class="notice"><strong>Prioritized morning actions:</strong> No open incident decisions. Missing evidence is not a pass.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 PROVENANCE, INTEGRITY & LIMITS -->
+  <section id="evidence" aria-labelledby="evidence-title">
+    <div class="wrap stack">
+      <div class="sec-head">
+        <h2><span class="sec-num">09</span>Provenance, Integrity &amp; Limits</h2>
+        <div class="inline">
+          <span class="tag good">6/6 SHA256SUMS matched</span>
+          <span class="tag good">ledgerReplayValidated</span>
+          <span class="tag warn">sourceAuthenticated: false</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head"><h3>Run &amp; Schema Identity</h3></div>
+          <div class="panel-body">
+            <dl class="facts">
+              <div><dt>Run ID</dt><dd>final-dawn-20261221</dd></div>
+              <div><dt>Mode / Provenance</dt><dd>monitor / read_only_monitoring</dd></div>
+              <div><dt>Local runtime source SHA</dt><dd>338d712b4a00e95558ff0a5b24b0a189ceabc62e</dd></div>
+              <div><dt>Handover / Report ID</dt><dd>571d3189a7d6592009ff1a2a7efc0ceac498e88ea4889ea929223e7443bf0c9a</dd></div>
+              <div><dt>Observed commit</dt><dd>8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7</dd></div>
+              <div><dt>Manifest SHA-256</dt><dd>fe1e00699311e77c6996ad7e3e8b16f34e3e54fcaa4acd61e1e9136bf2a9b939</dd></div>
+              <div><dt>Evidence through / Generated</dt><dd>2026-12-22T01:30:00.007Z</dd></div>
+              <div><dt>Schemas</dt><dd>dawnproof.patrol-manifest.v1, dawnproof.morning.v2, dawnproof.handover.v2</dd></div>
+              <div><dt>SQLite integrity</dt><dd>night: ok · tools: ok</dd></div>
+              <div><dt>Public timeline match</dt><dd>true · ledger digest matched: true</dd></div>
+              <div><dt>Online references</dt><dd>
+                <a rel="noreferrer noopener" href="https://github.com/sudeepreddygowni/dawnproof/commit/8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7">Observed commit</a> ·
+                <a rel="noreferrer noopener" href="https://github.com/sudeepreddygowni/dawnproof/actions/runs/50505253049/attempts/1">Workflow attempt</a> ·
+                <a rel="noreferrer noopener" href="https://sonarcloud.io/dashboard?id=sudeepreddygowni_dawnproof">SonarQube dashboard</a>
+              </dd></div>
+            </dl>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Limits of the Evidence &amp; Owner Statement</h3></div>
+          <div class="panel-body stack">
+            <ul class="clean">
+              <li>No attested live grant. Live repair and publication disabled.</li>
+              <li>No candidate publication, remote verification or automatic merge in this workflow.</li>
+              <li>Containment and credential isolation are not established by this report.</li>
+              <li>Coverage is incomplete. Elapsed time does not measure continuous monitoring.</li>
+              <li>Local consistency against original manifest and immutable snapshot, not a signature.</li>
+            </ul>
+            <div class="notice">
+              <div class="over accent" style="margin-bottom:4px">Owner testimony · recorded 2026-12-22T03:35:17Z</div>
+              <p style="font-size:13px">After initial launch checks and closed-lid testing, nobody interacted with Dawnproof, performed manual repairs, restarted it, intervened in the workflow or changed its execution configuration during this interval. The charger was disconnected by another person overnight without intervention in Dawnproof. Monitoring continued after the approximately 04:00 IST network failure without manual intervention.</p>
+              <p class="sub" style="margin-top:6px;font-size:12px"><strong>Scope:</strong> Owner testimony only, not independent proof or a claim about the entire shift. No causal link between the charger and the network failure is established. Window: <code>2026-12-21T23:30:00+05:30</code> → <code>2026-12-22T07:00:00+05:30</code>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <details>
+        <summary>Sealed Phase 01 SHA-256 Checksums (SHA256SUMS &amp; manifest.json)</summary>
+        <div class="details-body stack">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Sealed artifact (phase-01/)</th><th>SHA-256</th><th>Check</th></tr></thead>
+              <tbody><tr><th scope="row" class="mono">README.md</th><td class="mono break">8a81883332650ceed341d23ddc6138eeb0f695b8ff8beb366d955352ac704dd3</td><td><span class="tag good">match</span></td></tr>
+<tr><th scope="row" class="mono">audit.json</th><td class="mono break">dc2d8abab3748db06975d6c0fb80896c6700ed9ab05870f3729036878420d4d6</td><td><span class="tag good">match</span></td></tr>
+<tr><th scope="row" class="mono">manifest.json</th><td class="mono break">fe1e00699311e77c6996ad7e3e8b16f34e3e54fcaa4acd61e1e9136bf2a9b939</td><td><span class="tag good">match</span></td></tr>
+<tr><th scope="row" class="mono">morning-report.html</th><td class="mono break">4740dccd00d1af00c3b5895197f6bcd82d6dd2c6961bbb2fc3f0f220a684fc5e</td><td><span class="tag good">match</span></td></tr>
+<tr><th scope="row" class="mono">public-timeline.jsonl</th><td class="mono break">ca81b8f7a84fac005fa747ce671f40a0fd53c182c4064852c25a1cd393ab8aed</td><td><span class="tag good">match</span></td></tr>
+<tr><th scope="row" class="mono">owner-attestation.json</th><td class="mono break">2b130294e236feec41887ad60ae8bacbea4531f7e917bd8ea839ec6a056b7479</td><td><span class="tag good">match</span></td></tr></tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Original manifest.json entry</th><th>SHA-256</th></tr></thead>
+              <tbody><tr><th scope="row" class="mono">report/morning-report.json</th><td class="mono break">d5049b5e3f896da01ef2554682e8844731f951678066101a5adaf79cc2babed6</td></tr>
+<tr><th scope="row" class="mono">run-log.jsonl</th><td class="mono break">ca81b8f7a84fac005fa747ce671f40a0fd53c182c4064852c25a1cd393ab8aed</td></tr>
+<tr><th scope="row" class="mono">slack.json</th><td class="mono break">632d9b60c0d9235bdf4290242140a6cd1fe98fb3a9495abb2e57057e7eaa1ee4</td></tr>
+<tr><th scope="row" class="mono">morning-report.html</th><td class="mono break">4740dccd00d1af00c3b5895197f6bcd82d6dd2c6961bbb2fc3f0f220a684fc5e</td></tr>
+<tr><th scope="row" class="mono">morning-report.md</th><td class="mono break">bb8566c0c2a689e28768f87157c657db11674bcce1a08e12d95d569c135207fb</td></tr>
+<tr><th scope="row" class="mono">public-briefing.md</th><td class="mono break">c154923dc88cd5b64008471a998b4e4e66006cca0ab46870b37ddb44c7b41740</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary>Evidence Index (Morning Report JSON paths)</summary>
+        <div class="details-body">
+          <dl class="facts">
+            <div><dt>health</dt><dd>/observations/31</dd></div><div><dt>changes</dt><dd>/revisionChanges, /incidents, /queue</dd></div><div><dt>repair</dt><dd>/candidates, /observations, /tirion</dd></div><div><dt>coverage</dt><dd>/observations, /timeline, /timing, /run</dd></div><div><dt>first</dt><dd>/queue, /tirion, /observations, /timing, /run</dd></div><div><dt>Watchtower</dt><dd>/incidents, /timeline</dd></div><div><dt>Diagnostician</dt><dd>/config/used, /incidents, /observations, /timeline</dd></div><div><dt>Tirion</dt><dd>/tirion, /observations</dd></div><div><dt>Verifier</dt><dd>/candidates, /incidents</dd></div><div><dt>Reporter</dt><dd>/observations, /timeline</dd></div>
+          </dl>
+        </div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap row">
+    <div>
+      <strong>dawnproof</strong> · Operation Final Dawn · Morning Report for <code>final-dawn-20261221</code><br>
+      <span class="sub">Original sealed report: <code>runs/operation-daybreak/phase-01/morning-report.html</code> (untouched).</span>
+    </div>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const polls = [{"num": 1, "index": 0, "at": "2026-12-21T17:30:00.003Z", "completed": "2026-12-21T17:30:04.906Z", "ist": "23:00:00", "durMs": 4903, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T17:30:02.830Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": null, "security": 0, "reliability": 0, "workflow": "workflow_run_50aeec4c-02d9-4a18-b155-ddfe6ab32ae2", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 2, "index": 1, "at": "2026-12-21T17:45:00.003Z", "completed": "2026-12-21T17:45:03.645Z", "ist": "23:15:00", "durMs": 3642, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T17:45:02.475Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_25292c4e-a24a-47a2-aef8-4f9c746826ad", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 3, "index": 2, "at": "2026-12-21T18:00:00.003Z", "completed": "2026-12-21T18:00:04.683Z", "ist": "23:30:00", "durMs": 4680, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T18:00:02.412Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_0f3b84d4-78c1-401f-80f8-9dbcbca446f9", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 4, "index": 3, "at": "2026-12-21T18:15:00.002Z", "completed": "2026-12-21T18:15:11.100Z", "ist": "23:45:00", "durMs": 11098, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T18:15:02.569Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_9ddfac0f-d594-44ce-96bf-3c63327860c9", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 5, "index": 4, "at": "2026-12-21T18:30:00.004Z", "completed": "2026-12-21T18:30:03.999Z", "ist": "00:00:00", "durMs": 3995, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T18:30:02.394Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_f243b190-6d67-46c2-9211-e12487c6e160", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 6, "index": 5, "at": "2026-12-21T18:45:00.001Z", "completed": "2026-12-21T18:45:04.328Z", "ist": "00:15:00", "durMs": 4327, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T18:45:02.394Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_eb45504b-7daa-46aa-9a9f-2c9821166cda", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 7, "index": 6, "at": "2026-12-21T19:00:00.003Z", "completed": "2026-12-21T19:00:04.109Z", "ist": "00:30:00", "durMs": 4106, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T19:00:02.501Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_23b673b7-b1ec-442a-b4ba-e92605746303", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 8, "index": 7, "at": "2026-12-21T19:15:00.002Z", "completed": "2026-12-21T19:15:05.114Z", "ist": "00:45:00", "durMs": 5112, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T19:15:02.473Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_cd1070c4-6c13-4573-a37b-c346232b3c79", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 9, "index": 8, "at": "2026-12-21T19:30:00.005Z", "completed": "2026-12-21T19:30:05.032Z", "ist": "01:00:00", "durMs": 5027, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T19:30:02.602Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_c447f601-81e0-4846-9433-026c4d3471ae", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 10, "index": 9, "at": "2026-12-21T19:45:00.002Z", "completed": "2026-12-21T19:45:04.126Z", "ist": "01:15:00", "durMs": 4124, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T19:45:02.594Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_8381fb0d-eafe-4940-8429-51f9e4db40d8", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 11, "index": 10, "at": "2026-12-21T20:00:00.003Z", "completed": "2026-12-21T20:00:04.876Z", "ist": "01:30:00", "durMs": 4873, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T20:00:02.690Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_ac544f51-b2b1-412a-a316-f79af771e10c", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 12, "index": 11, "at": "2026-12-21T20:15:00.004Z", "completed": "2026-12-21T20:15:05.071Z", "ist": "01:45:00", "durMs": 5067, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T20:15:02.572Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_72fb99aa-d229-4a1a-a1a7-1ac0a277970f", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 13, "index": 12, "at": "2026-12-21T20:30:00.002Z", "completed": "2026-12-21T20:30:04.830Z", "ist": "02:00:00", "durMs": 4828, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T20:30:02.463Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_bac599e2-472f-42bf-9486-7377c20b9213", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 14, "index": 13, "at": "2026-12-21T20:45:00.001Z", "completed": "2026-12-21T20:45:04.364Z", "ist": "02:15:00", "durMs": 4363, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T20:45:02.339Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_b8565717-0caa-4b21-b6fc-4184198c5a53", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 15, "index": 14, "at": "2026-12-21T21:00:00.002Z", "completed": "2026-12-21T21:00:04.452Z", "ist": "02:30:00", "durMs": 4450, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T21:00:02.396Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_99dd9156-44f7-4b36-9f82-c3be14bfd154", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 16, "index": 15, "at": "2026-12-21T21:15:00.002Z", "completed": "2026-12-21T21:15:04.840Z", "ist": "02:45:00", "durMs": 4838, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T21:15:02.982Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_693f7c10-b303-4ec8-993e-86171eb5228f", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 17, "index": 16, "at": "2026-12-21T21:30:00.003Z", "completed": "2026-12-21T21:30:04.352Z", "ist": "03:00:00", "durMs": 4349, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T21:30:02.378Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_7c022cde-7efc-436f-8f1b-21a57ed6c61e", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 18, "index": 17, "at": "2026-12-21T21:45:00.002Z", "completed": "2026-12-21T21:45:04.992Z", "ist": "03:15:00", "durMs": 4990, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T21:45:02.477Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_ed3f181b-034a-4985-843d-c6856e4dd946", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 19, "index": 18, "at": "2026-12-21T22:00:00.002Z", "completed": "2026-12-21T22:00:04.265Z", "ist": "03:30:00", "durMs": 4263, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T22:00:02.292Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_8e445e9d-301a-41c9-b3ea-69feb733afc0", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 20, "index": 19, "at": "2026-12-21T22:15:00.002Z", "completed": "2026-12-21T22:15:05.028Z", "ist": "03:45:00", "durMs": 5026, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T22:15:02.676Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_46faee82-9d6d-4662-99db-cd825c992afa", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 21, "index": 20, "at": "2026-12-21T22:30:00.003Z", "completed": "2026-12-21T22:30:00.098Z", "ist": "04:00:00", "durMs": 95, "head": null, "ci": "unconfirmed", "ciCollected": null, "sonar": "unconfirmed", "run": null, "analysis": null, "action": "refresh_missing_receipts", "open": null, "persistent": null, "security": null, "reliability": null, "workflow": "workflow_run_ce70a94c-e938-4f60-be73-92737dc35dab", "handoff": null}, {"num": 22, "index": 21, "at": "2026-12-21T22:45:00.002Z", "completed": "2026-12-21T22:45:04.616Z", "ist": "04:15:00", "durMs": 4614, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T22:45:02.468Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": null, "security": 0, "reliability": 0, "workflow": "workflow_run_5cf78ba2-725f-46d2-b41d-8a0256765911", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 23, "index": 22, "at": "2026-12-21T23:00:00.003Z", "completed": "2026-12-21T23:00:05.140Z", "ist": "04:30:00", "durMs": 5137, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T23:00:02.599Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_b99cd2d2-dd5a-4300-981a-01fceec88dd4", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 24, "index": 23, "at": "2026-12-21T23:15:00.004Z", "completed": "2026-12-21T23:15:05.019Z", "ist": "04:45:00", "durMs": 5015, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T23:15:02.502Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_6b542046-9128-4f0f-832d-27d5c4f7dd54", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 25, "index": 24, "at": "2026-12-21T23:30:00.002Z", "completed": "2026-12-21T23:30:04.323Z", "ist": "05:00:00", "durMs": 4321, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T23:30:02.436Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_be960888-4c33-4496-96a4-f2de9265acb9", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 26, "index": 25, "at": "2026-12-21T23:45:00.003Z", "completed": "2026-12-21T23:45:04.793Z", "ist": "05:15:00", "durMs": 4790, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-21T23:45:02.634Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_06463081-3d0e-4b9d-9734-e8d1fbe7733c", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 27, "index": 26, "at": "2026-12-22T00:00:00.003Z", "completed": "2026-12-22T00:00:04.894Z", "ist": "05:30:00", "durMs": 4891, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-22T00:00:02.638Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_f5386125-16e0-4737-ab25-69006dbe0cc6", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 28, "index": 27, "at": "2026-12-22T00:15:00.004Z", "completed": "2026-12-22T00:15:05.075Z", "ist": "05:45:00", "durMs": 5071, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-22T00:15:02.935Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_9def8c01-d82d-4a8d-8e5f-c94a80e23493", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 29, "index": 28, "at": "2026-12-22T00:30:00.003Z", "completed": "2026-12-22T00:30:04.458Z", "ist": "06:00:00", "durMs": 4455, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-22T00:30:02.825Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_c4c6cb40-e42d-4650-875a-cbaccc8b1304", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 30, "index": 29, "at": "2026-12-22T00:45:00.002Z", "completed": "2026-12-22T00:45:04.898Z", "ist": "06:15:00", "durMs": 4896, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-22T00:45:02.520Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_005f7843-4e0f-4766-bce6-825d47b02033", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 31, "index": 30, "at": "2026-12-22T01:00:00.003Z", "completed": "2026-12-22T01:00:04.444Z", "ist": "06:30:00", "durMs": 4441, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-22T01:00:02.603Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_f40cddab-f37c-4afb-8d6c-3f7aab8863b9", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}, {"num": 32, "index": 31, "at": "2026-12-22T01:15:00.003Z", "completed": "2026-12-22T01:15:05.246Z", "ist": "06:45:00", "durMs": 5243, "head": "8e36ddeaef5c9ce5b9a0c29d2148a8216b68a0d7", "ci": "passed", "ciCollected": "2026-12-22T01:15:03.029Z", "sonar": "passed", "run": 50505253049, "analysis": "140d102e-0046-48c7-91cc-d1bb822723f9", "action": "continue_observing", "open": 0, "persistent": 0, "security": 0, "reliability": 0, "workflow": "workflow_run_23b97d12-19b1-4cf1-a91f-08e267480641", "handoff": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}];
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('themeBtn');
+  themeBtn.addEventListener('click', () => {
+    const light = root.getAttribute('data-theme') === 'light';
+    if (light) { root.removeAttribute('data-theme'); themeBtn.textContent = 'Light'; }
+    else { root.setAttribute('data-theme', 'light'); themeBtn.textContent = 'Dark'; }
+  });
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+  // Interactive poll bar inspector
+  const byNum = new Map(polls.map(p => [String(p.num), p]));
+  const piTitle = document.getElementById('piTitle');
+  const piStatus = document.getElementById('piStatus');
+  const piChecks = document.getElementById('piChecks');
+  const piRoute = document.getElementById('piRoute');
+  const piWf = document.getElementById('piWf');
+  function showPoll(num) {
+    const p = byNum.get(String(num));
+    if (!p) return;
+    piTitle.textContent = `Poll ${p.num} (index ${p.index}) · ${p.ist} IST (${p.at})`;
+    piStatus.textContent = `${p.ci === 'passed' ? 'complete' : 'unconfirmed'} · ${p.durMs} ms`;
+    piStatus.className = `mono ${p.ci === 'passed' ? 'good' : 'bad'}`;
+    piChecks.textContent = p.ci === 'passed'
+      ? `CI passed (run ${p.run}) · Sonar OK (${p.analysis.slice(0, 8)}…)`
+      : 'CI unconfirmed · Sonar unconfirmed';
+    piRoute.textContent = p.action;
+    piWf.textContent = p.workflow;
+  }
+  for (const bar of document.querySelectorAll('.poll-bar')) {
+    const n = bar.getAttribute('data-poll');
+    bar.addEventListener('mouseenter', () => showPoll(n));
+    bar.addEventListener('focus', () => showPoll(n));
+    bar.addEventListener('click', () => {
+      showPoll(n);
+      const row = document.getElementById(`poll-row-${n}`);
+      if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+
+  // Filter buttons for 32-poll table
+  const filterBtns = document.querySelectorAll('[data-filter]');
+  const rows = document.querySelectorAll('#pollsTable tbody tr');
+  for (const btn of filterBtns) {
+    btn.addEventListener('click', () => {
+      const f = btn.getAttribute('data-filter');
+      for (const b of filterBtns) b.classList.toggle('active', b === btn);
+      for (const r of rows) {
+        r.hidden = f !== 'all' && r.getAttribute('data-status') !== f;
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
